@@ -93,7 +93,8 @@ The README's screenshots come from this build, with sample listings standing in 
 
 `tools/art/make_art.py` draws the banner, the social preview, the install steps (English and Spanish) and the
 app's icon (`docs/images/icon.png`, and `resources/img/icon.jpg` at 256×256), in the same style as the NFS Most
-Wanted and Spider-Man 2 ports' art. It needs Python with Pillow, and the font Barlow Condensed (not included):
+Wanted and Spider-Man 2 ports' art. The banner and the social preview show the Browse page
+(`docs/images/screenshots/browse.jpg`) over the app's city at night, so redraw them when the interface changes. It needs Python with Pillow, and the font Barlow Condensed (not included):
 
 ```sh
 python3 tools/art/make_art.py <fonts dir> docs/images/screenshots docs/images

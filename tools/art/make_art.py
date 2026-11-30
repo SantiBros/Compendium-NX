@@ -17,7 +17,8 @@ make_art.py compare <fonts dir> <out.jpg> <label> <title> <old.jpg> <old tag> <o
 make_art.py feature <fonts dir> <out.jpg> <label> <title> <shot.jpg> <point>...: a 1920x1080 picture of one new
 feature: a large screenshot and its points.
 
-The screenshots dir holds browse.jpg (docs/images/screenshots). The font is Barlow Condensed (SIL Open Font
+The screenshots dir holds browse.jpg (docs/images/screenshots); the banner and the social preview also lay the
+app's city at night (resources/img/city.jpg) faintly along their bottom. The font is Barlow Condensed (SIL Open Font
 License 1.1), not included: the fonts dir holds BarlowCondensed-<weight>-<normal|italic>.ttf, e.g. from the
 @fontsource/barlow-condensed package converted with fontTools."""
 import math
@@ -135,6 +136,22 @@ def place_card(img, shot, cx, cy, width, angle):
     img.paste(card, (x, y), mask)
 
 
+CITY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "resources", "img", "city.jpg")
+
+
+def city_skyline(img, strength, top=0.35):
+    """the app's city at night (resources/img/city.jpg) over the bottom of img, faint, fading up into the dark"""
+    if not os.path.exists(CITY):
+        return
+    W, H = img.size
+    city = Image.open(CITY).convert("RGB")
+    city = city.resize((W, W * city.height // city.width), Image.LANCZOS)
+    city = city.crop((0, city.height - H, W, city.height)) if city.height >= H else city.resize((W, H))
+    m = Image.new("L", (1, H))
+    m.putdata([int(255 * strength * min(1.0, max(0.0, (y / (H - 1) - top) / (1 - top))) ** 1.2) for y in range(H)])
+    img.paste(city, (0, 0), m.resize((W, H)))
+
+
 def banner(shot, out):
     W, H = 2560, 800
     img = Image.new("RGB", (W, H), BG)
@@ -145,6 +162,8 @@ def banner(shot, out):
     dark = Image.new("RGB", (W, H), BG)
     img.paste(dark, (0, 0), ImageOps.invert(fade_mask(W, H, 1470, 1600, 1.0)))
     vignette(img, 0.5)
+    city_skyline(img, 0.55)
+    place_card(img, shot, cx, cy, cw, ang)  # back on top of the city
     d = ImageDraw.Draw(img)
     x0 = 140
     spaced(d, (x0, 96), "UNOFFICIAL HOMEBREW  ·  NO PC NEEDED", font(700, False, 46), RED, 9)
@@ -173,6 +192,8 @@ def social(shot, out):
     place_card(img, shot, cx, cy, cw, ang)
     img.paste(Image.new("RGB", (W, H), BG), (0, 0), ImageOps.invert(fade_mask(W, H, 790, 850, 1.0)))
     vignette(img, 0.5)
+    city_skyline(img, 0.55)
+    place_card(img, shot, cx, cy, cw, ang)  # back on top of the city
     d = ImageDraw.Draw(img)
     x0 = 72
     spaced(d, (x0, 92), "UNOFFICIAL HOMEBREW", font(700, False, 30), RED, 6)
