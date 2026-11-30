@@ -1,5 +1,6 @@
 #include "p5.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <map>
@@ -108,7 +109,7 @@ void jagged(NVGcontext* vg, float x, float y, float w, float h, float amp, unsig
 void burst(NVGcontext* vg, float cx, float cy, float rOuter, float rInner, int points, float turn, NVGcolor fill) {
     nvgBeginPath(vg);
     for (int i = 0; i < points * 2; ++i) {
-        float a = turn + float(M_PI) * i / points;
+        float a = turn + 3.14159265f * i / points;
         float r = i % 2 ? rInner : rOuter;
         if (i == 0) nvgMoveTo(vg, cx + std::cos(a) * r, cy + std::sin(a) * r);
         else nvgLineTo(vg, cx + std::cos(a) * r, cy + std::sin(a) * r);
@@ -182,7 +183,7 @@ void text(NVGcontext* vg, int font, float size, float x, float y, const std::str
         nvgFillColor(vg, outline);
         const int steps = 12;
         for (int i = 0; i < steps; ++i) {
-            float a = 2 * float(M_PI) * i / steps;
+            float a = 2 * 3.14159265f * i / steps;
             nvgText(vg, std::cos(a) * outlineWidth, std::sin(a) * outlineWidth, s.c_str(), nullptr);
         }
     }

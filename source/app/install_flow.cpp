@@ -200,22 +200,37 @@ void InstallFlow::showMessage(const std::string& title, const std::string& body,
     active_ = true;
     setBusy(false);
     auto* chat = openPhone(isError ? "OOPS" : "MESSAGE");
-    bool setup = title.rfind("One-time setup", 0) == 0;
-    auto* b = modSays(chat, title + "\n\n" + body);
-    (void)b;
-    (void)setup;
+    // One bubble per paragraph, like messages coming in; they can be scrolled through, and
+    // A anywhere answers OK.
+    std::vector<std::string> parts;
+    size_t at = 0;
+    while (at <= body.size()) {
+        auto end = body.find("\n\n", at);
+        auto part = body.substr(at, end == std::string::npos ? std::string::npos : end - at);
+        if (!part.empty()) parts.push_back(part);
+        if (end == std::string::npos) break;
+        at = end + 2;
+    }
+    brls::View* first = nullptr;
+    for (size_t i = 0; i <= parts.size(); ++i) {
+        if (i == parts.size() && i > 0) break;
+        auto text = i == 0 ? title + (parts.empty() ? std::string() : "\n" + parts[0]) : parts[i];
+        auto* b = modSays(chat, text);
+        b->setFocusable(true);
+        b->setHideHighlight(true);
+        if (!first) first = b;
+        if (i == 0 && parts.empty()) break;
+    }
     auto* ok = new p5::Reply(isError ? "Got it" : "OK!");
     ui::tappable(ok, ui::Tap::Act);
-    ok->registerClickAction([this](brls::View*) {
-        leave();
-        return true;
-    });
-    chat->registerAction("Back", brls::BUTTON_B, [this](brls::View*) {
-        leave();
-        return true;
-    });
     chat->addView(ok);
-    brls::Application::giveFocus(ok);
+    auto done = [this](brls::View*) {
+        leave();
+        return true;
+    };
+    chat->registerAction("OK", brls::BUTTON_A, done);
+    chat->registerAction("Back", brls::BUTTON_B, done);
+    brls::Application::giveFocus(first);
 }
 
 void InstallFlow::showFilePicker(const ModDetails& d) {
