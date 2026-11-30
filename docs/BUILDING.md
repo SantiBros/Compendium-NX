@@ -100,7 +100,14 @@ python3 tools/art/make_art.py <fonts dir> docs/images/screenshots docs/images
 ```
 
 The fonts dir holds `BarlowCondensed-<weight>-<normal|italic>.ttf`, for example from the
-`@fontsource/barlow-condensed` npm package converted with fontTools.
+`@fontsource/barlow-condensed` npm package converted with fontTools (the three the app uses are in
+`resources/fonts/`).
+
+`tools/art/make_ui_art.py` draws the city behind the app's pages (`resources/img/city.jpg`), with Pillow and NumPy:
+
+```sh
+python3 tools/art/make_ui_art.py resources/img
+```
 
 ## Making a release
 

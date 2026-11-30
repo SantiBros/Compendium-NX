@@ -50,9 +50,14 @@ libnx, curl, Mbed TLS, libarchive and its compression libraries, libwebp, GLFW a
 
 ## Artwork in this repository
 
-- The banner, the social preview, the install steps and the icon (`docs/images/`, `resources/img/icon.jpg`, drawn by
-  [`tools/art/make_art.py`](tools/art/make_art.py)) use the font [Barlow Condensed](https://github.com/jpt/barlow) by
-  Jeremy Tribby, under the SIL Open Font License 1.1. The font itself is not included.
+- The app's type is [Barlow Condensed](https://github.com/jpt/barlow) by Jeremy Tribby (The Barlow Project Authors),
+  under the SIL Open Font License 1.1: three of its styles are included in `resources/fonts/`, with the license
+  (`resources/fonts/OFL.txt`). The banner, the social preview, the install steps and the icon (`docs/images/`,
+  `resources/img/icon.jpg`, drawn by [`tools/art/make_art.py`](tools/art/make_art.py)) use it too.
+- The city behind the interface (`resources/img/city.jpg`) is drawn by
+  [`tools/art/make_ui_art.py`](tools/art/make_ui_art.py). The interface's look is inspired by Persona 5's
+  presentation, but every shape and picture in it is drawn by the app: none of the game's art, fonts or characters
+  are used.
 - The screenshots in `docs/images/screenshots/` show the app's PC test build with made-up sample mods (their names
   and pictures were made for the screenshots). Persona and its characters belong to ATLUS and SEGA; none of the
   games' art is in this repository.

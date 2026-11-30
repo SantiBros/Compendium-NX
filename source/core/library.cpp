@@ -718,6 +718,19 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
         removeOutput(gs);
         return;
     }
+    // What each mod puts in the archive (a few paths each), for the log once it's built.
+    std::vector<std::string> pathsInLog;
+    {
+        std::map<int, std::vector<std::string>> byOwner;
+        for (const auto& o : owned)
+            if (o.owner >= 0) byOwner[o.owner].push_back(o.source.path);
+        for (const auto& [owner, paths] : byOwner) {
+            std::string list;
+            for (size_t i = 0; i < paths.size() && i < 4; ++i) list += (i ? ", " : "") + paths[i];
+            if (paths.size() > 4) list += ", … (" + std::to_string(paths.size()) + " in all)";
+            pathsInLog.push_back("  \"" + enabled[size_t(owner)]->name + "\": " + list);
+        }
+    }
     auto sources = resolveLayers(std::move(owned), gamePatchFiles, gs.mode != DeployMode::Patch1,
                                  [&](int owner) { return owner < 0 ? std::string("the game's PATCH1.CPK")
                                                                    : "\"" + enabled[size_t(owner)]->name + "\""; });
@@ -761,6 +774,7 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
     log::info("built " + target + ": " + std::to_string(result.files) + " files, " + formatSize(result.bytes) +
               (status.withOriginals ? ", with the game's own PATCH1 files"
                                     : status.missingOriginals ? ", without the game's own PATCH1 files (not read yet)" : ""));
+    for (const auto& line : pathsInLog) log::info(line);
 }
 
 void Library::apply(const ProgressFn& progress) {

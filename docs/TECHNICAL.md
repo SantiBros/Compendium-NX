@@ -181,6 +181,41 @@ path lookup above.
 - **Logging.** `switch/Compendium/log.txt` gets a line for every install, build and error, flushed at once so it
   survives a crash; at 512 KB it becomes `log.old.txt`.
 
+## The interface
+
+Borealis lays the views out and moves focus; the look is the app's own (`p5.hpp`, `p5_views.hpp`), drawn with NanoVG:
+
+- `Root` draws the city (`resources/img/city.jpg`, made by `tools/art/make_ui_art.py`) behind everything.
+- `Header` draws the page's name (sliding in when it changes), the date and part of the day, and the tabs; ZL / ZR
+  and taps change the page. `HintBar` draws the buttons the focused view and its parents answer to, and runs one
+  when it's tapped.
+- `Card` is a list row (black, red when focused; grey text turns white on red). `Panel`, `Chip`, `Framed` and
+  `Heading` are the panes, small tabs, framed pictures and section titles.
+- `Phone`, `Bubble` and `Reply` make the install chat: the mod's messages with its picture, your answers as focusable
+  replies (with a tick box when there are options). `Dialog` puts a phone over a dimmed screen in its own activity
+  (same use as `brls::Dialog`), and `Toasts` draws the notices (`p5::notify`).
+- The type is Barlow Condensed (Black Italic, ExtraBold Italic, Bold; SIL OFL), loaded from romfs, with the
+  Switch's own fonts as fallbacks for buttons, icons and other alphabets. Long text uses the Switch's font.
+
+## Game versions
+
+P5R has had versions 1.0.0, 1.0.1 and 1.0.2 (`GameInfo::knownVersions`). Mod pages and file names write them as
+"1.0.2", "1.02", "v1.02", "for 1.0.2" or ranges ("1.01 - 1.02"); `mentionedGameVersions()` reads all of these and
+only accepts versions the game has had, so a mod's own "Version 2.06" isn't mistaken for one. The file picker and the
+options of an archive (folders named after versions) pick the one for the installed version.
+
+The game's own PATCH1.CPK is kept with the version it was read from (`original/p5r/version.txt`). When the installed
+version differs (the game was updated), it's left out of the build and Settings asks to read it again: the new
+update's files and the old ones aren't mixed.
+
+## Updating the app
+
+`selfupdate::check()` asks GitHub for the repository's releases and takes the newest one newer than the app that has
+a `Compendium-<version>.zip`; the notes' "What's new" list and the `Compendium.nro` SHA-256 are read from its body.
+`install()` downloads the zip, unpacks it, checks that the `.nro` inside is a Switch app (`NRO0`) and matches the
+SHA-256, then puts it in place of the running one (keeping the old one as `.old` until the next start, and putting it
+back if anything fails). The app then quits and asks hbloader to start the new `.nro` (`envSetNextLoad`).
+
 ## Test builds
 
 The core (`source/core/`) has no Switch or interface code: `comptests` checks it on Linux on every push, and
@@ -198,7 +233,8 @@ source/core/            no Switch or interface code
   library.*             the mod library, load order, conflicts, building, backups
   games.*               the supported (and planned) games
   gamefiles.*           the game's file list (path lookup)
-  compat.*              game versions, languages and add-ons in file names
+  compat.*              game versions ("1.0.2", "1.02"…), languages and add-ons in file names
+  selfupdate.*, sha256.*  updating the app from its GitHub releases
   p5rcbt.*              p5rcbt's settings file and release
   smm.*                 SimpleModManager's mods folder
   sysmodules.*          background add-ons in atmosphere/contents
@@ -206,7 +242,8 @@ source/core/            no Switch or interface code
   http_curl.*, archive.*, md5.*, util.*   downloads, archives, files (from Patchwork)
   log.*                 the log file
 source/app/             the Borealis interface
-  main_activity.*       the window, sidebar and pages
+  p5.*, p5_views.*      the look: colors, type, shapes, the header, the phone, dialogs, notices
+  main_activity.*       the window: header with the pages as tabs, the page, the button bar
   browse_page.*         Browse and Search
   install_flow.*        choosing a file and options, installing
   add_mods_page.*       Add mods (inbox, SimpleModManager, links, mod numbers)
@@ -221,8 +258,9 @@ library/borealis/       the interface library (submodule)
 tests/                  comptests
 tools/compcli.cpp       the core from the command line
 tools/art/make_art.py   the README's art, the icon and the pictures for announcing a version
+tools/art/make_ui_art.py  the city behind the interface (resources/img/city.jpg)
 tools/make_release.sh   packs a release's zip (switch/Compendium/…)
 tools/publish_release.sh  creates and updates the GitHub releases (run by CI)
 tools/package/          README.txt for the release zip
-resources/              romfs: CA certificates, third-party notices, icon
+resources/              romfs: CA certificates, third-party notices, icon, the city, the fonts (Barlow Condensed)
 ```

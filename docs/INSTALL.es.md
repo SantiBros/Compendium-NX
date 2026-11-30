@@ -73,7 +73,7 @@ La lista de archivos también ayuda con los mods que no traen su carpeta del CPK
 
 ## Instalar mods
 
-**Desde GameBanana.** En **Browse**, **L / R** cambian entre mods de Switch y mods de PC, **Y** cambia el orden
+**ZL / ZR** cambian de página (las pestañas de arriba). **Desde GameBanana.** En **Browse**, **L / R** cambian entre mods de Switch y mods de PC, **Y** cambia el orden
 (más descargados, más gustados, más nuevos, actualizados hace poco) y **X** busca. Pulsa **A** en un mod y luego
 **A** en su archivo: el que corresponde a tu versión del juego aparece marcado con **Matches your game**.
 **Search** busca mods por nombre o autor, o por su número (el final del enlace del mod en GameBanana:
@@ -148,8 +148,13 @@ Los mods con trucos, parches de exefs o plugins de Skyline también los ponen en
 
 ## Actualizar
 
-Copia la carpeta `switch` del zip nuevo sobre la anterior, como al instalar (o reemplaza solo `Compendium.nro`).
-Tu biblioteca, el orden de carga y los ajustes se conservan. Después de
+**Desde la 0.0.5, desde la app:** Settings → **Update Compendium**. Busca la publicación más nueva en GitHub,
+muestra qué hay de nuevo, la descarga, comprueba la app que trae con el SHA-256 que indica la publicación, se
+reemplaza y vuelve a abrirse. Con **Look for updates when the app opens** activado (lo está de fábrica), también te
+avisa cuando sale una versión nueva.
+
+O a mano, como antes: copia la carpeta `switch` del zip nuevo sobre la anterior, como al instalar (o reemplaza solo
+`Compendium.nro`). De las dos formas, tu biblioteca, el orden de carga y los ajustes se conservan. Después de
 una actualización del **juego**, repite el [paso único](#los-archivos-del-propio-juego-paso-único-recomendado).
 
 ## Quitar Compendium

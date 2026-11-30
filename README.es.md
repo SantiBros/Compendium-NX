@@ -43,7 +43,14 @@ Sin PC, sin CriPakTools, sin copiar carpetas a mano.
 > funcionan tus mods en el juego.
 
 > [!TIP]
-> **Novedades de la 0.0.4: más mods quedan donde el juego los busca.** Todos los mods de Persona 5 Royal para
+> **Novedades de la 0.0.5: un diseño nuevo, versiones del juego y actualizaciones desde la app.** La interfaz es
+> nueva, hecha desde cero pensando en el estilo de Persona 5: el nombre de cada página entra sobre una ciudad de
+> noche junto a la fecha de hoy, como el calendario del juego, e instalar un mod es un chat en un móvil rojo. Se
+> reconocen los mods escritos para la versión "1.01" o "1.02" del juego, y se elige la parte del mod para tu
+> versión. Compendium puede actualizarse solo desde Settings, sin PC. Y el `PATCH1.CPK` que arma ahora tiene
+> exactamente la misma estructura que el que hace la herramienta de CriWare.
+>
+> **0.0.4: más mods quedan donde el juego los busca.** Todos los mods de Persona 5 Royal para
 > Switch de GameBanana pasaron por las reglas de la app, y se arreglaron los que irían a un lugar equivocado:
 > carpetas con el nombre de los CPK de la versión de PC (`BASE.CPK`), voces en inglés en `SOUND_E`, y las carpetas
 > `BUSTUP` y `CUTIN` del juego. Los parches de exefs (`.ips`) se instalan en la carpeta de Atmosphère, los archivos
@@ -72,11 +79,19 @@ sus propias imágenes y su descripción.</sub></p>
 <table>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/browse.jpg" alt="La página Explorar: los mods de Persona 5 Royal en GameBanana, con la imagen y los detalles del mod elegido"></td>
-    <td width="50%"><img src="docs/images/screenshots/pc-mods.jpg" alt="La pestaña de mods de PC de la página Explorar"></td>
+    <td width="50%"><img src="docs/images/screenshots/choose-file.jpg" alt="Instalar un mod: un chat en un móvil rojo donde el mod ofrece sus archivos"></td>
   </tr>
   <tr>
     <td align="center"><sub>Explora los mods de Persona 5 Royal en GameBanana, con imágenes y detalles</sub></td>
+    <td align="center"><sub>Instalar es un chat en el móvil: el mod ofrece sus archivos y tú eliges uno</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/pc-mods.jpg" alt="La pestaña de mods de PC de la página Explorar"></td>
+    <td><img src="docs/images/screenshots/installed.jpg" alt="El móvil después de instalar: el mod dice que está instalado y activado"></td>
+  </tr>
+  <tr>
     <td align="center"><sub>Mods hechos para la versión de PC, adaptados a la Switch al instalarlos</sub></td>
+    <td align="center"><sub>Listo: qué se instaló y dónde se armaron los mods del juego</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/conflict.jpg" alt="Un aviso antes de instalar: el mod cambia archivos que también cambian dos mods instalados"></td>
@@ -100,7 +115,7 @@ sus propias imágenes y su descripción.</sub></p>
   </tr>
   <tr>
     <td align="center"><sub>¿Encontraste un mod en el móvil? Escanea el código y envía el enlace a la Switch</sub></td>
-    <td align="center"><sub>Ajustes: cómo llegan los mods al juego, p5rcbt, complementos en segundo plano</sub></td>
+    <td align="center"><sub>Ajustes: actualizaciones, cómo llegan los mods al juego, p5rcbt, complementos en segundo plano</sub></td>
   </tr>
 </table>
 
@@ -131,7 +146,14 @@ sus propias imágenes y su descripción.</sub></p>
 - **Cuida tu tarjeta SD.** Los archivos que ya estaban donde escribe la app se guardan aparte y vuelven a su
   lugar cuando desactivas tus mods, y la app explica el cierre de Atmosphère al cargar mods (Program ID
   010041544D530000) si ocurre.
-- **Un registro para reportar errores** (`switch/Compendium/log.txt`): qué se instaló y armó, y cualquier error.
+- **Conoce las versiones del juego.** Reconoce los mods escritos para "1.01", "1.02" o "v1.0.2", elige la parte del
+  mod hecha para tu versión, y no mezcla los archivos propios del juego leídos antes de una actualización con los
+  nuevos.
+- **Se actualiza sola.** Settings → Update Compendium descarga la versión nueva desde GitHub, la comprueba y la abre.
+- **Un diseño propio**, inspirado en Persona 5: una ciudad de noche, letras rojas y negras inclinadas, la fecha de
+  hoy como el calendario del juego, y un móvil que trae las instalaciones, las preguntas y los mensajes.
+- **Un registro para reportar errores** (`switch/Compendium/log.txt`): qué se instaló y armó, dónde quedaron los
+  archivos de cada mod, y cualquier error.
 
 ## Qué necesitas
 
@@ -207,12 +229,16 @@ Wi-Fi y la [solución de problemas](docs/INSTALL.es.md#solución-de-problemas).
 
 ### Actualizar
 
-Copia la carpeta `switch` del zip nuevo sobre la anterior (o reemplaza solo `Compendium.nro`). Tus mods, el orden
-de carga y los ajustes se conservan.
+Desde la 0.0.5: **Settings → Update Compendium**. La app descarga la versión nueva desde GitHub, la comprueba con
+la publicación, se reemplaza y vuelve a abrirse (también te avisa cuando sale una nueva). O copia la carpeta
+`switch` del zip nuevo sobre la anterior, como antes. Tus mods, el orden de carga y los ajustes se conservan de
+las dos formas.
 
 ## Uso
 
 La app está en inglés; entre paréntesis, qué significa cada página.
+
+**ZL / ZR** cambian de página; las páginas son las pestañas de arriba (también puedes tocarlas).
 
 | Página | Qué hace | Botones |
 |---|---|---|
@@ -220,7 +246,7 @@ La app está en inglés; entre paréntesis, qué significa cada página.
 | **Search** (Buscar) | Busca por nombre o autor, o escribe el número de un mod (el final de su enlace de GameBanana) | **X** buscar · **A** abrir |
 | **Add mods** (Agregar mods) | Archivos en `switch/Compendium/inbox`, los mods de SimpleModManager, un `PATCH1.CPK` copiado a mano, un enlace desde tu móvil, un número de mod | **A** instalar · **X** borrar el archivo |
 | **My mods** (Mis mods) | Tu orden de carga: gana el mod de más arriba | **A** activar/desactivar · **L / R** subir/bajar · **X** quitar |
-| **Settings** (Ajustes) | Cómo llegan los mods al juego, los archivos del propio juego, p5rcbt, complementos en segundo plano, almacenamiento | **A** cambiar |
+| **Settings** (Ajustes) | Actualizaciones, cómo llegan los mods al juego, los archivos del propio juego, p5rcbt, complementos en segundo plano, almacenamiento | **A** cambiar |
 
 **+** cierra la app desde cualquier página, y **B** vuelve atrás.
 
@@ -267,13 +293,17 @@ Elige en **Settings → Load mods with**:
 | Mods de PC (Reloaded-II) | 🧪 Se adaptan los archivos del juego; ❌ los mods de código `.dll` no pueden funcionar en la Switch |
 | Modo p5rcbt y sus ajustes | 🧪 Solo la versión 1.0.2 del juego |
 | Combinación de Aemulus (parches de tablas `.tbp`/`.tblpatch`, archivos que van dentro de los `.PAK`/`.BIN` del juego, `.flow`, `.msg`, sprites, parches binarios) | ❌ Todavía no: el resto de esos mods se instala |
-| Una interfaz nueva | 🔜 Prevista: el diseño de la app va a cambiar en versiones futuras |
+| La interfaz nueva | ✅ Desde la 0.0.5 |
+| Versiones 1.0.0, 1.0.1 y 1.0.2 del juego (mods que las nombran, archivos propios del juego por versión) | ✅ Desde la 0.0.5 (p5rcbt: solo 1.0.2) |
+| Actualizar la app desde Settings | ✅ Desde la 0.0.5 (para las versiones posteriores a la 0.0.5) |
 | Persona 4 Golden, Persona 3 Portable, Persona 5 Strikers, Persona 5 Tactica, Persona 4 Arena Ultimax | 🔜 Previstos para versiones futuras |
 
 **Problemas conocidos**
-- La 0.0.1 no puede instalar mods en una Switch, la 0.0.2 no aplica los mods hechos para armarse con `cpkmakec`
-  (como la intro de Persona 5), y la 0.0.3 pone los archivos de algunos paquetes en la carpeta equivocada: usa la
-  0.0.4.
+- **El mod de la intro de Persona 5** no aparecía en el juego con la 0.0.4, según un reporte. La 0.0.5 arma el
+  `PATCH1.CPK` con exactamente la misma estructura que la herramienta de CriWare, y anota en el registro dónde
+  quedaron los archivos de cada mod. Si sigue sin aparecer, envía `switch/Compendium/log.txt` y tu versión del juego.
+- La 0.0.1 no puede instalar mods en una Switch, la 0.0.2 no aplica los mods hechos para armarse con `cpkmakec`, y
+  la 0.0.3 pone los archivos de algunos paquetes en la carpeta equivocada: usa la versión más reciente.
 - Los cambios que Aemulus combina en un PC todavía no aparecen. En unos diez mods de GameBanana (nombres,
   estadísticas o descripciones de objetos nuevos), los modelos y texturas se instalan, pero esos cambios no.
 

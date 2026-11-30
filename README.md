@@ -41,7 +41,14 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > emuMMC, and [tell us](#help-wanted-testers) how your mods work in the game.
 
 > [!TIP]
-> **New in 0.0.4: more mods end up where the game looks for them.** Every Persona 5 Royal mod for Switch on
+> **New in 0.0.5: a new look, game versions, and updates from the app.** The interface is new, made from scratch
+> with Persona 5's style in mind: each page's name slides in over a city at night next to today's date, like the
+> game's calendar, and installing a mod is a chat on a red phone. Mods written for game version "1.01" or "1.02"
+> are recognized, and the right part of a mod is picked for your version. Compendium can update itself from
+> Settings, no PC needed. And the `PATCH1.CPK` it builds is now laid out exactly like the one CriWare's own tool
+> makes.
+>
+> **0.0.4: more mods end up where the game looks for them.** Every Persona 5 Royal mod for Switch on
 > GameBanana went through the app's rules, and the ones that would go to the wrong place are fixed: folders named
 > after the PC version's CPKs (`BASE.CPK`), English voices in `SOUND_E`, and the game's `BUSTUP` and `CUTIN` folders.
 > Exefs patches (`.ips`) install in Atmosphère's folder, files that come without any folder go where the game has
@@ -67,11 +74,19 @@ pictures and description.</sub></p>
 <table>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/browse.jpg" alt="The Browse page: GameBanana's Persona 5 Royal mods, with the selected mod's picture and details"></td>
-    <td width="50%"><img src="docs/images/screenshots/pc-mods.jpg" alt="The PC mods tab of the Browse page"></td>
+    <td width="50%"><img src="docs/images/screenshots/choose-file.jpg" alt="Installing a mod: a chat on a red phone where the mod offers its files"></td>
   </tr>
   <tr>
     <td align="center"><sub>Browse GameBanana's Persona 5 Royal mods, with pictures and details</sub></td>
+    <td align="center"><sub>Installing is a chat on the phone: the mod offers its files, you pick one</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/pc-mods.jpg" alt="The PC mods tab of the Browse page"></td>
+    <td><img src="docs/images/screenshots/installed.jpg" alt="The phone after an install: the mod says it's installed and turned on"></td>
+  </tr>
+  <tr>
     <td align="center"><sub>Mods made for the PC version, adapted for the Switch when you install them</sub></td>
+    <td align="center"><sub>Done: what was installed, and where the game's mods were packed</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/conflict.jpg" alt="A dialog before installing: the mod changes files that two installed mods also change"></td>
@@ -95,7 +110,7 @@ pictures and description.</sub></p>
   </tr>
   <tr>
     <td align="center"><sub>Found a mod on your phone? Scan the code and send the link to the Switch</sub></td>
-    <td align="center"><sub>Settings: how mods reach the game, p5rcbt, background add-ons</sub></td>
+    <td align="center"><sub>Settings: updates, how mods reach the game, p5rcbt, background add-ons</sub></td>
   </tr>
 </table>
 
@@ -122,7 +137,13 @@ pictures and description.</sub></p>
   version's settings menu).
 - **Careful with your SD card.** Files already where the app writes are set aside and put back when your mods
   are off, and the app explains Atmosphère's mod-loading crash (Program ID 010041544D530000) if it happens.
-- **A log for bug reports** (`switch/Compendium/log.txt`): what was installed and built, and any errors.
+- **Knows the game's versions.** Mods written for "1.01", "1.02" or "v1.0.2" are recognized, the part of a mod
+  made for your version is picked, and the game's own files read before an update aren't mixed with the new ones.
+- **Updates itself.** Settings → Update Compendium downloads the new version from GitHub, checks it, and starts it.
+- **A look of its own**, inspired by Persona 5: a city at night, slanted red and black type, today's date like the
+  game's calendar, and a phone that carries installs, questions and messages.
+- **A log for bug reports** (`switch/Compendium/log.txt`): what was installed and built, where each mod's files
+  went, and any errors.
 
 ## What you need
 
@@ -197,10 +218,13 @@ The [full install guide](docs/INSTALL.md) covers updating, backups, getting mods
 
 ### Updating
 
-Copy the new zip's `switch` folder over the old one (or just replace `Compendium.nro`). Your mods, load order and
-settings are kept.
+From 0.0.5 on: **Settings → Update Compendium**. The app downloads the new version from GitHub, checks it against
+the release, replaces itself and starts again (it also tells you when a new one is out). Or copy the new zip's
+`switch` folder over the old one, as before. Your mods, load order and settings are kept either way.
 
 ## Using it
+
+**ZL / ZR** move between the pages, shown as tabs at the top (you can also tap them).
 
 | Page | What it does | Buttons |
 |---|---|---|
@@ -208,7 +232,7 @@ settings are kept.
 | **Search** | Search by name or author, or type a mod's number (the end of its GameBanana link) | **X** search · **A** open |
 | **Add mods** | Archives in `switch/Compendium/inbox`, SimpleModManager's mods, a `PATCH1.CPK` copied by hand, a link from your phone, a mod number | **A** install · **X** delete the file |
 | **My mods** | Your load order: the mod at the top wins | **A** on/off · **L / R** move up/down · **X** remove |
-| **Settings** | How mods reach the game, the game's own files, p5rcbt, background add-ons, storage | **A** change |
+| **Settings** | Updates, how mods reach the game, the game's own files, p5rcbt, background add-ons, storage | **A** change |
 
 **+** closes the app from any page, and **B** goes back.
 
@@ -253,12 +277,17 @@ Choose in **Settings → Load mods with**:
 | PC mods (Reloaded-II) | 🧪 Game files adapted; ❌ `.dll` code mods can't run on the Switch |
 | p5rcbt mode and its settings | 🧪 Game version 1.0.2 only |
 | Aemulus merging (table patches `.tbp`/`.tblpatch`, files that go inside the game's `.PAK`/`.BIN` archives, `.flow`, `.msg`, sprites, binary patches) | ❌ Not yet: the rest of those mods installs |
-| A new interface | 🔜 Planned: the app's look will change in later versions |
+| The new interface | ✅ Since 0.0.5 |
+| Game versions 1.0.0, 1.0.1, 1.0.2 (mods that name them, the game's own files per version) | ✅ Since 0.0.5 (p5rcbt: 1.0.2 only) |
+| Updating the app from Settings | ✅ Since 0.0.5 (for versions after 0.0.5) |
 | Persona 4 Golden, Persona 3 Portable, Persona 5 Strikers, Persona 5 Tactica, Persona 4 Arena Ultimax | 🔜 Planned for later versions |
 
 **Known issues**
-- 0.0.1 can't install mods on a Switch, 0.0.2 doesn't apply mods made to be packed with `cpkmakec` (like
-  Persona 5's opening), and 0.0.3 puts some packages' files in the wrong folder: use 0.0.4.
+- **Persona 5's opening mod** was reported not to show in the game with 0.0.4. 0.0.5 builds `PATCH1.CPK` laid out
+  exactly like CriWare's own tool makes it, and writes in the log where every mod's files went. If it still
+  doesn't show for you, please send `switch/Compendium/log.txt` and your game version.
+- 0.0.1 can't install mods on a Switch, 0.0.2 doesn't apply mods made to be packed with `cpkmakec`, and 0.0.3
+  puts some packages' files in the wrong folder: use the newest version.
 - Changes that Aemulus merges on a PC don't show yet. In about ten of GameBanana's mods (new names, stats or item
   descriptions), the models and textures install, but those changes don't.
 

@@ -20,7 +20,11 @@ Close Compendium, hold L and R while starting Persona 5 Royal until the Homebrew
 Compendium. It reads the game's own PATCH1.CPK, so its files are kept in the one built for your mods.
 
 UPDATING
-Copy the new zip's switch folder over the old one. Your mods, load order and settings are kept.
+From the app: Settings > Update Compendium (it also tells you when a new version is out). Or copy the
+new zip's switch folder over the old one. Your mods, load order and settings are kept.
+
+MOVING AROUND
+ZL / ZR change the page (the tabs at the top). A picks, B goes back, + closes the app.
 
 THIS FOLDER
   Compendium.nro   the app
@@ -64,8 +68,11 @@ Cierra Compendium, mantén L y R al abrir Persona 5 Royal hasta que aparezca el 
 Compendium. Lee el PATCH1.CPK original del juego, para conservar sus archivos en el que arma con tus mods.
 
 ACTUALIZAR
-Copia la carpeta switch del zip nuevo sobre la anterior. Tus mods, el orden de carga y los ajustes se
-conservan.
+Desde la app: Settings > Update Compendium (también te avisa cuando sale una versión nueva). O copia la
+carpeta switch del zip nuevo sobre la anterior. Tus mods, el orden de carga y los ajustes se conservan.
+
+MOVERSE
+ZL / ZR cambian de página (las pestañas de arriba). A elige, B vuelve atrás, + cierra la app.
 
 ESTA CARPETA
   Compendium.nro   la app

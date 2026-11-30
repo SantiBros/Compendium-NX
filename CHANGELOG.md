@@ -3,6 +3,44 @@
 All notable changes to Compendium. Versions 0.0.x are test versions: 0.1.0 will be the first one that works
 without problems on a Switch.
 
+## [0.0.5]
+
+**A new look, game versions, and updates from the app.** The interface is new, made from scratch with Persona 5's
+style in mind rather than Patchwork's. Mods written for different versions of the game are recognized, and the app
+can update itself.
+
+### Added
+- **The new interface.** Each page's name slides in on a red slash over a city at night, next to today's date and
+  the part of the day, like the game's calendar. The pages are tabs along the top (**ZL / ZR**, or tap them). Lists
+  are slanted black cards that turn red when selected, and the buttons at the bottom are drawn in the same style.
+  Everything is drawn by the app: no art from the game is used. The type is Barlow Condensed (SIL Open Font
+  License), included with the app.
+- **Installing is a chat on a red phone.** The mod, with its picture, offers its files and options; your answers
+  are the choices; download and build progress show in its bubble; the result comes in one message per paragraph.
+  The app's questions use the same phone, and its notices slide in at the top right like a phone's notifications.
+- **Updating the app from Settings** (Update Compendium). It finds the newest release on GitHub, shows what's new,
+  downloads it, checks the app inside against the SHA-256 the release lists, replaces itself and starts again. It
+  can also say when a new version is out when the app opens (on by default; can be turned off).
+- **Game versions written the way players write them.** "1.01", "1.02", "v1.02", "for 1.0.2", "works on 1.02",
+  ranges like "1.01 - 1.02": all are read as game versions (only the ones the game has had: 1.0.0, 1.0.1, 1.0.2), so
+  the file or option made for your version is picked, and a mismatch is pointed out.
+- **The game's own files are kept per version.** The version they were read from is saved with them. After a game
+  update, the old ones are left out of `PATCH1.CPK` (instead of mixing two versions' files) until they're read again,
+  and Settings says so.
+- Settings warns when p5rcbt mode is on but the game isn't version 1.0.2.
+- The log says, after each build, which files of each mod went into the archive.
+
+### Changed
+- **`PATCH1.CPK` is laid out like CriWare's own tool makes it** (`cpkmakec`, which Aemulus runs and which mods like
+  Persona 5's opening are packed with): the files first, then the table of contents and an ETOC, the header's
+  columns in cpkmakec's order with the ones it leaves empty left empty. Compared table by table with an archive
+  cpkmakec built. Archives built by earlier versions are built again once when 0.0.5 opens.
+- The sidebar (Patchwork's layout) is gone: pages are tabs, and **B** no longer leaves a page.
+
+### Known issues
+- Persona 5's opening mod was reported not to show in the game with 0.0.4. The new layout is one possible cause
+  that's fixed; if it still doesn't show, `log.txt` and the game version will tell what's left.
+
 ## [0.0.4]
 
 **More mods end up where the game looks for them.** After 0.0.3, the file lists of every Persona 5 Royal (Switch)

@@ -70,7 +70,7 @@ The file list also helps with mods that leave out their CPK folder (a lone `BTL_
 
 ## Installing mods
 
-**From GameBanana.** On **Browse**, **L / R** switch between Switch mods and PC mods, **Y** changes the order
+**ZL / ZR** move between the pages (the tabs at the top). **From GameBanana.** On **Browse**, **L / R** switch between Switch mods and PC mods, **Y** changes the order
 (most downloaded, most liked, newest, recently updated) and **X** searches. Press **A** on a mod, then **A** on its file: the one
 that fits your game version is marked **Matches your game**. **Search** finds mods by name or author, or by their
 number (the end of the mod's GameBanana link: `gamebanana.com/mods/123456`).
@@ -140,8 +140,12 @@ Mods with cheats, exefs patches or Skyline plugins also put those in `atmosphere
 
 ## Updating
 
-Copy the new zip's `switch` folder over the old one, as when installing (or just replace `Compendium.nro`). Your
-library, load order and settings are kept. After a **game**
+**From 0.0.5 on, from the app:** Settings → **Update Compendium**. It looks for the newest release on GitHub, shows
+what's new, downloads it, checks the app inside against the SHA-256 the release lists, replaces itself and starts
+again. When **Look for updates when the app opens** is on (the default), it also tells you when a new version is out.
+
+Or by hand, as before: copy the new zip's `switch` folder over the old one, as when installing (or just replace
+`Compendium.nro`). Either way, your library, load order and settings are kept. After a **game**
 update, do the [one-time step](#the-games-own-files-one-time-step-recommended) again.
 
 ## Removing Compendium

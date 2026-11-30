@@ -543,7 +543,10 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
                 if (m && m->pcMod) body += "\n\nThis is a PC mod, adapted for the Switch: if something looks wrong in the game, turn it off in My mods.";
                 if (m)
                     for (const auto& n : m->notes) body += "\n\n" + std::string(ui::icon::info) + " " + n;
-                if (build.missingOriginals)
+                if (build.staleOriginals)
+                    body += "\n\nYour game was updated since the app read its own files: read them again (Settings → The game's own "
+                            "files), so the new version's files are kept in the one built for your mods.";
+                else if (build.missingOriginals)
                     body += "\n\nTip: let the app read the game's own PATCH1.CPK once (Settings → The game's own files), so its files are "
                             "kept in the one built for your mods.";
                 body += "\n\nYou can turn it off or change its load order in My mods.";
