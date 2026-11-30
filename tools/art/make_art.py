@@ -12,6 +12,10 @@ for announcing a version (Reddit, Facebook, Discord), with three screenshots and
 make_art.py coming <fonts dir> <icon.png> <out.jpg> <en|es>: a 1920x1080 picture of what's planned.
 make_art.py update <fonts dir> <icon.png> <out.jpg> <label> <title> <heading=line>...: a 1920x1080 picture of an
 update's changes.
+make_art.py compare <fonts dir> <out.jpg> <label> <title> <old.jpg> <old tag> <old caption> <new.jpg> <new tag>
+<new caption>: a 1920x1080 picture of one screen before and after a version.
+make_art.py feature <fonts dir> <out.jpg> <label> <title> <shot.jpg> <point>...: a 1920x1080 picture of one new
+feature: a large screenshot and its points.
 
 The screenshots dir holds browse.jpg (docs/images/screenshots). The font is Barlow Condensed (SIL Open Font
 License 1.1), not included: the fonts dir holds BarlowCondensed-<weight>-<normal|italic>.ttf, e.g. from the
@@ -476,7 +480,89 @@ def update_card(out, label, title, items, icon_png):
     img.save(out, quality=92)
 
 
+def _backdrop(W, H):
+    img = Image.new("RGB", (W, H), BG)
+    glow = Image.new("RGB", (W, H), (26, 32, 52))
+    img.paste(glow, (0, 0), fade_mask(W, H, -W, int(W * 0.9), 1.0).transpose(Image.FLIP_LEFT_RIGHT))
+    return img
+
+
+def _footer(img, d, x0):
+    W, H = img.size
+    d.text((x0, H - 62), "github.com/SantiBros/Compendium-NX  ·  ko-fi.com/santibros", font=font(500, False, 32), fill=GRAY)
+    red_rule(img, H - 10, 0, W, 10, int(W * 0.55))
+
+
+def _shot(path, w):
+    im = Image.open(path).convert("RGB")
+    return im.resize((w, w * im.height // im.width), Image.LANCZOS)
+
+
+def compare(out, label, title, old, old_tag, old_caption, new, new_tag, new_caption):
+    """1920x1080: one screen before (left, grey frame) and after (right, red frame), with an arrow between."""
+    W, H = 1920, 1080
+    img = _backdrop(W, H)
+    d = ImageDraw.Draw(img)
+    x0 = 80
+    spaced(d, (x0 + 20, 62), label.upper(), font(700, False, 40), RED, 8)
+    d.text((x0 + 14, 104), title.upper(), font=font(900, True, 120), fill=WHITE)
+    gap, top = 90, 330
+    sw = (W - 2 * x0 - gap) // 2
+    tf, cf = font(800, True, 40), font(600, False, 33)
+    for i, (path, tag, caption) in enumerate([(old, old_tag, old_caption), (new, new_tag, new_caption)]):
+        x = x0 + i * (sw + gap)
+        shot = _shot(path, sw)
+        sh = shot.height
+        edge = RED if i else LINE
+        d.rectangle([x - 6, top - 6, x + sw + 5, top + sh + 5], fill=edge)
+        img.paste(shot, (x, top))
+        badge(d, x - 6, top - 68, tag.upper(), tf, i == 1, 22, 58)
+        y = top + sh + 26
+        for line in wrap_runs(d, [(caption, 0)], {0: cf}, sw)[:3]:
+            d.text((x, y), "".join(t for t, _ in line), font=cf, fill=LIGHT if i else GRAY)
+            y += 42
+    # the arrow, in the gap, at the screenshots' middle
+    cx, cy = x0 + sw + gap // 2, top + (sw * 9 // 16) // 2
+    d.polygon([(cx - 26, cy - 44), (cx + 30, cy), (cx - 26, cy + 44), (cx - 12, cy)], fill=RED)
+    _footer(img, d, x0 + 20)
+    img.save(out, quality=92)
+
+
+def feature(out, label, title, shot_path, points):
+    """1920x1080: one new feature, a large screenshot on the left and its points on the right."""
+    W, H = 1920, 1080
+    img = _backdrop(W, H)
+    shards(img, 660, 610, 820, -3)
+    d = ImageDraw.Draw(img)
+    x0 = 100
+    spaced(d, (x0, 62), label.upper(), font(700, False, 40), RED, 8)
+    d.text((x0 - 6, 104), title.upper(), font=font(900, True, 120), fill=WHITE)
+    place_card(img, shot_path, 690, 640, 1100, -2)
+    d = ImageDraw.Draw(img)
+    px, y, pw = 1310, 330, W - 1310 - 70
+    pf = font(600, False, 38)
+    for point in points:
+        d.rectangle([px, y + 18, px + 30, y + 26], fill=RED)
+        yy = y
+        for line in wrap_runs(d, [(point, 0)], {0: pf}, pw - 48):
+            d.text((px + 48, yy), "".join(t for t, _ in line), font=pf, fill=LIGHT)
+            yy += 48
+        y = yy + 30
+    _footer(img, d, x0)
+    img.save(out, quality=92)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 12 and sys.argv[1] == "compare":
+        # make_art.py compare <fonts> <out.jpg> <label> <title> <old.jpg> <old tag> <old caption> <new.jpg> <new tag> <new caption>
+        FONTS = sys.argv[2]
+        compare(*sys.argv[3:12])
+        sys.exit(0)
+    if len(sys.argv) >= 8 and sys.argv[1] == "feature":
+        # make_art.py feature <fonts> <out.jpg> <label> <title> <shot.jpg> <point>...
+        FONTS = sys.argv[2]
+        feature(sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6], sys.argv[7:])
+        sys.exit(0)
     if len(sys.argv) >= 8 and sys.argv[1] == "post":
         # make_art.py post <fonts dir> <screenshots dir> <out.jpg> <en|es> <label> <shot.jpg=caption>...
         FONTS, shots, out, lang, label = sys.argv[2:7]
