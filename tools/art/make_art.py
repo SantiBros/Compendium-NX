@@ -446,7 +446,7 @@ def coming(out, lang, icon_png):
 
 
 def update_card(out, label, title, items, icon_png):
-    """1920x1080, for announcing an update: a label, the title and up to three changes as (heading, line)."""
+    """1920x1080, for announcing an update: a label, the title and up to four changes as (heading, line)."""
     W, H = 1920, 1080
     img = Image.new("RGB", (W, H), BG)
     glow = Image.new("RGB", (W, H), (26, 32, 52))
@@ -460,16 +460,17 @@ def update_card(out, label, title, items, icon_png):
     x0 = 100
     spaced(d, (x0, 70), label.upper(), font(700, False, 40), RED, 8)
     d.text((x0 - 6, 112), title.upper(), font=font(900, True, 168), fill=WHITE)
-    y = 340
-    hf, sf = font(800, True, 58), font(500, False, 36)
+    four = len(items) > 3  # a tighter list, so four fit
+    y = 318 if four else 340
+    hf, sf = (font(800, True, 50), font(500, False, 33)) if four else (font(800, True, 58), font(500, False, 36))
     for heading, line in items:
-        d.rectangle([x0, y + 20, x0 + 40, y + 30], fill=RED)
+        d.rectangle([x0, y + (17 if four else 20), x0 + 40, y + (27 if four else 30)], fill=RED)
         d.text((x0 + 62, y), heading.upper(), font=hf, fill=WHITE)
-        yy = y + 74
+        yy = y + (64 if four else 74)
         for row in wrap_runs(d, [(line, 0)], {0: sf}, 1060):
             d.text((x0 + 62, yy), "".join(t for t, _ in row), font=sf, fill=GRAY)
-            yy += 46
-        y = yy + 34
+            yy += 42 if four else 46
+        y = yy + (22 if four else 34)
     d.text((x0, H - 62), "github.com/SantiBros/Compendium-NX  ·  ko-fi.com/santibros", font=font(500, False, 32), fill=GRAY)
     red_rule(img, H - 10, 0, W, 10, int(W * 0.55))
     img.save(out, quality=92)

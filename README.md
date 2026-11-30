@@ -41,9 +41,11 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > emuMMC, and [tell us](#help-wanted-testers) how your mods work in the game.
 
 > [!TIP]
-> **New in 0.0.5: a new look, game versions, and updates from the app.** The interface is new, made from scratch
-> with Persona 5's style in mind: each page's name slides in over a city at night next to today's date, like the
-> game's calendar, and installing a mod is a chat on a red phone. Mods written for game version "1.01" or "1.02"
+> **New in 0.0.5: a new look, background music, game versions, and updates from the app.** The interface is new,
+> made from scratch with Persona 5's style in mind: each page's name slides in over a city at night next to today's
+> date, like the game's calendar, and installing a mod is a chat on a red phone. Your own songs play in the
+> background while you browse, install and manage mods, in a new random order every time you open the app (put them
+> in `switch/Compendium/music/p5r`; no music comes with the app). Mods written for game version "1.01" or "1.02"
 > are recognized, and the right part of a mod is picked for your version. Compendium can update itself from
 > Settings, no PC needed. And the `PATCH1.CPK` it builds is now laid out exactly like the one CriWare's own tool
 > makes.
@@ -106,11 +108,11 @@ pictures and description.</sub></p>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/phone-link.jpg" alt="A QR code to send a download link from a phone"></td>
-    <td><img src="docs/images/screenshots/settings.jpg" alt="Settings: how mods reach the game, the game's own files, p5rcbt"></td>
+    <td><img src="docs/images/screenshots/settings.jpg" alt="Settings: the background music section, with the song that just started on a slip at the bottom left"></td>
   </tr>
   <tr>
     <td align="center"><sub>Found a mod on your phone? Scan the code and send the link to the Switch</sub></td>
-    <td align="center"><sub>Settings: updates, how mods reach the game, p5rcbt, background add-ons</sub></td>
+    <td align="center"><sub>Your own songs in the background, in a new order every time; Settings has the rest</sub></td>
   </tr>
 </table>
 
@@ -142,6 +144,9 @@ pictures and description.</sub></p>
 - **Updates itself.** Settings → Update Compendium downloads the new version from GitHub, checks it, and starts it.
 - **A look of its own**, inspired by Persona 5: a city at night, slanted red and black type, today's date like the
   game's calendar, and a phone that carries installs, questions and messages.
+- **Background music: your songs.** Put MP3, OGG, FLAC or WAV files in `switch/Compendium/music/p5r` and they play
+  while you use the app, in a new random order every time you open it, one fading into the next. Change the volume,
+  skip a song or turn it off in Settings. No music comes with the app.
 - **A log for bug reports** (`switch/Compendium/log.txt`): what was installed and built, where each mod's files
   went, and any errors.
 
@@ -201,6 +206,7 @@ sd:/
 │   ├── LICENSES.txt         Compendium's license and the open-source components it uses
 │   ├── library/             a copy of every installed mod
 │   ├── inbox/               put archives here to install them from Add mods
+│   ├── music/p5r/           your songs for the background music (none come with the app)
 │   ├── original/            the game's own PATCH1.CPK and file list (the one-time step)
 │   ├── backup/              your own files the app set aside (put back when mods are off)
 │   ├── settings.json        the app's settings
@@ -232,7 +238,7 @@ the release, replaces itself and starts again (it also tells you when a new one 
 | **Search** | Search by name or author, or type a mod's number (the end of its GameBanana link) | **X** search · **A** open |
 | **Add mods** | Archives in `switch/Compendium/inbox`, SimpleModManager's mods, a `PATCH1.CPK` copied by hand, a link from your phone, a mod number | **A** install · **X** delete the file |
 | **My mods** | Your load order: the mod at the top wins | **A** on/off · **L / R** move up/down · **X** remove |
-| **Settings** | Updates, how mods reach the game, the game's own files, p5rcbt, background add-ons, storage | **A** change |
+| **Settings** | Updates, music, how mods reach the game, the game's own files, p5rcbt, background add-ons, storage | **A** change · **◀ ▶** volume |
 
 **+** closes the app from any page, and **B** goes back.
 
@@ -280,6 +286,7 @@ Choose in **Settings → Load mods with**:
 | The new interface | ✅ Since 0.0.5 |
 | Game versions 1.0.0, 1.0.1, 1.0.2 (mods that name them, the game's own files per version) | ✅ Since 0.0.5 (p5rcbt: 1.0.2 only) |
 | Updating the app from Settings | ✅ Since 0.0.5 (for versions after 0.0.5) |
+| Background music (your own songs, shuffled on every visit) | 🧪 New in 0.0.5: checked on a computer, waiting for reports from a Switch |
 | Persona 4 Golden, Persona 3 Portable, Persona 5 Strikers, Persona 5 Tactica, Persona 4 Arena Ultimax | 🔜 Planned for later versions |
 
 **Known issues**
@@ -317,6 +324,14 @@ Open an [issue](../../issues/new/choose): the form asks for everything needed.
 No. Compendium finds, downloads, unpacks and installs mods on the Switch, and builds the game's CPK there too.
 A PC (or a phone) is only handy for finding mods on a bigger screen: send the link to the Switch with the QR
 code on the **Add mods** page.
+</details>
+
+<details>
+<summary><b>Does it come with Persona 5's music?</b></summary>
+
+No. The music belongs to ATLUS, so it can't be shared with the app, the same as the game's files. Compendium plays
+songs you put in `switch/Compendium/music/p5r` on the SD card (MP3, OGG, FLAC or WAV), in a new random order every
+time you open it. Songs with tags show their title and artist when they start; others show their file name.
 </details>
 
 <details>

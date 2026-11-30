@@ -33,7 +33,7 @@ consola, y desactivar los mods siempre deja el juego como estaba.
 1. En la página de [Releases](../../../releases), en **Assets**, descarga **`Compendium-<versión>.zip`**.
    ("Source code" es solo para desarrolladores.)
 2. Descomprímelo. Dentro hay una carpeta `switch` con todo en su lugar: `switch/Compendium/Compendium.nro`, una
-   guía corta (`README.txt`), las licencias y la carpeta `inbox` vacía.
+   guía corta (`README.txt`), las licencias, la carpeta `inbox` vacía y la carpeta `music/p5r` para tus canciones.
 3. Copia esa carpeta **`switch`** en la raíz de tu tarjeta SD. Se une a la carpeta `switch` que ya está, junto a
    tu otro homebrew.
    - **En un Mac**, Finder reemplaza la carpeta en vez de unirla, lo que borraría tu otro homebrew. Ahí, abre la
@@ -108,8 +108,19 @@ mod elegido, **A** lo activa o desactiva, **X** lo quita (se borra su copia en l
 Cada cambio vuelve a armar el CPK del juego, así que siempre coincide con la lista. Para jugar una vez sin ningún
 mod, mantén **L** al abrir el juego (es el interruptor propio de Atmosphère, así que funciona incluso sin la app).
 
+## Música de fondo
+
+Pon tus propias canciones en **`switch/Compendium/music/p5r/`** en la tarjeta SD: archivos MP3, OGG, FLAC o WAV,
+copiados igual que los mods a la carpeta inbox. Suenan mientras usas la app, en un orden aleatorio nuevo cada vez que
+la abres, una entrando sobre la otra, y el título de cada una aparece abajo a la izquierda cuando empieza. La app no
+trae música. Si agregas canciones con la app abierta, usa **Settings → Read the songs folder again**.
+
+En Settings → Music la activas o desactivas, cambias el volumen (**◀ ▶** en la fila Volume) y pasas a la siguiente
+canción.
+
 ## Ajustes
 
+- **Music:** activarla o desactivarla, el volumen, la siguiente canción y volver a leer la carpeta de canciones.
 - **Load mods with:** PATCH1.CPK (el predeterminado, sin plugin) o p5rcbt (el plugin de Skyline, versión 1.0.2
   del juego). Al cambiar, tus mods pasan de uno a otro.
 - **Los archivos del propio juego:** si se leyeron, y cómo.
@@ -129,6 +140,7 @@ sd:/switch/Compendium/
 ├── LICENSES.txt       la licencia de Compendium y los avisos de terceros (del zip)
 ├── library/p5r/<mod>/ una copia de cada mod instalado: files/, cpk/ y sd/
 ├── inbox/             archivos para instalar desde Add mods
+├── music/p5r/         tus canciones para la música de fondo
 ├── original/p5r/      el PATCH1.CPK y la lista de archivos del juego
 ├── backup/            archivos que estaban en la SD donde escribe la app (vuelven después)
 ├── settings.json      los ajustes de la app

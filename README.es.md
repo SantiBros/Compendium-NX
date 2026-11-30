@@ -43,9 +43,11 @@ Sin PC, sin CriPakTools, sin copiar carpetas a mano.
 > funcionan tus mods en el juego.
 
 > [!TIP]
-> **Novedades de la 0.0.5: un diseño nuevo, versiones del juego y actualizaciones desde la app.** La interfaz es
-> nueva, hecha desde cero pensando en el estilo de Persona 5: el nombre de cada página entra sobre una ciudad de
-> noche junto a la fecha de hoy, como el calendario del juego, e instalar un mod es un chat en un móvil rojo. Se
+> **Novedades de la 0.0.5: un diseño nuevo, música de fondo, versiones del juego y actualizaciones desde la app.**
+> La interfaz es nueva, hecha desde cero pensando en el estilo de Persona 5: el nombre de cada página entra sobre una
+> ciudad de noche junto a la fecha de hoy, como el calendario del juego, e instalar un mod es un chat en un móvil
+> rojo. Tus propias canciones suenan de fondo mientras exploras, instalas y gestionas mods, en un orden aleatorio
+> nuevo cada vez que abres la app (ponlas en `switch/Compendium/music/p5r`; la app no trae música). Se
 > reconocen los mods escritos para la versión "1.01" o "1.02" del juego, y se elige la parte del mod para tu
 > versión. Compendium puede actualizarse solo desde Settings, sin PC. Y el `PATCH1.CPK` que arma ahora tiene
 > exactamente la misma estructura que el que hace la herramienta de CriWare.
@@ -111,11 +113,11 @@ sus propias imágenes y su descripción.</sub></p>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/phone-link.jpg" alt="Un código QR para enviar un enlace de descarga desde el móvil"></td>
-    <td><img src="docs/images/screenshots/settings.jpg" alt="Ajustes: cómo llegan los mods al juego, los archivos del propio juego, p5rcbt"></td>
+    <td><img src="docs/images/screenshots/settings.jpg" alt="Ajustes: la sección de música de fondo, con la canción que acaba de empezar en una franja abajo a la izquierda"></td>
   </tr>
   <tr>
     <td align="center"><sub>¿Encontraste un mod en el móvil? Escanea el código y envía el enlace a la Switch</sub></td>
-    <td align="center"><sub>Ajustes: actualizaciones, cómo llegan los mods al juego, p5rcbt, complementos en segundo plano</sub></td>
+    <td align="center"><sub>Tus propias canciones de fondo, en un orden nuevo cada vez; en Ajustes está el resto</sub></td>
   </tr>
 </table>
 
@@ -152,6 +154,9 @@ sus propias imágenes y su descripción.</sub></p>
 - **Se actualiza sola.** Settings → Update Compendium descarga la versión nueva desde GitHub, la comprueba y la abre.
 - **Un diseño propio**, inspirado en Persona 5: una ciudad de noche, letras rojas y negras inclinadas, la fecha de
   hoy como el calendario del juego, y un móvil que trae las instalaciones, las preguntas y los mensajes.
+- **Música de fondo: tus canciones.** Pon archivos MP3, OGG, FLAC o WAV en `switch/Compendium/music/p5r` y suenan
+  mientras usas la app, en un orden aleatorio nuevo cada vez que la abres, una entrando sobre la otra. En Settings
+  cambias el volumen, pasas de canción o la desactivas. La app no trae música.
 - **Un registro para reportar errores** (`switch/Compendium/log.txt`): qué se instaló y armó, dónde quedaron los
   archivos de cada mod, y cualquier error.
 
@@ -212,6 +217,7 @@ sd:/
 │   ├── LICENSES.txt         la licencia de Compendium y los componentes de código abierto que usa
 │   ├── library/             una copia de cada mod instalado
 │   ├── inbox/               pon archivos aquí para instalarlos desde Add mods
+│   ├── music/p5r/           tus canciones para la música de fondo (la app no trae ninguna)
 │   ├── original/            el PATCH1.CPK y la lista de archivos del juego (el paso único)
 │   ├── backup/              tus propios archivos que la app guardó aparte (vuelven cuando los mods están desactivados)
 │   ├── settings.json        los ajustes de la app
@@ -246,7 +252,7 @@ La app está en inglés; entre paréntesis, qué significa cada página.
 | **Search** (Buscar) | Busca por nombre o autor, o escribe el número de un mod (el final de su enlace de GameBanana) | **X** buscar · **A** abrir |
 | **Add mods** (Agregar mods) | Archivos en `switch/Compendium/inbox`, los mods de SimpleModManager, un `PATCH1.CPK` copiado a mano, un enlace desde tu móvil, un número de mod | **A** instalar · **X** borrar el archivo |
 | **My mods** (Mis mods) | Tu orden de carga: gana el mod de más arriba | **A** activar/desactivar · **L / R** subir/bajar · **X** quitar |
-| **Settings** (Ajustes) | Actualizaciones, cómo llegan los mods al juego, los archivos del propio juego, p5rcbt, complementos en segundo plano, almacenamiento | **A** cambiar |
+| **Settings** (Ajustes) | Actualizaciones, música, cómo llegan los mods al juego, los archivos del propio juego, p5rcbt, complementos en segundo plano, almacenamiento | **A** cambiar · **◀ ▶** volumen |
 
 **+** cierra la app desde cualquier página, y **B** vuelve atrás.
 
@@ -296,6 +302,7 @@ Elige en **Settings → Load mods with**:
 | La interfaz nueva | ✅ Desde la 0.0.5 |
 | Versiones 1.0.0, 1.0.1 y 1.0.2 del juego (mods que las nombran, archivos propios del juego por versión) | ✅ Desde la 0.0.5 (p5rcbt: solo 1.0.2) |
 | Actualizar la app desde Settings | ✅ Desde la 0.0.5 (para las versiones posteriores a la 0.0.5) |
+| Música de fondo (tus propias canciones, en orden aleatorio en cada visita) | 🧪 Nueva en la 0.0.5: comprobada en un ordenador, a la espera de reportes desde una Switch |
 | Persona 4 Golden, Persona 3 Portable, Persona 5 Strikers, Persona 5 Tactica, Persona 4 Arena Ultimax | 🔜 Previstos para versiones futuras |
 
 **Problemas conocidos**
@@ -333,6 +340,15 @@ Abre un [issue](../../issues/new/choose): el formulario pide todo lo necesario.
 No. Compendium busca, descarga, descomprime e instala los mods en la Switch, y también arma ahí el CPK del juego.
 Un PC (o un móvil) solo sirve para buscar mods en una pantalla más grande: envía el enlace a la Switch con el
 código QR de la página **Add mods**.
+</details>
+
+<details>
+<summary><b>¿Trae la música de Persona 5?</b></summary>
+
+No. La música es de ATLUS, así que no se puede compartir con la app, igual que los archivos del juego. Compendium
+reproduce las canciones que pongas en `switch/Compendium/music/p5r` en la tarjeta SD (MP3, OGG, FLAC o WAV), en un
+orden aleatorio nuevo cada vez que lo abres. Las canciones con etiquetas muestran su título y artista al empezar; las
+demás, el nombre del archivo.
 </details>
 
 <details>

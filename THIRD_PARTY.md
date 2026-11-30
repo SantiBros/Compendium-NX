@@ -22,6 +22,8 @@ Compendium is built with the following software, with thanks to its authors. The
 | [libnx](https://github.com/switchbrew/libnx) | Nintendo Switch homebrew library | ISC |
 | [JSON for Modern C++](https://github.com/nlohmann/json) (`source/third_party/nlohmann`) | Settings, the library's state, GameBanana's and GitHub's answers | MIT |
 | [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki (`source/third_party/qrcodegen`) | The phone link's QR code | MIT |
+| [miniaudio](https://github.com/mackron/miniaudio) 0.11.26 by David Reid (`source/third_party/miniaudio`) | Background music: reading MP3, FLAC and WAV songs (and the sound output on a desktop) | Public domain (Unlicense) or MIT No Attribution |
+| [stb_vorbis](https://github.com/nothings/stb) by Sean Barrett, as shipped with miniaudio (`source/third_party/miniaudio/stb_vorbis.c`) | Background music: reading OGG Vorbis songs | Public domain or MIT |
 | [curl](https://curl.se) (libcurl) | Downloads | curl license (MIT-style) |
 | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | HTTPS | Apache-2.0 or GPL-2.0-or-later |
 | [libarchive](https://libarchive.org) | Unpacking `.zip`, `.7z` and `.rar` | BSD-2-Clause (and others) |
@@ -61,3 +63,4 @@ libnx, curl, Mbed TLS, libarchive and its compression libraries, libwebp, GLFW a
 - The screenshots in `docs/images/screenshots/` show the app's PC test build with made-up sample mods (their names
   and pictures were made for the screenshots). Persona and its characters belong to ATLUS and SEGA; none of the
   games' art is in this repository.
+- No music is included. The background music plays songs the player puts on their own SD card.

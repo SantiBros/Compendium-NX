@@ -5,9 +5,9 @@ without problems on a Switch.
 
 ## [0.0.5]
 
-**A new look, game versions, and updates from the app.** The interface is new, made from scratch with Persona 5's
-style in mind rather than Patchwork's. Mods written for different versions of the game are recognized, and the app
-can update itself.
+**A new look, background music, game versions, and updates from the app.** The interface is new, made from scratch
+with Persona 5's style in mind rather than Patchwork's. Your own songs play in the background. Mods written for
+different versions of the game are recognized, and the app can update itself.
 
 ### Added
 - **The new interface.** Each page's name slides in on a red slash over a city at night, next to today's date and
@@ -18,6 +18,16 @@ can update itself.
 - **Installing is a chat on a red phone.** The mod, with its picture, offers its files and options; your answers
   are the choices; download and build progress show in its bubble; the result comes in one message per paragraph.
   The app's questions use the same phone, and its notices slide in at the top right like a phone's notifications.
+- **Background music: your own songs.** MP3, OGG, FLAC or WAV files in `switch/Compendium/music/p5r` play while the
+  app is open: while you browse, install, uninstall and manage mods. They play in a new random order every time you
+  enter the Persona 5 Royal section (opening the app, or turning the music back on), never starting with the song
+  the last visit started with, and around again in a new order once they've all played. Songs fade into each other
+  (3 seconds), and the music fades in and out instead of cutting. When a song starts, its title and artist (from
+  its tags, or its file name) slide in at the bottom left with a turning record. Settings → Music turns it on or
+  off, sets the volume (**◀ ▶**), skips a song and reads the folder again. The songs are read ahead on a thread of
+  their own, above the app's other work, so installs don't make them stutter. **No music comes with the app** (it
+  belongs to its owners): the release has the empty folder with a note on what goes there. Decoding by miniaudio
+  and stb_vorbis (public domain).
 - **Updating the app from Settings** (Update Compendium). It finds the newest release on GitHub, shows what's new,
   downloads it, checks the app inside against the SHA-256 the release lists, replaces itself and starts again. It
   can also say when a new version is out when the app opens (on by default; can be turned off).

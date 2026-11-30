@@ -30,7 +30,7 @@ always brings the game back to normal.
 1. On the [Releases](../../../releases) page, under **Assets**, download **`Compendium-<version>.zip`**.
    ("Source code" is only for developers.)
 2. Unzip it. Inside is a `switch` folder with everything in its place: `switch/Compendium/Compendium.nro`, a short
-   guide (`README.txt`), the licenses and the empty `inbox` folder.
+   guide (`README.txt`), the licenses, the empty `inbox` folder and the `music/p5r` folder for your songs.
 3. Copy that **`switch`** folder to the root of your SD card. It joins the `switch` folder already there, next to
    your other homebrew.
    - **On a Mac**, Finder replaces a folder instead of joining it, which would remove your other homebrew. There,
@@ -103,8 +103,18 @@ selected mod up and down, **A** turns it on or off, **X** removes it (its copy i
 Every change builds the game's CPK again, so it always matches the list. To play once without any mods, hold
 **L** while starting the game (that's Atmosphère's own switch, so it works even without the app).
 
+## Background music
+
+Put your own songs in **`switch/Compendium/music/p5r/`** on the SD card: MP3, OGG, FLAC or WAV files, copied the
+same way as mods to the inbox. They play while you use the app, in a new random order every time you open it, one
+fading into the next, and the title of each one slides in at the bottom left when it starts. No music comes with the
+app. After adding songs with the app open, use **Settings → Read the songs folder again**.
+
+Settings → Music turns it on or off, sets the volume (**◀ ▶** on the Volume row) and skips to the next song.
+
 ## Settings
 
+- **Music:** on or off, the volume, the next song, and reading the songs folder again.
 - **Load mods with:** PATCH1.CPK (the default, no plugin) or p5rcbt (the Skyline plugin, game version 1.0.2).
   Switching moves your mods from one to the other.
 - **The game's own files:** whether they were read, and how.
@@ -122,6 +132,7 @@ sd:/switch/Compendium/
 ├── LICENSES.txt       Compendium's license and the third-party notices (from the zip)
 ├── library/p5r/<mod>/ a copy of every installed mod: files/, cpk/ and sd/
 ├── inbox/             archives to install from Add mods
+├── music/p5r/         your songs for the background music
 ├── original/p5r/      the game's own PATCH1.CPK and file list
 ├── backup/            files that were on the SD card where the app writes (put back later)
 ├── settings.json      the app's settings

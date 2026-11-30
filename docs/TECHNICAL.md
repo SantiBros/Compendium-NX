@@ -191,11 +191,35 @@ Borealis lays the views out and moves focus; the look is the app's own (`p5.hpp`
   when it's tapped.
 - `Card` is a list row (black, red when focused; grey text turns white on red). `Panel`, `Chip`, `Framed` and
   `Heading` are the panes, small tabs, framed pictures and section titles.
+- `NowPlaying` slides the song that just started in at the bottom left, with a turning record.
 - `Phone`, `Bubble` and `Reply` make the install chat: the mod's messages with its picture, your answers as focusable
   replies (with a tick box when there are options). `Dialog` puts a phone over a dimmed screen in its own activity
   (same use as `brls::Dialog`), and `Toasts` draws the notices (`p5::notify`).
 - The type is Barlow Condensed (Black Italic, ExtraBold Italic, Bold; SIL OFL), loaded from romfs, with the
   Switch's own fonts as fallbacks for buttons, icons and other alphabets. Long text uses the Switch's font.
+
+## Background music
+
+The player's own songs, from `switch/Compendium/music/<game>` (`p5r`); none ship with the app.
+
+- `music::findTracks()` lists the MP3, OGG, FLAC and WAV files (not `._` copies) and reads their title and artist
+  from ID3v2.2–2.4 tags or Vorbis comments (OGG, FLAC), falling back to the file name ("Artist - Title"). Of several
+  artists in one tag, the one written in Latin letters is shown.
+- `music::Player` decodes with miniaudio (MP3, FLAC, WAV built in; OGG through stb_vorbis) to 48 kHz stereo float on
+  a thread of its own, about two seconds ahead, into a ring buffer. The output pulls from `render()`, which never
+  waits on the decoder. The last three seconds of a song are mixed with the next one's first (equal-power
+  crossfade); songs whose length isn't known are joined end to start.
+- Every `play()` makes a new shuffled order (Fisher–Yates with a seed from the console's random generator), not
+  starting with the song the previous visit started with (`settings.json`, `musicLastFirst`). When every song has
+  played, it's shuffled again, not starting with the one that just ended.
+- Commands (start over, next, stop) fade the output to silence first, then the decoder drops what it had read ahead
+  and runs the command. Volume and fades are applied at the output, per sample. `Now::serial` grows when the first
+  frame of a new song is heard (not when it's decoded), which is when the "now playing" slip shows.
+- Output: on the Switch, `audout` with four 2048-frame buffers on a thread above the app's own priority (0x2B, and
+  the decoder too), so an install's work doesn't starve it; miniaudio is built without its device code there. On a
+  desktop, miniaudio's default device (`MM_NO_SOUND=1`: a silent one).
+- `app::music` (background_music.*) starts it all, enters a game's section (the app opening, the music turned back
+  on, the folder read again) and keeps `songCount()` for Settings.
 
 ## Game versions
 
@@ -235,6 +259,7 @@ source/core/            no Switch or interface code
   gamefiles.*           the game's file list (path lookup)
   compat.*              game versions ("1.0.2", "1.02"…), languages and add-ons in file names
   selfupdate.*, sha256.*  updating the app from its GitHub releases
+  music.*               background music: the songs' list and tags, shuffling, the player
   p5rcbt.*              p5rcbt's settings file and release
   smm.*                 SimpleModManager's mods folder
   sysmodules.*          background add-ons in atmosphere/contents
@@ -252,8 +277,9 @@ source/app/             the Borealis interface
   link_server.*         the phone link
   app_state.*           settings, the library, background work
   platform.*            the Switch-specific parts (and their desktop stand-ins)
+  background_music.*, audio_out.*   the music of a game's section, and the sound output
   debug_script.*        scripted runs of the desktop build
-source/third_party/     nlohmann/json, Nayuki's QR Code generator
+source/third_party/     nlohmann/json, Nayuki's QR Code generator, miniaudio and stb_vorbis
 library/borealis/       the interface library (submodule)
 tests/                  comptests
 tools/compcli.cpp       the core from the command line
