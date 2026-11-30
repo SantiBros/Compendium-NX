@@ -8,6 +8,10 @@
 #   from before the zip (only a Compendium.nro) gets the zip, made from its own .nro, in place of the bare .nro. Its
 #   text follows the notes file, so notes are fixed by committing them.
 #
+# - With REPLACE_CURRENT=1 (the workflow run by hand with replace_release): the current version's release gets this
+#   build's zip in place of its file, and its tag moves to this commit. For changes released under the same version
+#   (only while nobody has been told about it: the app's updater only offers a higher version).
+#
 # In the notes, {NRO_SHA256} stands for the SHA-256 of the release's Compendium.nro.
 # Needs the gh CLI with GH_TOKEN, and unzip, run in a checkout of the repository.
 set -euo pipefail
@@ -34,6 +38,12 @@ if [ -f "docs/releases/$tag.md" ] && ! gh release view "$tag" > /dev/null 2>&1; 
     echo "$tag: released"
 fi
 
+# Put this build in place of the current version's file, when asked to.
+if [ "${REPLACE_CURRENT:-}" = 1 ] && gh release view "$tag" > /dev/null 2>&1; then
+    gh release upload "$tag" "dist/Compendium-$current.zip" --clobber
+    gh api -X PATCH "repos/{owner}/{repo}/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+    echo "$tag: its file is now this build, and its tag is on $GITHUB_SHA"
+fi
 # Keep every release that has notes up to date.
 for notes in docs/releases/v*.md; do
     tag=$(basename "$notes" .md)

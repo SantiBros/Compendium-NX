@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      replace_release:
+        description: "Run on main: put this build in place of the current version's release file (same version, new build)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write  # publish releases, and the build log on failure
@@ -84,11 +89,14 @@ jobs:
 
   # A new version is released by the first push to main that has its VERSION and its notes
   # (docs/releases/v<version>.md); the tag is made here. Later pushes keep the release's file and
-  # bring its text in line with the notes. See tools/publish_release.sh.
+  # bring its text in line with the notes. Run by hand on main with replace_release, it puts this
+  # build in place of the current version's file instead. See tools/publish_release.sh.
   release:
     name: Release
     needs: [tests, switch]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.replace_release))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -99,4 +107,5 @@ jobs:
       - name: Publish or update the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPLACE_CURRENT: ${{ inputs.replace_release && '1' || '' }}
         run: bash tools/publish_release.sh
