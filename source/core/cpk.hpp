@@ -5,12 +5,13 @@
 // filename-mode archives like CRI's own cpkmakec -mode=FILENAME, which is what Aemulus and
 // CriPakTools build for Persona 5 Royal on Switch.
 //
-// Layout of what build() writes:
+// Layout of what build() writes (the same as cpkmakec's):
 //   0x000   "CPK " chunk: the CpkHeader @UTF table, padded to 0x800, "(c)CRI" at its end
-//   0x800   "TOC " chunk: the CpkTocInfo @UTF table (one row per file), padded to 0x800
-//   ...     file data, each file padded to the archive's alignment (0x800)
-// @UTF tables are big-endian; chunk headers are little-endian. TOC FileOffset values are
-// relative to the TOC chunk.
+//   0x800   file data, each file at a multiple of the archive's alignment (0x800)
+//   ...     "TOC " chunk: the CpkTocInfo @UTF table (one row per file), aligned
+//   ...     "ETOC" chunk: the files' dates, aligned
+// @UTF tables are big-endian; chunk headers are little-endian. TOC FileOffset values count
+// from the start of the file data (the lower of the content's and the TOC's offsets).
 
 #include <cstdint>
 #include <functional>

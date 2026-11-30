@@ -470,7 +470,7 @@ Si te gusta este proyecto, puedes apoyar mi trabajo en Ko-fi. ¡Me ayuda a segui
 
 ## Créditos
 
-Sobre los hombros de otros:
+Compendium lo hace [**SantiBros**](https://github.com/SantiBros), sobre los hombros de otros:
 
 - **ATLUS** y **SEGA**, que hicieron los juegos de Persona. Por favor, apoya los originales.
 - **Los modders** que comparten su trabajo en GameBanana y en otros sitios: Compendium solo instala lo que ellos
@@ -483,10 +483,17 @@ Sobre los hombros de otros:
 - [**ShrineFox**](https://docs.shrinefox.com), [**Aemulus**](https://github.com/TekkaGB/AemulusModManager) de
   TekkaGB y [**PyCriCodecs**](https://github.com/Youjose/PyCriCodecs): documentación de los formatos de mods de
   P5R y del formato CPK de CRI.
+- [**CriFsV2Lib**](https://github.com/Sewer56/CriFsV2Lib) y
+  [**CRI FileSystem V2 Hook**](https://github.com/Sewer56/CriFs.V2.Hook.ReloadedII) de Sewer56, y
+  [**Sonic Audio Tools**](https://github.com/blueskythlikesclouds/SonicAudioTools) de blueskythlikesclouds: cómo se
+  leen y se organizan los archivos CPK, y cómo se organizan los mods de PC para Reloaded-II.
+- Los ports anteriores de SantiBros, [**NFS Most Wanted 2012 para Switch**](https://github.com/SantiBros/NFSMostWanted2012-Android-Switch)
+  y [**Spider-Man 2 (Xbox) para Switch**](https://github.com/SantiBros/SpiderMan2-2004-NX): el repositorio, la
+  documentación, las publicaciones y el arte de Compendium siguen su modelo.
 - [**Borealis**](https://github.com/xfangfang/borealis) (la versión de xfangfang), [**libnx**](https://github.com/switchbrew/libnx),
   [**devkitPro**](https://devkitpro.org) y [**Atmosphère**](https://github.com/Atmosphere-NX/Atmosphere).
-- **libcurl**, **libarchive**, **Mbed TLS**, **zlib**, **nlohmann/json** y las demás bibliotecas de
-  [THIRD_PARTY.md](THIRD_PARTY.md).
+- **libcurl**, **libarchive**, **Mbed TLS**, **zlib**, **nlohmann/json**, **miniaudio** y las demás bibliotecas
+  de [THIRD_PARTY.md](THIRD_PARTY.md).
 - **Barlow Condensed** de Jeremy Tribby (SIL Open Font License), usada en el banner y el icono.
 
 ## Licencia

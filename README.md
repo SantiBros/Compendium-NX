@@ -445,7 +445,7 @@ If you enjoy this project, you can support my work on Ko-fi. It helps me keep up
 
 ## Credits
 
-Standing on the shoulders of others:
+Compendium is made by [**SantiBros**](https://github.com/SantiBros), standing on the shoulders of others:
 
 - **ATLUS** and **SEGA**, who made the Persona games. Please support the originals.
 - **The modders** who share their work on GameBanana and elsewhere: Compendium only installs what they make.
@@ -457,9 +457,16 @@ Standing on the shoulders of others:
 - [**ShrineFox**](https://docs.shrinefox.com), [**Aemulus**](https://github.com/TekkaGB/AemulusModManager) by
   TekkaGB and [**PyCriCodecs**](https://github.com/Youjose/PyCriCodecs): documentation of P5R's mod formats and
   CRI's CPK format.
+- [**CriFsV2Lib**](https://github.com/Sewer56/CriFsV2Lib) and
+  [**CRI FileSystem V2 Hook**](https://github.com/Sewer56/CriFs.V2.Hook.ReloadedII) by Sewer56, and
+  [**Sonic Audio Tools**](https://github.com/blueskythlikesclouds/SonicAudioTools) by blueskythlikesclouds: how CPK
+  archives are read and laid out, and how PC mods for Reloaded-II are organized.
+- SantiBros' earlier ports, [**NFS Most Wanted 2012 for Switch**](https://github.com/SantiBros/NFSMostWanted2012-Android-Switch)
+  and [**Spider-Man 2 (Xbox) for Switch**](https://github.com/SantiBros/SpiderMan2-2004-NX): Compendium's repository,
+  documentation, releases and artwork follow them.
 - [**Borealis**](https://github.com/xfangfang/borealis) (xfangfang's fork), [**libnx**](https://github.com/switchbrew/libnx),
   [**devkitPro**](https://devkitpro.org) and [**Atmosphère**](https://github.com/Atmosphere-NX/Atmosphere).
-- **libcurl**, **libarchive**, **mbedTLS**, **zlib**, **nlohmann/json** and the other libraries in
+- **libcurl**, **libarchive**, **mbedTLS**, **zlib**, **nlohmann/json**, **miniaudio** and the other libraries in
   [THIRD_PARTY.md](THIRD_PARTY.md).
 - **Barlow Condensed** by Jeremy Tribby (SIL Open Font License), used in the banner and the icon.
 

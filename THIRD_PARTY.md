@@ -36,6 +36,13 @@ Compendium is built with the following software, with thanks to its authors. The
 libnx, curl, Mbed TLS, libarchive and its compression libraries, libwebp, GLFW and Mesa come from
 [devkitPro](https://devkitpro.org)'s packages and are not in this repository.
 
+## SantiBros' own projects it follows
+
+| Project | For |
+|---|---|
+| [NFS Most Wanted 2012 (Android) for Nintendo Switch](https://github.com/SantiBros/NFSMostWanted2012-Android-Switch) | The repository's layout and documentation (English and Spanish READMEs, install guide, technical notes, changelog), the release packaging and the art's style |
+| [Spider-Man 2 (Xbox) for Nintendo Switch](https://github.com/SantiBros/SpiderMan2-2004-NX) | The README's style, with its "New in" box and the changelog on the main page, and the art's style |
+
 ## Downloaded on request, not included
 
 | Project | For |
@@ -49,6 +56,9 @@ libnx, curl, Mbed TLS, libarchive and its compression libraries, libwebp, GLFW a
 | [ShrineFox's documentation](https://docs.shrinefox.com) | Persona 5 Royal's files and mod formats |
 | [Aemulus Mod Manager](https://github.com/TekkaGB/AemulusModManager) by TekkaGB | How Aemulus packages are laid out and built |
 | [PyCriCodecs](https://github.com/Youjose/PyCriCodecs) | CRI's CPK and @UTF formats |
+| [CriFsV2Lib](https://github.com/Sewer56/CriFsV2Lib) by Sewer56 | Reading CPK archives: their tables and CRILAYLA compression |
+| [CRI FileSystem V2 Hook](https://github.com/Sewer56/CriFs.V2.Hook.ReloadedII) by Sewer56 | How PC mods for Reloaded-II lay out their CPK folders (`P5REssentials/CPK/…`) |
+| [Sonic Audio Tools](https://github.com/blueskythlikesclouds/SonicAudioTools) by blueskythlikesclouds | How CRI's own tool lays out a CPK (header, files, TOC, ETOC) |
 
 ## Artwork in this repository
 
