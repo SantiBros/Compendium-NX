@@ -14,8 +14,15 @@ namespace app {
 // Things that differ between the Switch and a desktop dev build.
 namespace platform {
 
-void init();
+// `argv0`: main()'s argv[0] (on the Switch, where the app's .nro is on the SD card).
+void init(const char* argv0 = nullptr);
 void exit();
+
+// The app's own .nro on the SD card, for updating it ("sdmc:/switch/Compendium/Compendium.nro").
+// On desktop: $MM_SELF_NRO, or "" (no self-update).
+mm::fs::path selfNro();
+// After exit(): start `nro` instead of returning to the Homebrew Menu. Switch only.
+void relaunchAfterExit(const mm::fs::path& nro);
 
 // Root of the SD card. On desktop: $MM_SD_ROOT, or ./sd next to the working directory.
 mm::fs::path sdRoot();

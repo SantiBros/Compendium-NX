@@ -15,7 +15,13 @@
 
 namespace app::platform {
 
-void init() {
+namespace {
+std::string g_argv0;
+std::string g_relaunch;
+}  // namespace
+
+void init(const char* argv0) {
+    if (argv0) g_argv0 = argv0;
 #ifdef __SWITCH__
     nsInitialize();
 #endif
@@ -24,6 +30,33 @@ void init() {
 void exit() {
 #ifdef __SWITCH__
     nsExit();
+    if (!g_relaunch.empty()) {
+        // hbloader starts this next, with its path as argv[0], as the Homebrew Menu does.
+        static std::string args;
+        args = "\"" + g_relaunch + "\"";
+        envSetNextLoad(g_relaunch.c_str(), args.c_str());
+    }
+#endif
+}
+
+mm::fs::path selfNro() {
+#ifdef __SWITCH__
+    // argv[0] is "sdmc:/switch/Compendium/Compendium.nro" when started from the Homebrew Menu.
+    if (g_argv0.rfind("sdmc:/", 0) == 0 && g_argv0.size() > 4 &&
+        mm::toLower(g_argv0.substr(g_argv0.size() - 4)) == ".nro")
+        return g_argv0;
+    return "sdmc:/switch/Compendium/Compendium.nro";
+#else
+    if (const char* env = std::getenv("MM_SELF_NRO")) return env;
+    return {};
+#endif
+}
+
+void relaunchAfterExit(const mm::fs::path& nro) {
+#ifdef __SWITCH__
+    g_relaunch = nro.string();
+#else
+    (void)nro;
 #endif
 }
 

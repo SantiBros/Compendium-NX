@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
     brls::Application::getPlatform()->setThemeVariant(brls::ThemeVariant::DARK);
     brls::Application::setGlobalQuit(true);  // + quits
 
-    app::platform::init();
+    app::platform::init(argc > 0 ? argv[0] : nullptr);
     app::AppState::get().init();
 
     brls::Application::pushActivity(new app::MainActivity());
