@@ -127,7 +127,8 @@ python3 tools/art/make_ui_art.py resources/img
        ├── Compendium.nro   the app
        ├── README.txt       a short guide for players, English and Spanish (tools/package/README.txt)
        ├── LICENSES.txt     Compendium's license and the third-party notices
-       └── inbox/           empty: mod archives go here
+       ├── inbox/           empty: mod archives go here
+       └── music/p5r/       empty but for a note: the player's own songs go here (none are shipped)
    ```
 
    Players copy the `switch` folder onto the root of the SD card. The first push that has a version's notes and
@@ -135,6 +136,11 @@ python3 tools/art/make_ui_art.py resources/img
    (`tools/publish_release.sh`). Later pushes keep each release's zip as it is and bring its text in line with
    its notes file, so a release's text is fixed by committing its notes. Releases from before the zip (0.0.1 had
    only `Compendium.nro`) were repacked as a zip from their own `.nro`.
+
+   To put a new build under the current version (changes released as the same version, before anyone has been
+   told about it), run the workflow by hand on main with **replace_release**: the release's zip becomes that
+   build, its tag moves to that commit, and the notes' checksum follows. The app's updater only offers a higher
+   version, so anyone who already has that version isn't told about the new build.
 
 Each run also keeps the switch folder as an artifact named **Compendium**, for trying a build before it's released.
 
