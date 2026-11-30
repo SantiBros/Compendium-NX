@@ -86,6 +86,31 @@ TEST("version checks know P5R's versions") {
     CHECK(checkCompat("1.0.0", {"1.0.2"}) == Compat::Mismatch);
 }
 
+TEST("version checks read P5R's versions written 1.01 / 1.02") {
+    auto v = mentionedGameVersions("Made for version 1.02 of the game", Game::P5R);
+    CHECK_EQ(v.size(), size_t(1));
+    if (!v.empty()) CHECK_EQ(v[0], std::string("1.0.2"));
+    v = mentionedGameVersions("P5R v1.01", Game::P5R);
+    CHECK(v.size() == 1 && v[0] == "1.0.1");
+    v = mentionedGameVersions("works on 1.02", Game::P5R);
+    CHECK(v.size() == 1 && v[0] == "1.0.2");
+    v = mentionedGameVersions("For 1.0.1", Game::P5R);
+    CHECK(v.size() == 1 && v[0] == "1.0.1");
+    v = mentionedGameVersions("game version 1.01 - 1.02", Game::P5R);
+    CHECK(v.size() == 1 && v[0] == "1.0.1-1.0.2");
+    CHECK(checkCompat("1.0.2", v) == Compat::Likely);
+    // Versions the game never had, and a mod's own "Version 2.06", aren't read as game versions.
+    CHECK(mentionedGameVersions("game version 1.05", Game::P5R).empty());
+    CHECK(mentionedGameVersions("Version 2.06", Game::P5R).empty());
+    CHECK(mentionedGameVersions("Changelog: 1.02 fixed the colors", Game::P5R).empty());
+    // Options named after the game version: the one for the installed version is picked.
+    std::vector<std::string> options = {"For 1.01", "For 1.02"};
+    CHECK_EQ(closestVersionOption(options, Game::P5R, "1.0.2"), size_t(1));
+    CHECK_EQ(closestVersionOption(options, Game::P5R, "1.0.1"), size_t(0));
+    std::vector<std::string> folders = {"Mod (v1.0.0)", "Mod (v1.0.2)"};
+    CHECK_EQ(closestVersionOption(folders, Game::P5R, "1.0.1"), size_t(0));
+}
+
 #include "log.hpp"
 
 TEST("log file: lines, and a new file once it's full") {

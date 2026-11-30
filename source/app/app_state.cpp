@@ -109,6 +109,7 @@ void AppState::init() {
     gb_ = std::make_unique<mm::gb::Client>(*http_);
     library_ = std::make_unique<mm::Library>(platform::sdRoot(), dataDir_);
     library_->setFreeSpace(platform::freeSpaceBytes);
+    for (const auto& g : mm::kGames) library_->setGameVersion(g.game, gameVersions_[g.game]);
 
     try {
         auto j = json::parse(mm::readFile(dataDir_ / "settings.json"));
@@ -152,7 +153,9 @@ void AppState::init() {
             mm::log::info(std::to_string(all.size()) + " mods installed, " + std::to_string(on) + " on · load mods with " +
                           mm::deployModeKey(lib.mode(mm::Game::P5R)) + " · " +
                           (b.target.empty() ? std::string("nothing built") : "built " + b.target + " (" + std::to_string(b.files) + " files)") +
-                          (lib.hasOriginalPatch(mm::Game::P5R) ? " · game's own PATCH1 kept" : " · game's own PATCH1 not read yet") +
+                          (lib.originalsStale(mm::Game::P5R)
+                               ? " · game's own PATCH1 read from " + lib.originalsVersion(mm::Game::P5R) + ", left out (game updated)"
+                           : lib.hasOriginalPatch(mm::Game::P5R) ? " · game's own PATCH1 kept" : " · game's own PATCH1 not read yet") +
                           (mm::p5rcbt::installed(lib.sdRoot(), mm::Game::P5R) ? " · p5rcbt installed" : ""));
         }
         publishSnapshot(lib);
@@ -191,7 +194,9 @@ void AppState::captureGameFiles(mm::Library& lib) {
             std::error_code ec;
             mm::fs::remove(orig, ec);
             mm::fs::rename(tmp, orig, ec);
-            status = "Kept (" + std::to_string(info.entries.size()) + " files)";
+            lib.setOriginalsVersion(game, gameVersions_[game]);
+            status = "Kept (" + std::to_string(info.entries.size()) + " files" +
+                     (gameVersions_[game].empty() ? std::string() : ", version " + gameVersions_[game]) + ")";
         }
         // Without L, the PATCH1.CPK the game sees is ours: list only its other archives then.
         bool ours = status.rfind("Kept", 0) != 0;
@@ -228,7 +233,11 @@ std::string AppState::originalsStatus() const {
     std::lock_guard lock(statusMutex_);
     if (!originalsStatus_.empty()) return originalsStatus_;
     auto it = snapshot_.haveOriginals.find(game_);
-    return it != snapshot_.haveOriginals.end() && it->second ? "Kept" : "Not read yet";
+    if (it == snapshot_.haveOriginals.end() || !it->second) return "Not read yet";
+    auto st = snapshot_.originalsStale.find(game_);
+    if (st != snapshot_.originalsStale.end() && !st->second.empty())
+        return "Read from version " + st->second + ": read them again";
+    return "Kept";
 }
 
 std::string AppState::gameFilesSteps() {
@@ -314,6 +323,7 @@ void AppState::publishSnapshot(mm::Library& lib) {
         snap->modes[g.game] = lib.mode(g.game);
         snap->unmanaged[g.game] = lib.unmanagedOutput(g.game);
         snap->haveOriginals[g.game] = lib.hasOriginalPatch(g.game);
+        snap->originalsStale[g.game] = lib.originalsStale(g.game) ? lib.originalsVersion(g.game) : std::string();
     }
     snap->p5rcbtInstalled = mm::p5rcbt::installed(lib.sdRoot(), mm::Game::P5R);
     snap->smmMods = mm::smm::findMods(lib.sdRoot(), mm::Game::P5R);

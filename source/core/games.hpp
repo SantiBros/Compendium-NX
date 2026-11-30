@@ -24,10 +24,14 @@ struct GameInfo {
     std::string_view patchCpk;
     // Versions the game has shipped (for the version checks on mod pages).
     int maxMinorVersion;
+    // Every version the game has had, oldest first. P5R's are written "1.0.2" or "1.02" by players
+    // and mod authors alike.
+    std::array<std::string_view, 3> knownVersions;
 };
 
 inline constexpr std::array<GameInfo, 1> kGames = {{
-    {Game::P5R, "p5r", "Persona 5 Royal", "01005CA01580E000", 17354, 16951, "CPK/PATCH1.CPK", 0},
+    {Game::P5R, "p5r", "Persona 5 Royal", "01005CA01580E000", 17354, 16951, "CPK/PATCH1.CPK", 0,
+     {"1.0.0", "1.0.1", "1.0.2"}},
 }};
 
 // Persona games on Switch that aren't supported yet (shown as "coming later").

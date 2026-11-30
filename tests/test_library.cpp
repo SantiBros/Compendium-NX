@@ -209,3 +209,34 @@ TEST("library: not enough space is caught before writing") {
     CHECK(threw);
     CHECK(!fs::exists(env.sd / kPatch));
 }
+
+TEST("library: the game's own files read from another game version are left out") {
+    Env env;
+    th::makeCpk(env.lib.originalPatchCpk(Game::P5R), {{"PATCH1/MOVIE/MOV000.USM", "v101"}, {"PATCH1/X.BIN", "x"}},
+                env.tmp.path / "s");
+    env.lib.setOriginalsVersion(Game::P5R, "1.0.1");
+    env.lib.setGameVersion(Game::P5R, "1.0.1");
+    env.lib.add(env.rec("a"), env.files({{"BASE/A.BIN", "a"}}), true);
+    CHECK_EQ(env.inCpk(kPatch, "PATCH1/X.BIN"), std::string("x"));
+    CHECK(!env.lib.originalsStale(Game::P5R));
+    CHECK(env.lib.buildStatus(Game::P5R).withOriginals);
+
+    // The game was updated to 1.0.2: its old files aren't mixed with the new version's.
+    env.lib.setGameVersion(Game::P5R, "1.0.2");
+    CHECK(env.lib.originalsStale(Game::P5R));
+    env.lib.apply();
+    CHECK_EQ(env.inCpk(kPatch, "PATCH1/X.BIN"), std::string("<missing>"));
+    CHECK_EQ(env.inCpk(kPatch, "BASE/A.BIN"), std::string("a"));
+    const auto& st = env.lib.buildStatus(Game::P5R);
+    CHECK(st.staleOriginals && st.missingOriginals && !st.withOriginals);
+    CHECK_EQ(st.originalsVersion, std::string("1.0.1"));
+
+    // Read again from 1.0.2: used again.
+    env.lib.setOriginalsVersion(Game::P5R, "1.0.2");
+    env.lib.apply();
+    CHECK_EQ(env.inCpk(kPatch, "PATCH1/X.BIN"), std::string("x"));
+
+    // Kept by an older version of the app, without a version: used as before.
+    fs::remove(env.lib.originalPatchCpk(Game::P5R).parent_path() / "version.txt");
+    CHECK(!env.lib.originalsStale(Game::P5R));
+}

@@ -173,7 +173,7 @@ std::vector<cpk::Source> resolveLayers(std::vector<OwnedSource> all, const std::
 
 // Changes when the way archives are built changes, so they're built again once.
 // 2: PATCH1/ copies that would hide a mod's EN/ or BASE/ file are left out (0.0.3).
-constexpr int kBuildRules = 2;
+constexpr int kBuildRules = 3;  // 3: the archive laid out like cpkmakec's (0.0.5)
 
 // Paths earlier versions filed wrongly. 0.0.2 filed the files of a mod's "PATCH1" folder that held EN/, BASE/…
 // under PATCH1/EN/…; they belong in EN/…. Up to 0.0.3, a package's "BASE.CPK" or "EN.CPK" folder (named after the PC
@@ -339,6 +339,27 @@ fs::path Library::originalPatchCpk(Game game) const {
 bool Library::hasOriginalPatch(Game game) const {
     std::error_code ec;
     return fs::is_regular_file(originalPatchCpk(game), ec);
+}
+
+std::string Library::originalsVersion(Game game) const {
+    try {
+        auto v = readFile(originalPatchCpk(game).parent_path() / "version.txt");
+        while (!v.empty() && std::isspace(static_cast<unsigned char>(v.back()))) v.pop_back();
+        return v;
+    } catch (const std::exception&) {
+        return {};
+    }
+}
+
+void Library::setOriginalsVersion(Game game, const std::string& version) {
+    auto file = originalPatchCpk(game).parent_path() / "version.txt";
+    fs::create_directories(file.parent_path());
+    writeFileAtomic(file, version + "\n");
+}
+
+bool Library::originalsStale(Game game) const {
+    auto installed = gameVersion(game), kept = originalsVersion(game);
+    return hasOriginalPatch(game) && !installed.empty() && !kept.empty() && installed != kept;
 }
 
 std::string Library::outputTarget(Game game, DeployMode mode) {
@@ -652,17 +673,27 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
     bool any = false;
     BuildStatus status;
     std::set<std::string> gamePatchFiles;  // the game's PATCH1/ files, as splitLayer's rest
+    const bool stale = originalsStale(game);
+    status.originalsVersion = originalsVersion(game);
     if (hasOriginalPatch(game)) {
         auto orig = originalPatchCpk(game);
         for (const auto& e : cpk::read(orig).entries) {
-            if (gs.mode == DeployMode::Patch1) addSource({e.path(), {}, orig, e}, -1);
+            if (gs.mode == DeployMode::Patch1 && !stale) addSource({e.path(), {}, orig, e}, -1);
             if (auto [folder, rest] = splitLayer(e.path()); folder == "patch1") gamePatchFiles.insert(rest);
         }
-        key += "original " + std::to_string(fs::file_size(orig, ec)) + "\n";
-        if (gs.mode == DeployMode::Patch1) status.withOriginals = true;
+        key += "original " + std::to_string(fs::file_size(orig, ec)) + " " + status.originalsVersion + "\n";
+        if (gs.mode == DeployMode::Patch1) {
+            status.withOriginals = !stale;
+            status.missingOriginals = stale;
+            status.staleOriginals = stale;
+        }
+        if (stale)
+            log::warn("the game's own PATCH1.CPK was read from version " + status.originalsVersion + ", but the game is " +
+                      gameVersion(game) + " now: it's left out until it's read again");
     } else if (gs.mode == DeployMode::Patch1) {
         status.missingOriginals = true;
     }
+    key += "game " + gameVersion(game) + "\n";
     auto enabled = enabledAscending(game);
     for (size_t i = 0; i < enabled.size(); ++i) {
         const auto* m = enabled[i];

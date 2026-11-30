@@ -50,6 +50,7 @@ struct LibrarySnapshot {
     std::map<mm::Game, mm::DeployMode> modes;
     std::map<mm::Game, std::string> unmanaged;  // a PATCH1.CPK the manager didn't build
     std::map<mm::Game, bool> haveOriginals;     // the game's own PATCH1.CPK is kept
+    std::map<mm::Game, std::string> originalsStale;  // read from this other game version ("" if current)
     std::set<std::string> installedKeys;        // sourceKey of every installed mod
     bool p5rcbtInstalled = false;
     std::vector<mm::smm::FoundMod> smmMods;     // SimpleModManager's Persona mods on the SD card

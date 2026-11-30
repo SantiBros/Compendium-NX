@@ -16,6 +16,13 @@ int maxMinor(Game game) {
     return gameInfo(game).maxMinorVersion;
 }
 
+// A version the game has had: "1.0.2", or "1.0" for any 1.0.x. Ranges are checked by their ends.
+bool isKnownVersion(Game game, const std::string& v) {
+    for (const auto& k : gameInfo(game).knownVersions)
+        if (v == k || (k.size() > v.size() && k.compare(0, v.size(), v) == 0 && k[v.size()] == '.')) return true;
+    return false;
+}
+
 std::vector<int> versionParts(const std::string& v) {
     std::vector<int> out;
     std::stringstream ss(v);
@@ -31,6 +38,13 @@ std::pair<std::string, std::string> rangeEnds(const std::string& v) {
     return dash == std::string::npos ? std::make_pair(v, v) : std::make_pair(v.substr(0, dash), v.substr(dash + 1));
 }
 
+// "1.02" -> "1.0.2" for a game whose versions are all 1.0.x (P5R), "" for anything else.
+std::string shortVersion(Game game, const std::string& major, const std::string& minor, bool hasThirdPart) {
+    if (hasThirdPart || major != "1" || minor.size() != 2 || minor[0] != '0' || maxMinor(game) != 0) return {};
+    auto v = "1.0." + std::string(1, minor[1]);
+    return isKnownVersion(game, v) ? v : std::string();
+}
+
 std::string plainText(const std::string& raw) {
     static const std::regex tags("<[^>]*>");
     return toLower(std::regex_replace(raw, tags, " "));
@@ -42,7 +56,7 @@ std::vector<std::string> mentionedGameVersions(const std::string& rawText, Game 
                                                bool versionWordIsModVersion) {
     auto text = plainText(rawText);
     static const std::regex versionRe(
-        R"((?:\b(persona 5 royal|persona 5|royal|p5r|game version|game|update|patch|version|ver\.?))?)"
+        R"((?:\b(persona 5 royal|persona 5|royal|p5r|game version|game|update|patch|version|ver\.?|for|on))?)"
         R"(\s*[:\-]?\s*(v)?(\d+)\.(\d{1,2})(\.\d{1,2})?(\.x)?(?![\d.]*\d))");
     // "… 1.1.0 - 1.4.3", "1.2.0 to 1.4.1": the second number ends a range.
     static const std::regex rangeEndRe(
@@ -56,19 +70,30 @@ std::vector<std::string> mentionedGameVersions(const std::string& rawText, Game 
         std::string keyword = m[1].matched ? m[1].str() : "";
         bool vPrefix = m[2].matched;
         bool versionWord = keyword == "version" || keyword == "ver" || keyword == "ver.";
-        bool gameWord = !keyword.empty() && !versionWord;
+        bool weakWord = keyword == "for" || keyword == "on";  // "for 1.0.2", "works on 1.02"
+        bool gameWord = !keyword.empty() && !versionWord && !weakWord;
+        // P5R's versions are also written with two digits after the point: "1.02" is 1.0.2.
+        auto shortForm = shortVersion(game, m[3].str(), m[4].str(), m[5].matched);
         // A bare "Version 1.0" / "v1.0" is usually the mod's own version; game versions are
         // written with three parts (1.2.1, 1.6.0), so only those count without a game word.
-        bool threeParts = m[5].matched;
+        bool threeParts = m[5].matched || !shortForm.empty();
         bool accept = gameWord || (!strict && threeParts &&
-                                   ((versionWord && !versionWordIsModVersion) || (vPrefix && keyword.empty())));
+                                   ((versionWord && !versionWordIsModVersion) || (vPrefix && keyword.empty()) || weakWord));
         if (!accept) continue;
-        if (m[3].str() != "1" || std::stoi(m[4].str()) > maxMinor(game)) continue;
-        auto v = "1." + std::to_string(std::stoi(m[4].str())) + (m[5].matched ? m[5].str() : "");
+        std::string v;
+        if (!shortForm.empty()) {
+            v = shortForm;
+        } else {
+            if (m[3].str() != "1" || std::stoi(m[4].str()) > maxMinor(game)) continue;
+            v = "1." + std::to_string(std::stoi(m[4].str())) + (m[5].matched ? m[5].str() : "");
+        }
+        if (!isKnownVersion(game, v)) continue;
         std::smatch r;
         auto after = text.cbegin() + m.position() + m.length();
-        if (std::regex_search(after, text.cend(), r, rangeEndRe) && r[1].str() == "1" && std::stoi(r[2].str()) <= maxMinor(game)) {
-            auto to = "1." + std::to_string(std::stoi(r[2].str())) + (r[3].matched ? r[3].str() : "");
+        if (std::regex_search(after, text.cend(), r, rangeEndRe) && r[1].str() == "1" &&
+            (std::stoi(r[2].str()) <= maxMinor(game) || !shortVersion(game, r[1].str(), r[2].str(), r[3].matched).empty())) {
+            auto toShort = shortVersion(game, r[1].str(), r[2].str(), r[3].matched);
+            auto to = !toShort.empty() ? toShort : "1." + std::to_string(std::stoi(r[2].str())) + (r[3].matched ? r[3].str() : "");
             if (versionParts(to) > versionParts(v)) {
                 v += "-" + to;
                 consumed = static_cast<size_t>(m.position() + m.length() + r.position() + r.length());

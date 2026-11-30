@@ -67,6 +67,10 @@ struct BuildStatus {
     uint64_t bytes = 0;
     bool withOriginals = false;    // the game's own PATCH1 files are in it (PATCH1 mode)
     bool missingOriginals = false; // PATCH1 mode without the game's own PATCH1.CPK kept
+    // The kept PATCH1.CPK came from another version of the game than the one installed (it was
+    // updated since): it's left out, so files of two versions aren't mixed.
+    bool staleOriginals = false;
+    std::string originalsVersion;  // the version the kept files came from ("" if unknown)
 };
 
 using ProgressFn = std::function<void(uint64_t done, uint64_t total, const std::string& current)>;
@@ -116,6 +120,18 @@ public:
     // Where the game's own PATCH1.CPK is kept, and whether it is.
     fs::path originalPatchCpk(Game game) const;
     bool hasOriginalPatch(Game game) const;
+    // The game version the kept PATCH1.CPK was read from ("" if unknown: read before 0.0.5).
+    std::string originalsVersion(Game game) const;
+    void setOriginalsVersion(Game game, const std::string& version);
+    // The installed version of the game ("1.0.2"; "" if unknown). Kept files read from another
+    // version aren't used.
+    void setGameVersion(Game game, std::string version) { gameVersions_[game] = std::move(version); }
+    std::string gameVersion(Game game) const {
+        auto it = gameVersions_.find(game);
+        return it == gameVersions_.end() ? std::string() : it->second;
+    }
+    // The kept files are from another version than the installed one.
+    bool originalsStale(Game game) const;
 
     // Where the built archive goes in a mode, relative to the SD root.
     static std::string outputTarget(Game game, DeployMode mode);
@@ -176,6 +192,7 @@ private:
     std::map<std::string, std::string> deployed_;  // lower-case SD target -> mod id
     std::map<std::string, std::string> backedUp_;  // lower-case target -> target as stored
     FreeSpaceFn freeSpace_;
+    std::map<Game, std::string> gameVersions_;
     PathResolver resolver_;
     mutable std::map<std::string, std::vector<std::string>> bundleCache_;
 };
