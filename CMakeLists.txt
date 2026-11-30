@@ -46,7 +46,10 @@ target_compile_definitions(mmcore PUBLIC MA_NO_ENCODING MA_NO_GENERATION MA_NO_E
                                          MA_NO_RESOURCE_MANAGER)
 
 if(NINTENDO_SWITCH OR PLATFORM_SWITCH)
-    target_compile_definitions(mmcore PUBLIC MA_NO_DEVICE_IO MA_NO_THREADING)
+    # Decoding only (the app drives the console's audio out itself). The core isn't built with Borealis' flags, so
+    # miniaudio is told it's on the Switch here.
+    target_compile_definitions(mmcore PUBLIC MA_NO_DEVICE_IO MA_NO_THREADING MA_NO_RUNTIME_LINKING)
+    set_property(SOURCE ${MINIAUDIO_SOURCE} APPEND PROPERTY COMPILE_DEFINITIONS __SWITCH__)
     # Static portlibs; private deps listed explicitly (pkg-config may see host .pc files).
     target_include_directories(mmcore PUBLIC $ENV{DEVKITPRO}/portlibs/switch/include)
     target_link_directories(mmcore PUBLIC $ENV{DEVKITPRO}/portlibs/switch/lib)
