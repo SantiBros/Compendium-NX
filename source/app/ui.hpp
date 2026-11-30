@@ -7,20 +7,20 @@
 
 namespace app::ui {
 
-// Palette (dark, Switch-like with the system cyan as the accent).
-inline NVGcolor bg() { return nvgRGB(0x2b, 0x2b, 0x2b); }
-inline NVGcolor sidebarBg() { return nvgRGB(0x24, 0x24, 0x24); }
-inline NVGcolor panelBg() { return nvgRGB(0x32, 0x32, 0x32); }
-inline NVGcolor rowBg() { return nvgRGB(0x30, 0x30, 0x30); }
-inline NVGcolor line() { return nvgRGB(0x3b, 0x3b, 0x3b); }
-inline NVGcolor text() { return nvgRGB(0xea, 0xea, 0xea); }
-inline NVGcolor muted() { return nvgRGB(0x9a, 0x9a, 0x9a); }
-inline NVGcolor accent() { return nvgRGB(0x00, 0xc3, 0xe3); }
-inline NVGcolor accentDim() { return nvgRGB(0x1f, 0x3a, 0x40); }
-inline NVGcolor ok() { return nvgRGB(0x5d, 0xca, 0xa5); }
-inline NVGcolor warn() { return nvgRGB(0xfa, 0xc7, 0x75); }
-inline NVGcolor warnBg() { return nvgRGB(0x3a, 0x30, 0x20); }
-inline NVGcolor thumbBg() { return nvgRGB(0x3a, 0x3a, 0x3a); }
+// Palette: black, red and white over the city at night (see p5.hpp).
+inline NVGcolor bg() { return nvgRGB(0x0A, 0x0A, 0x0C); }
+inline NVGcolor sidebarBg() { return nvgRGBA(0x0A, 0x0A, 0x0C, 0xD8); }
+inline NVGcolor panelBg() { return nvgRGBA(0x0A, 0x0A, 0x0C, 0xC4); }
+inline NVGcolor rowBg() { return nvgRGBA(0x00, 0x00, 0x00, 0xC0); }
+inline NVGcolor line() { return nvgRGB(0x3A, 0x38, 0x3E); }
+inline NVGcolor text() { return nvgRGB(0xF5, 0xF5, 0xF2); }
+inline NVGcolor muted() { return nvgRGB(0x9C, 0x9A, 0xA0); }
+inline NVGcolor accent() { return nvgRGB(0xFF, 0x3B, 0x47); }
+inline NVGcolor accentDim() { return nvgRGB(0x5A, 0x08, 0x10); }
+inline NVGcolor ok() { return nvgRGB(0x8F, 0xE3, 0xB0); }
+inline NVGcolor warn() { return nvgRGB(0xFF, 0xD2, 0x3F); }
+inline NVGcolor warnBg() { return nvgRGB(0x3A, 0x30, 0x20); }
+inline NVGcolor thumbBg() { return nvgRGB(0x1C, 0x1C, 0x22); }
 
 // Material Icons code points (rendered through Borealis' icon fallback font).
 namespace icon {
@@ -89,6 +89,13 @@ struct BusyBox {
 BusyBox busyBox(const std::string& status, const std::string& hint, const std::string& pleaseWait);
 
 brls::Label* label(const std::string& text, float size, NVGcolor color, bool singleLine = true);
+// In the app's slanted type: a list's title, a pane's big title, a small caption.
+brls::Label* title(const std::string& text);
+brls::Label* paneTitle(const std::string& text);
+brls::Label* caption(const std::string& text, NVGcolor color = muted());
+brls::Label* rowTitle(const std::string& text);
+// A pane on the right of a page (the dark slanted card).
+brls::Box* pane();
 brls::Box* hbox();
 brls::Box* vbox();
 // Spacer that eats the remaining room in a flex row/column.

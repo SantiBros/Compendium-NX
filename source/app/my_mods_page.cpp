@@ -1,4 +1,5 @@
 #include "my_mods_page.hpp"
+#include "p5_views.hpp"
 
 #include <ctime>
 #include <optional>
@@ -27,13 +28,11 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     left->setWidth(500);
     left->setShrink(0);
     left->setPadding(20, 14, 0, 16);
-    left->setLineRight(1);
-    left->setLineColor(ui::line());
     auto* header = ui::hbox();
     header->setMargins(0, 28, 10, 6);  // right: lines up with the rows
-    header->addView(ui::label("Load order", 22, ui::text()));
+    header->addView(ui::title("Load order"));
     header->addView(ui::grow());
-    header->addView(ui::label("top of the list wins", 15, ui::muted()));
+    header->addView(ui::caption("top of the list wins"));
     left->addView(header);
 
     list_ = ui::vbox();
@@ -44,10 +43,7 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     left->addView(scroll);
     addView(left);
 
-    pane_ = ui::vbox();
-    pane_->setGrow(1);
-    pane_->setPadding(24, 30, 20, 30);
-    pane_->setBackgroundColor(ui::panelBg());
+    pane_ = ui::pane();
     addView(pane_);
 
     sink_ = new ui::FocusSink();
@@ -102,7 +98,7 @@ void MyModsPage::rebuild() {
             text->setMarginLeft(12);
             text->setGrow(1);
             text->setShrink(1);
-            text->addView(ui::label(p.details.summary.name, 18, ui::text()));
+            text->addView(ui::rowTitle(p.details.summary.name));
             auto* sub = ui::label(p.file.filename + " · " + formatFileSize(p.file.size), 14, ui::muted());
             sub->setMarginTop(3);
             text->addView(sub);
@@ -154,21 +150,18 @@ void MyModsPage::rebuild() {
         auto* row = ui::focusRow();
         ui::tappable(row);
         row->addView(ui::label(std::to_string(n++), 15, ui::muted()));
-        auto* name = ui::label(m->name, 18, m->enabled ? ui::text() : ui::muted());
+        auto* name = new p5::Text(p5::fontUi(), 21, m->enabled ? ui::text() : ui::muted());
+        name->setText(m->name);
         name->setMarginLeft(14);
         name->setGrow(1);
         name->setShrink(1);
         row->addView(name);
         if (conflicted.count(id) && m->enabled) row->addView(ui::label(ui::icon::warning, 22, ui::warn()));
-        // On/off pill
-        auto* pill = ui::hbox();
-        pill->setJustifyContent(brls::JustifyContent::CENTER);
-        pill->setWidth(64);
-        pill->setHeight(30);
-        pill->setCornerRadius(15);
+        // On / off
+        auto* pill = new p5::Chip(m->enabled ? "ON" : "OFF");
+        pill->setOn(m->enabled);
+        pill->setWidth(72);
         pill->setMarginLeft(10);
-        pill->setBackgroundColor(m->enabled ? ui::accent() : ui::line());
-        pill->addView(ui::label(m->enabled ? "On" : "Off", 15, m->enabled ? nvgRGB(0x10, 0x28, 0x2d) : ui::muted()));
         row->addView(pill);
 
         row->getFocusEvent()->subscribe([this, id, row](brls::View*) {
@@ -254,7 +247,7 @@ void MyModsPage::onChildFocusGained(brls::View* directChild, brls::View* focused
 
 void MyModsPage::showPending(const PendingInstall& p) {
     clearPane();
-    pane_->addView(ui::label(p.details.summary.name, 26, ui::text()));
+    pane_->addView(ui::paneTitle(p.details.summary.name));
     auto* meta = ui::label(p.file.filename + " · " + formatFileSize(p.file.size), 16, ui::muted());
     meta->setMargins(4, 0, 16, 0);
     pane_->addView(meta);
@@ -262,11 +255,11 @@ void MyModsPage::showPending(const PendingInstall& p) {
         "This file was downloaded but isn't installed yet. The install may have failed, been cancelled, "
         "or the app closed part-way.\n\nPress A to finish installing it (no need to download again), "
         "or X to delete the download and free the space.",
-        16, nvgRGB(0xc8, 0xc8, 0xc8), false));
+        16, p5::paper(), false));
 }
 
 void MyModsPage::discardPending(const PendingInstall& p) {
-    auto* dialog = new brls::Dialog("Delete the download of " + p.details.summary.name + " (" +
+    auto* dialog = new p5::Dialog("Delete the download of " + p.details.summary.name + " (" +
                                     formatFileSize(p.file.size) + ")?");
     dialog->addButton("Cancel", [] {});
     dialog->addButton("Delete", [this, fileId = p.file.id] {
@@ -294,7 +287,7 @@ void MyModsPage::showDetails(const std::string& id) {
         return true;
     });
 
-    content->addView(ui::label(m->name, 26, ui::text()));
+    content->addView(ui::paneTitle(m->name));
     size_t count = m->cpkFiles.size() + m->sdFiles.size();
     std::string what = m->bundles.empty() ? std::to_string(count) + (count == 1 ? " file" : " files")
                                           : std::to_string(m->bundles.size()) + (m->bundles.size() == 1 ? " CPK" : " CPKs") +
@@ -385,8 +378,7 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
     summary.author = m.author;
     summary.profileUrl = m.profileUrl;
 
-    auto* heading = ui::label(std::string("About this mod · ") + std::string("GameBanana"), 16, ui::muted());
-    heading->setMargins(22, 0, 8, 0);
+    auto* heading = new p5::Heading("ABOUT THIS MOD · GAMEBANANA");
     content->addView(heading);
     auto* body = ui::vbox();
     body->addView(new brls::ProgressSpinner());
@@ -402,12 +394,12 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
         if (!d.screenshotUrls.empty()) {
             auto* hero = new brls::Image();
             hero->setHeight(240);
-            hero->setCornerRadius(6);
             hero->setBackgroundColor(ui::thumbBg());
             hero->setScalingType(brls::ImageScalingType::FILL);
             hero->setClipsToBounds(true);
-            hero->setMarginBottom(10);
-            body->addView(hero);
+            auto* frame = new p5::Framed(hero);
+            frame->setMargins(4, 10, 14, 6);
+            body->addView(frame);
             AppState::get().loadImage(hero, d.screenshotUrls[0], wanted);
         }
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));
@@ -419,7 +411,7 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
             chunk->setHideHighlightBackground(true);
             chunk->setHighlightPadding(4);
             chunk->setMarginTop(i == 0 ? 10 : 8);
-            chunk->addView(ui::label(paras[i], 16, nvgRGB(0xc8, 0xc8, 0xc8), false));
+            chunk->addView(ui::label(paras[i], 16, p5::paper(), false));
             body->addView(chunk);
         }
     };
@@ -480,7 +472,7 @@ void MyModsPage::runJob(const std::string& status, std::function<void(mm::Librar
                                    AppState::get().setInstallBusy(false);
                                    if (!*alive) return;
                                    busy_ = false;
-                                   if (!error.empty()) brls::Application::notify("Something went wrong: " + error);
+                                   if (!error.empty()) p5::notify("Something went wrong: " + error);
                                    rebuildWhenSafe();
                                });
 }
@@ -503,7 +495,7 @@ void MyModsPage::remove(const std::string& id) {
     bool onlyCopy = m->id.rfind("local-existing-", 0) == 0 || m->sourceKey.rfind("smm:", 0) == 0;
     std::string text = "Remove " + m->name + "? Its files are deleted from the SD card.";
     text += onlyCopy ? " This is the only copy of these files the app has." : " You can download it again from Browse.";
-    auto* dialog = new brls::Dialog(text);
+    auto* dialog = new p5::Dialog(text);
     dialog->addButton("Cancel", [] {});
     dialog->addButton("Remove", [this, id, name = m->name] {
         if (focusedId_ == id) focusedId_.clear();

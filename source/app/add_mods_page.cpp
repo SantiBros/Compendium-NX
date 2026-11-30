@@ -1,4 +1,5 @@
 #include "add_mods_page.hpp"
+#include "p5_views.hpp"
 
 #include <algorithm>
 #include <ctime>
@@ -75,9 +76,7 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     left->setWidth(500);
     left->setShrink(0);
     left->setPadding(20, 14, 0, 16);
-    left->setLineRight(1);
-    left->setLineColor(ui::line());
-    auto* title = ui::label("Add mods", 22, ui::text());
+    auto* title = ui::title("Add mods");
     title->setWidth(400);
     title->setMargins(0, 6, 10, 6);
     left->addView(title);
@@ -90,10 +89,7 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     left->addView(scroll);
     addView(left);
 
-    pane_ = ui::vbox();
-    pane_->setGrow(1);
-    pane_->setPadding(24, 30, 20, 30);
-    pane_->setBackgroundColor(ui::panelBg());
+    pane_ = ui::pane();
     addView(pane_);
 
     sink_ = new ui::FocusSink();
@@ -144,7 +140,7 @@ void AddModsPage::rebuild() {
     clearPane();
 
     auto section = [this](const std::string& text) {
-        auto* l = ui::label(text, 15, ui::muted());
+        auto* l = ui::caption(mm::toUpper(text));
         l->setMargins(10, 0, 8, 6);
         list_->addView(l);
     };
@@ -159,7 +155,7 @@ void AddModsPage::rebuild() {
         auto* text = ui::vbox();
         text->setWidth(330);
         text->setMarginLeft(12);
-        text->addView(ui::label(path.filename().string(), 17, ui::text()));
+        text->addView(ui::rowTitle(path.filename().string()));
         std::error_code ec;
         auto size = mm::fs::file_size(path, ec);
         auto* sub = ui::label(formatSize(size) + " · " + modified(path), 14, ui::muted());
@@ -200,7 +196,7 @@ void AddModsPage::rebuild() {
         auto* text = ui::vbox();
         text->setWidth(330);
         text->setMarginLeft(12);
-        text->addView(ui::label(mm::fs::path(unmanaged).filename().string() + " copied by hand", 17, ui::text()));
+        text->addView(ui::rowTitle(mm::fs::path(unmanaged).filename().string() + " copied by hand"));
         auto* sub = ui::label("Keep it as a mod you can turn on and off", 14, ui::muted());
         sub->setMarginTop(3);
         text->addView(sub);
@@ -208,13 +204,13 @@ void AddModsPage::rebuild() {
         row->getFocusEvent()->subscribe([this, unmanaged](brls::View*) {
             if (!paneFree()) return;
             clearPane();
-            pane_->addView(ui::label("Mods copied by hand", 24, ui::text()));
+            pane_->addView(ui::paneTitle("Mods copied by hand"));
             auto* body = ui::label("There's a " + mm::fs::path(unmanaged).filename().string() + " on the SD card that this app "
                                    "didn't build (at " + unmanaged + "): mods installed by hand or with another tool.\n\n"
                                    "Press A to keep it as a mod in My mods, at the bottom of the list: it's built into the "
                                    "game's files together with your other mods, and you can turn it off. If you don't, it's "
                                    "set aside while your mods are on, and put back when they're all off.",
-                                   16, nvgRGB(0xc8, 0xc8, 0xc8), false);
+                                   16, p5::paper(), false);
             body->setMarginTop(12);
             pane_->addView(body);
         });
@@ -249,7 +245,7 @@ void AddModsPage::rebuild() {
             auto* text = ui::vbox();
             text->setWidth(330);
             text->setMarginLeft(12);
-            text->addView(ui::label(found.name, 17, ui::text()));
+            text->addView(ui::rowTitle(found.name));
             auto* sub = ui::label("mods/" + found.gameFolder + "/" + found.name, 14, ui::muted());
             sub->setMarginTop(3);
             text->addView(sub);
@@ -261,12 +257,12 @@ void AddModsPage::rebuild() {
             row->getFocusEvent()->subscribe([this, name](brls::View*) {
                 if (!paneFree()) return;
                 clearPane();
-                pane_->addView(ui::label(name, 24, ui::text()));
+                pane_->addView(ui::paneTitle(name));
                 auto* body = ui::label("A mod set up for SimpleModManager. Press A to install it here: its PATCH1.CPK and "
                                        "other files are merged with your other mods, so they can all be on at once. "
                                        "SimpleModManager's copy is left as it is; turn the mod off there so the two "
                                        "managers don't both write the game's files.",
-                                       16, nvgRGB(0xc8, 0xc8, 0xc8), false);
+                                       16, p5::paper(), false);
                 body->setMarginTop(12);
                 pane_->addView(body);
             });
@@ -301,7 +297,7 @@ void AddModsPage::rebuild() {
     auto* numberText = ui::vbox();
     numberText->setWidth(330);
     numberText->setMarginLeft(12);
-    numberText->addView(ui::label("Enter a mod number", 17, ui::text()));
+    numberText->addView(ui::rowTitle("Enter a mod number"));
     auto* numberSub = ui::label("The number at the end of its link", 14, ui::muted());
     numberSub->setMarginTop(3);
     numberText->addView(numberSub);
@@ -323,7 +319,7 @@ void AddModsPage::rebuild() {
     auto* text = ui::vbox();
     text->setWidth(330);
     text->setMarginLeft(12);
-    text->addView(ui::label("Send a link to this Switch", 17, ui::text()));
+    text->addView(ui::rowTitle("Send a link to this Switch"));
     auto* sub = ui::label("Paste a download link on your phone", 14, ui::muted());
     sub->setMarginTop(3);
     text->addView(sub);
@@ -352,7 +348,7 @@ void AddModsPage::showInboxFile(const mm::fs::path& path) {
     clearPane();
     std::error_code ec;
     if (!mm::fs::exists(path, ec)) return;
-    pane_->addView(ui::label(path.filename().string(), 24, ui::text()));
+    pane_->addView(ui::paneTitle(path.filename().string()));
     auto* meta = ui::label(formatSize(mm::fs::file_size(path, ec)) + " · copied to the SD card " + modified(path), 16, ui::muted());
     meta->setMargins(4, 0, 16, 0);
     pane_->addView(meta);
@@ -360,7 +356,7 @@ void AddModsPage::showInboxFile(const mm::fs::path& path) {
     pane_->addView(ui::label("Press A to unpack it and see what's inside. It installs for " + std::string(game) +
                                  "; you'll pick options and see any clashes next, like any other install. Aemulus packages, "
                                  "PATCH1.CPK files, Atmosphère folders and PC (Reloaded-II) mods all work.",
-                             16, nvgRGB(0xc8, 0xc8, 0xc8), false));
+                             16, p5::paper(), false));
     auto* more = ui::label("To add more, copy " + inboxKinds() + " into switch/Compendium/inbox on the SD card, from a PC or over USB/FTP "
                            "(for example with DBI or sys-ftpd). The file stays here after installing; X deletes it.",
                            15, ui::muted(), false);
@@ -391,7 +387,7 @@ void AddModsPage::installInboxFile(const mm::fs::path& path) {
 }
 
 void AddModsPage::deleteInboxFile(const mm::fs::path& path) {
-    auto* dialog = new brls::Dialog("Delete " + path.filename().string() + " from the SD card? Mods already installed from it stay installed.");
+    auto* dialog = new p5::Dialog("Delete " + path.filename().string() + " from the SD card? Mods already installed from it stay installed.");
     dialog->addButton("Cancel", [] {});
     dialog->addButton("Delete", [this, path] {
         mm::removeTree(path);
@@ -406,24 +402,24 @@ void AddModsPage::deleteInboxFile(const mm::fs::path& path) {
 
 void AddModsPage::showLinkIntro() {
     clearPane();
-    pane_->addView(ui::label("Send a link from your phone", 24, ui::text()));
+    pane_->addView(ui::paneTitle("Send a link from your phone"));
     auto* body = ui::label(
         "Download pages are easier to find and paste on a phone than to type on the Switch. Press A to start: the Switch shows "
         "an address and a QR code to open on your phone (on the same Wi-Fi). Paste a link there and tap Send.\n\n"
         "Works with GameBanana mod pages (Switch or PC), GitHub projects and direct links to .zip, .7z, .rar or .cpk files. "
         "Nothing is installed until you confirm on the Switch.",
-        16, nvgRGB(0xc8, 0xc8, 0xc8), false);
+        16, p5::paper(), false);
     body->setMarginTop(12);
     pane_->addView(body);
 }
 
 void AddModsPage::showNumberIntro() {
     clearPane();
-    pane_->addView(ui::label("Enter a mod number", 24, ui::text()));
+    pane_->addView(ui::paneTitle("Enter a mod number"));
     auto* body = ui::label(
         "Every GameBanana mod page ends in a number, for example gamebanana.com/mods/724536.\n\n"
         "Type that number to open the mod here and pick a file to install.",
-        16, nvgRGB(0xc8, 0xc8, 0xc8), false);
+        16, p5::paper(), false);
     body->setMarginTop(12);
     pane_->addView(body);
 }
@@ -477,14 +473,14 @@ void AddModsPage::showLinkScreen() {
     steps->setMarginLeft(24);
     steps->setGrow(1);
     steps->setShrink(1);
-    steps->addView(ui::label("Send a link from your phone", 24, ui::text()));
-    auto* s1 = ui::label("1. Connect your phone to the same Wi-Fi.\n2. Scan the code, or open this address:", 16, nvgRGB(0xc8, 0xc8, 0xc8), false);
+    steps->addView(ui::paneTitle("Send a link from your phone"));
+    auto* s1 = ui::label("1. Connect your phone to the same Wi-Fi.\n2. Scan the code, or open this address:", 16, p5::paper(), false);
     s1->setMarginTop(10);
     steps->addView(s1);
     auto* addr = ui::label(server_.address(), 22, ui::accent());  // fits a long address with its code
     addr->setMargins(6, 0, 6, 0);
     steps->addView(addr);
-    steps->addView(ui::label("3. Paste a mod link and tap Send.", 16, nvgRGB(0xc8, 0xc8, 0xc8), false));
+    steps->addView(ui::label("3. Paste a mod link and tap Send.", 16, p5::paper(), false));
     top->addView(steps);
     box->addView(top);
 

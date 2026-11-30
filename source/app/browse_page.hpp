@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "gamebanana.hpp"
+#include "p5_views.hpp"
 #include "ui.hpp"
 
 namespace app {
@@ -55,7 +56,7 @@ private:
     bool searchMode_;
     Source source_ = Source::Switch;
     brls::Box* tabs_ = nullptr;
-    brls::Label* tabLabels_[2] = {nullptr, nullptr};
+    p5::Chip* chips_[2] = {nullptr, nullptr};
     std::string query_;
     mm::gb::Sort sort_ = mm::gb::Sort::MostDownloaded;
     std::vector<mm::gb::ModSummary> items_;

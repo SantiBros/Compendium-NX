@@ -9,74 +9,124 @@
 #include "platform.hpp"
 #include "settings_page.hpp"
 #include "sysmodules.hpp"
+#include "selfupdate.hpp"
 #include "ui.hpp"
 
 namespace app {
 
+namespace {
+
+constexpr Page kPages[] = {Page::Browse, Page::Search, Page::AddMods, Page::MyMods, Page::Settings};
+const char* kTabNames[] = {"BROWSE", "SEARCH", "ADD MODS", "MY MODS", "SETTINGS"};
+
+int pageIndex(Page p) {
+    for (int i = 0; i < 5; ++i)
+        if (kPages[i] == p) return i;
+    return 0;
+}
+
+}  // namespace
+
 MainActivity::~MainActivity() {
-    brls::Application::getGlobalFocusChangeEvent()->unsubscribe(focusSub_);
     AppState::get().gameChanged()->unsubscribe(gameSub_);
     AppState::get().libraryChanged()->unsubscribe(libSub_);
 }
 
 brls::View* MainActivity::createContentView() {
-    auto* root = ui::hbox();
-    root->setAlignItems(brls::AlignItems::STRETCH);
-    root->setBackgroundColor(ui::bg());
+    auto* root = new p5::Root();
+    root->setDimensions(brls::Application::ORIGINAL_WINDOW_WIDTH, brls::Application::ORIGINAL_WINDOW_HEIGHT);
 
-    sidebar_ = new Sidebar();
-    sidebar_->onNavigate = [this](Page p) { showPage(p); };
-    sidebar_->onOpen = [this](Page p) {
-        if (p != page_) showPage(p);
-        auto& views = content_->getChildren();
-        if (!views.empty() && ui::tryFocus(views.front())) return;
-        // Browse and Search load their list: they pick focus up from the sink once it's there.
-        if (p == Page::Browse || p == Page::Search) sink_->park();
+    header_ = new p5::Header();
+    header_->onTab = [this](int i) {
+        if (AppState::get().installBusy()) return;
+        showPage(kPages[i]);
     };
-    sidebar_->onSwitchGame = [this] { switchGame(); };
-    root->addView(sidebar_);
+    root->addView(header_);
 
     content_ = ui::hbox();
     content_->setGrow(1);
     content_->setAlignItems(brls::AlignItems::STRETCH);
+    content_->setPadding(10, 0, 4, 0);
     root->addView(content_);
     sink_ = new ui::FocusSink();
     root->addView(sink_);
 
-    // B inside a page goes back to the sidebar (screens with their own B handle it first);
-    // B on the sidebar keeps Borealis' "exit the app?" prompt.
-    content_->registerAction("Back", brls::BUTTON_B, [this](brls::View*) {
-        brls::Application::giveFocus(sidebar_->itemFor(page_));
+    auto* hints = new p5::HintBar();
+    hints->status = [] {
+        auto& st = AppState::get();
+        return formatSize(st.freeSpace()) + " FREE  ·  COMPENDIUM " APP_VERSION;
+    };
+    root->addView(hints);
+    root->addView(new p5::Toasts());
+
+    // ZL / ZR move between the pages, like tabs (L and R are the pages' own).
+    root->registerAction("", brls::BUTTON_LT, [this](brls::View*) {
+        stepPage(-1);
         return true;
-    });
+    }, true);
+    root->registerAction("", brls::BUTTON_RT, [this](brls::View*) {
+        stepPage(+1);
+        return true;
+    }, true);
+    // B with nothing left to go back from stays put.
+    content_->registerAction("", brls::BUTTON_B, [](brls::View*) { return true; }, true);
 
-    auto* frame = new brls::AppletFrame(root);
-    frame->setHeaderVisibility(brls::Visibility::GONE);
-
-    // Collapse the sidebar to icons whenever focus leaves it.
-    focusSub_ = brls::Application::getGlobalFocusChangeEvent()->subscribe([this](brls::View* v) {
-        if (sidebar_ && v) sidebar_->setExpanded(ui::focusInside(sidebar_));
-    });
     gameSub_ = AppState::get().gameChanged()->subscribe([this] {
-        sidebar_->refresh();
         showPage(page_);
-        brls::Application::notify(std::string("Switched to ") + std::string(mm::gameInfo(AppState::get().game()).displayName));
+        p5::notify(std::string("Switched to ") + std::string(mm::gameInfo(AppState::get().game()).displayName));
     });
-    libSub_ = AppState::get().libraryChanged()->subscribe([this] { sidebar_->refresh(); });
+    libSub_ = AppState::get().libraryChanged()->subscribe([this] { refreshHeader(); });
 
-    showPage(Page::Browse);
-    return frame;
+    showPage(Page::Browse, false);
+    return root;
+}
+
+void MainActivity::stepPage(int delta) {
+    if (AppState::get().installBusy()) {
+        p5::notify("Wait for the current change to finish");
+        return;
+    }
+    int i = (pageIndex(page_) + delta + 5) % 5;
+    showPage(kPages[i]);
+}
+
+void MainActivity::refreshHeader() {
+    auto& st = AppState::get();
+    std::string sub;
+    switch (page_) {
+        case Page::Browse: sub = "GAMEBANANA"; break;
+        case Page::Search: sub = "GAMEBANANA"; break;
+        case Page::AddMods: sub = "INBOX · LINKS · GITHUB"; break;
+        case Page::MyMods: {
+            auto n = st.mods(st.game()).size();
+            sub = std::to_string(n) + (n == 1 ? " MOD" : " MODS");
+            break;
+        }
+        case Page::Settings: sub = "VERSION " APP_VERSION; break;
+    }
+    header_->setPage(kTabNames[pageIndex(page_)], sub);
+    header_->setTabs({std::begin(kTabNames), std::end(kTabNames)}, pageIndex(page_));
+    auto version = st.gameVersion(st.game());
+    header_->setGameTag(std::string("P5R  ·  ") + (version.empty() ? "NOT INSTALLED" : "VER. " + version));
 }
 
 void MainActivity::onContentAvailable() {
-    // Actions can only be registered once the content view is set.
-    for (auto button : {brls::BUTTON_LT, brls::BUTTON_RT})
-        registerAction("Switch game", button, [this](brls::View*) {
-            switchGame();
-            return true;
-        }, true);
     brls::delay(1200, [this] { checkModLoaderCrashes(); });
     brls::delay(1800, [this] { checkGameFiles(); });
+    brls::delay(2600, [this] { checkForUpdate(); });
+    // Browse loads its list: it picks focus up from the sink once it's there.
+    sink_->park();
+}
+
+// A new version of the app on GitHub: say so once (Settings has the button).
+void MainActivity::checkForUpdate() {
+    auto& st = AppState::get();
+    if (!st.settings().checkUpdates || platform::selfNro().empty()) return;
+    st.checkForUpdate([](std::optional<mm::selfupdate::Release> r, const std::string&) {
+        auto& st = AppState::get();
+        if (!r || r->version == st.settings().skippedUpdate) return;
+        p5::notify("Compendium " + r->version + " is out! Update it from Settings.");
+    });
 }
 
 // Opened from the game (holding R): say whether its own files could be read.
@@ -89,9 +139,9 @@ void MainActivity::checkGameFiles() {
     }
     auto status = st.originalsStatus();
     if (status.rfind("Kept", 0) == 0)
-        brls::Application::notify("Read the game's own files: mods will keep its PATCH1 files");
+        p5::notify("Read the game's own files: mods will keep its PATCH1 files");
     else if (status != "Not read yet") {
-        auto* dialog = new brls::Dialog("The app was opened from Persona 5 Royal, but couldn't read the game's own files: " + status +
+        auto* dialog = new p5::Dialog("The app was opened from Persona 5 Royal, but couldn't read the game's own files: " + status +
                                         "\n\n" + AppState::gameFilesSteps());
         dialog->addButton("OK", [] {});
         dialog->open();
@@ -116,7 +166,7 @@ void MainActivity::checkModLoaderCrashes() {
         AppState::get().saveSettings();
     }
     if (!fresh) return;  // the first check only records what's there already
-    auto* dialog = new brls::Dialog(
+    auto* dialog = new p5::Dialog(
         "Atmosphère crashed while loading mods (Program ID 010041544D530000), so a game couldn't start.\n\n"
         "This is usually not caused by the mod. Background add-ons (sysmodules) can use up the memory "
         "Atmosphère needs to load mods. Try turning them off in Settings, restart the Switch and launch "
@@ -133,7 +183,7 @@ void MainActivity::checkModLoaderCrashes() {
 
 void MainActivity::switchGame() {
     if (AppState::get().installBusy()) {
-        brls::Application::notify("Wait for the current change to finish");
+        p5::notify("Wait for the current change to finish");
         return;
     }
     if (mm::kGames.size() > 1) {
@@ -145,14 +195,13 @@ void MainActivity::switchGame() {
     }
     std::string planned;
     for (const auto& g : mm::kPlannedGames) planned += (planned.empty() ? "" : ", ") + std::string(g.displayName);
-    brls::Application::notify("Only Persona 5 Royal for now. Coming later: " + planned);
+    p5::notify("Only Persona 5 Royal for now. Coming later: " + planned);
 }
 
 
-void MainActivity::showPage(Page page) {
+void MainActivity::showPage(Page page, bool focusIt) {
     page_ = page;
-    sidebar_->setActive(page);
-    bool focusWasInPage = ui::focusInside(content_);
+    refreshHeader();
     ui::parkFocusIfInside(content_, sink_);
     content_->clearViews();
     brls::View* view = nullptr;
@@ -161,7 +210,6 @@ void MainActivity::showPage(Page page) {
             auto* browse = new BrowsePage(false);
             browse->onSearch = [this] {
                 showPage(Page::Search);
-                sidebar_->setActive(Page::Search);
                 if (auto* search = dynamic_cast<BrowsePage*>(content_->getChildren().front())) {
                     ui::tryFocus(search);
                     search->openSearchKeyboard();
@@ -177,7 +225,7 @@ void MainActivity::showPage(Page page) {
     }
     content_->addView(view);
     // Pages that are still loading pick focus up from the sink themselves.
-    if (focusWasInPage) ui::tryFocus(view);
+    if (focusIt && !ui::tryFocus(view)) sink_->park();
 }
 
 }  // namespace app

@@ -10,6 +10,7 @@
 #include "cpk.hpp"
 #include "log.hpp"
 #include "md5.hpp"
+#include "p5_views.hpp"
 #include "platform.hpp"
 
 namespace app {
@@ -93,8 +94,50 @@ void InstallFlow::clear() {
     ui::parkFocusIfInside(pane_, sink_);
     pane_->clearViews();
     workingLabel_ = nullptr;
-    bar_ = nullptr;
+    status_ = nullptr;
     hint_ = nullptr;
+    phone_ = nullptr;
+}
+
+void InstallFlow::setMod(const ModDetails& d) {
+    modName_ = d.summary.name;
+    avatarUrl_ = d.summary.thumbnailUrl;
+}
+
+// The pane becomes the phone: its title, and a chat that scrolls.
+brls::Box* InstallFlow::openPhone(const std::string& title) {
+    clear();
+    phone_ = new p5::Phone(title);
+    phone_->setGrow(1);
+    auto* chat = ui::vbox();
+    chat->setPaddingRight(18);
+    auto* scroll = new brls::ScrollingFrame();
+    scroll->setGrow(1);
+    scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
+    scroll->setContentView(chat);
+    phone_->addView(scroll);
+    pane_->addView(phone_);
+    return chat;
+}
+
+// A message from the mod (its picture and name), or from the app when there's no mod.
+p5::Bubble* InstallFlow::modSays(brls::Box* chat, const std::string& text) {
+    bool fromMod = !modName_.empty();
+    auto* b = new p5::Bubble(fromMod ? p5::Speaker::Mod : p5::Speaker::App, fromMod ? modName_ : "Compendium", text);
+    if (fromMod && !avatarUrl_.empty()) {
+        auto alive = flowAlive_;
+        AppState::get().loadImage(b->avatar(), avatarUrl_, [alive] { return *alive; });
+    } else if (fromMod) {
+        b->avatar()->setImageFromFile(platform::resourcePath("img/icon.jpg").string());
+    }
+    chat->addView(b);
+    return b;
+}
+
+p5::Bubble* InstallFlow::appSays(brls::Box* chat, const std::string& text) {
+    auto* b = new p5::Bubble(p5::Speaker::App, "Compendium", text);
+    chat->addView(b);
+    return b;
 }
 
 void InstallFlow::leave() {
@@ -116,88 +159,68 @@ void InstallFlow::showWorking(const std::string& status, float progress) {
 
 void InstallFlow::setWorking(const std::string& status, float progress) {
     if (!workingLabel_) {
-        clear();
-        auto* box = ui::vbox();
-        box->setGrow(1);
-        box->setJustifyContent(brls::JustifyContent::CENTER);
-        box->setAlignItems(brls::AlignItems::CENTER);
-        box->addView(new brls::ProgressSpinner());
-        workingLabel_ = ui::label(status, 20, ui::text(), false);
-        workingLabel_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
-        workingLabel_->setMarginTop(16);
-        box->addView(workingLabel_);
-        bar_ = new ui::ProgressBar(360);
-        bar_->setMarginTop(14);
-        box->addView(bar_);
-        hint_ = ui::label("", 15, ui::muted(), false);
-        hint_->setMarginTop(12);
-        hint_->setMaxWidth(420);
-        hint_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
-        box->addView(hint_);
-        // Focusable so B works and focus doesn't stay on the list behind.
-        box->setFocusable(true);
-        box->setHideHighlight(true);
-        box->registerAction("Cancel", brls::BUTTON_B, [this](brls::View*) {
+        auto* chat = openPhone("INSTALL");
+        status_ = modSays(chat, status);
+        workingLabel_ = status_->textLabel();
+        hint_ = appSays(chat, "")->textLabel();
+        // The phone holds focus, so B works and focus doesn't stay on the list behind.
+        phone_->setFocusable(true);
+        phone_->setHideHighlight(true);
+        phone_->registerAction("Cancel", brls::BUTTON_B, [this](brls::View*) {
             if (!busy_) {
                 leave();
             } else if (cancel_) {
                 *cancel_ = true;
                 if (workingLabel_) workingLabel_->setText("Cancelling…");
             } else {
-                brls::Application::notify("Copying to the SD card can't be stopped part-way. It's almost done.");
+                p5::notify("Copying to the SD card can't be stopped part-way. It's almost done.");
             }
             return true;
         });
         // Stay here until the work finishes or is cancelled: leaving would drop the install.
-        for (auto button : {brls::BUTTON_NAV_LEFT, brls::BUTTON_NAV_RIGHT, brls::BUTTON_NAV_UP, brls::BUTTON_NAV_DOWN})
-            box->registerAction("", button, [](brls::View*) { return true; }, true);
+        for (auto button : {brls::BUTTON_NAV_LEFT, brls::BUTTON_NAV_RIGHT, brls::BUTTON_NAV_UP, brls::BUTTON_NAV_DOWN,
+                            brls::BUTTON_LT, brls::BUTTON_RT})
+            phone_->registerAction("", button, [](brls::View*) { return true; }, true);
         // + would quit the app mid-install.
-        box->registerAction("", brls::BUTTON_START, [](brls::View*) {
-            brls::Application::notify("Finish or cancel the install first");
+        phone_->registerAction("", brls::BUTTON_START, [](brls::View*) {
+            p5::notify("Finish or cancel the install first");
             return true;
         }, true);
-        pane_->addView(box);
-        brls::Application::giveFocus(box);
+        brls::Application::giveFocus(phone_);
     } else {
         workingLabel_->setText(status);
     }
     // Downloading and unpacking can be stopped; installing and merging can't.
     hint_->setText(busy_ && !cancel_ ? "Please wait. Don't close the app or turn off the Switch until this finishes."
-                                     : "Press B to cancel");
-    bar_->setVisibility(progress >= 0 ? brls::Visibility::VISIBLE : brls::Visibility::INVISIBLE);
-    if (progress >= 0) bar_->setProgress(progress);
+                                     : "Press B to cancel.");
+    status_->setProgress(progress >= 0 ? progress : -1);
 }
 
 void InstallFlow::showMessage(const std::string& title, const std::string& body, bool isError) {
     active_ = true;
     setBusy(false);
-    clear();
-    auto* box = ui::vbox();
-    box->setGrow(1);
-    box->setFocusable(true);
-    box->setHideHighlight(true);
+    auto* chat = openPhone(isError ? "OOPS" : "MESSAGE");
     bool setup = title.rfind("One-time setup", 0) == 0;
-    box->addView(ui::label(std::string(isError ? ui::icon::warning : setup ? ui::icon::info : ui::icon::check) + "  " + title, 24,
-                           isError ? ui::warn() : setup ? ui::accent() : ui::ok()));
-    auto* b = ui::label(body, 17, ui::text(), false);
-    b->setMarginTop(14);
-    box->addView(b);
-    ui::tappable(box, ui::Tap::Act);
-    box->registerAction("OK", brls::BUTTON_A, [this](brls::View*) {
+    auto* b = modSays(chat, title + "\n\n" + body);
+    (void)b;
+    (void)setup;
+    auto* ok = new p5::Reply(isError ? "Got it" : "OK!");
+    ui::tappable(ok, ui::Tap::Act);
+    ok->registerClickAction([this](brls::View*) {
         leave();
         return true;
     });
-    box->registerAction("Back", brls::BUTTON_B, [this](brls::View*) {
+    chat->registerAction("Back", brls::BUTTON_B, [this](brls::View*) {
         leave();
         return true;
     });
-    pane_->addView(box);
-    brls::Application::giveFocus(box);
+    chat->addView(ok);
+    brls::Application::giveFocus(ok);
 }
 
 void InstallFlow::showFilePicker(const ModDetails& d) {
     active_ = true;
-    clear();
+    setMod(d);
     auto& st = AppState::get();
     auto game = st.game();
     const auto& installed = st.gameVersion(game);
@@ -207,49 +230,34 @@ void InstallFlow::showFilePicker(const ModDetails& d) {
         return;
     }
 
-    pane_->addView(ui::label("Install " + d.summary.name, 24, ui::text()));
-    auto* sub = ui::label("Choose a file. The highlighted one is the best match for your game.", 16, ui::muted(), false);
-    sub->setMargins(6, 0, 16, 0);
-    pane_->addView(sub);
-
-    auto* list = ui::vbox();
-    list->setPaddingRight(28);  // keeps rows clear of the scroll bar
-    auto* scroll = new brls::ScrollingFrame();
-    scroll->setGrow(1);
-    scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
-    scroll->setContentView(list);
-    list->registerAction("Back", brls::BUTTON_B, [this](brls::View*) {
+    auto* chat = openPhone("INSTALL");
+    modSays(chat, d.files.size() == 1
+                      ? "Want me on your Switch? Here's my file."
+                      : "Want me on your Switch? Pick one of my files. The first answer is the best match for your game" +
+                            (installed.empty() ? std::string(".") : " (" + installed + ")."));
+    chat->registerAction("Back", brls::BUTTON_B, [this](brls::View*) {
         leave();
         return true;
     });
-    pane_->addView(scroll);
 
     size_t rec = recommendedFile(d, game, installed);
     bool versionWordIsMod = modUsesVersionWord(d, game);
     brls::View* recRow = nullptr;
-    for (size_t i = 0; i < d.files.size(); ++i) {
+    // The recommended file first, then the others in GameBanana's order.
+    std::vector<size_t> order{rec};
+    for (size_t i = 0; i < d.files.size(); ++i)
+        if (i != rec) order.push_back(i);
+    for (size_t i : order) {
         const auto file = d.files[i];
         auto note = noteFor(file, game, installed, versionWordIsMod);
         bool downloaded = st.isDownloaded(file);
         const auto* installedMod = st.findMod(modIdFor(d, file));
-        auto* row = ui::focusRow();
-        ui::tappable(row);
-        row->addView(ui::label(ui::icon::file, 24, ui::muted()));
-        auto* text = ui::vbox();
-        text->setGrow(1);
-        text->setShrink(1);
-        text->setMarginLeft(12);
-        text->addView(ui::label(file.filename, 17, ui::text()));
         auto descText = file.description.empty() ? formatFileSize(file.size) : file.description + " · " + formatFileSize(file.size);
-        auto* desc = ui::label(descText, 14, ui::muted());
-        desc->setMarginTop(3);
-        text->addView(desc);
-        row->addView(text);
-        auto* n = installedMod ? ui::label(std::string(ui::icon::check) + " Installed", 15, ui::ok())
-                  : downloaded ? ui::label("Downloaded", 15, ui::accent())
-                               : ui::label((note.matches ? std::string(ui::icon::check) + " " : "") + note.text, 15, note.color);
-        n->setMarginLeft(10);
-        row->addView(n);
+        std::string state = installedMod ? std::string(ui::icon::check) + " Installed"
+                            : downloaded ? std::string("Downloaded")
+                                         : (note.matches ? std::string(ui::icon::check) + " " : "") + note.text;
+        auto* row = new p5::Reply(file.filename, state + "  ·  " + descText);
+        ui::tappable(row);
         auto details = d;
         std::string installedState = installedMod ? (installedMod->enabled ? "on" : "off") : "";
         row->registerClickAction([this, details, file, installedState](brls::View*) {
@@ -257,15 +265,15 @@ void InstallFlow::showFilePicker(const ModDetails& d) {
                 install(details, file);
                 return true;
             }
-            auto* dialog = new brls::Dialog(file.filename + " is already installed (turned " + installedState +
-                                            " in My mods). Download and install it again?");
+            auto* dialog = new p5::Dialog(file.filename + " is already installed (turned " + installedState +
+                                          " in My mods). Download and install it again?");
             dialog->addButton("Cancel", [] {});
             dialog->addButton("Install again", [this, details, file] { install(details, file); });
             dialog->open();
             return true;
         });
         row->updateActionHint(brls::BUTTON_A, installedMod ? "Install again" : downloaded ? "Finish installing" : "Install");
-        list->addView(row);
+        chat->addView(row);
         if (i == rec) recRow = row;
     }
     brls::Application::giveFocus(recRow);
@@ -273,6 +281,7 @@ void InstallFlow::showFilePicker(const ModDetails& d) {
 
 void InstallFlow::install(const ModDetails& d, const ModFile& file) {
     active_ = true;
+    setMod(d);
     if (!file.avClean) {
         showMessage("File blocked", "GameBanana's virus scan flagged this file, so it won't be installed.", true);
         return;
@@ -385,14 +394,7 @@ void InstallFlow::install(const ModDetails& d, const ModFile& file) {
 
 void InstallFlow::showVariantPicker(const ModDetails& d, const ModFile& file, std::shared_ptr<mm::PreparedArchive> prep,
                                     mm::fs::path work) {
-    clear();
-    pane_->addView(ui::label("Choose options", 24, ui::text()));
-    auto* sub = ui::label("This file contains several versions or add-ons. Pick the ones you want, then press + to install. "
-                          "Where two of them change the same file, the one lower in this list wins.",
-                          16, ui::muted(), false);
-    sub->setMargins(6, 0, 16, 0);
-    pane_->addView(sub);
-
+    auto* chat = openPhone("OPTIONS");
     const auto& variants = prep->layout.variants;
     auto selected = std::make_shared<std::vector<bool>>(variants.size(), false);
     auto game = AppState::get().game();
@@ -404,73 +406,50 @@ void InstallFlow::showVariantPicker(const ModDetails& d, const ModFile& file, st
             picked = true;
         }
     if (!picked) (*selected)[0] = true;
-
-    auto* list = ui::vbox();
-    list->setPaddingRight(28);
-    auto* scroll = new brls::ScrollingFrame();
-    scroll->setGrow(1);
-    scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
-    scroll->setContentView(list);
-    pane_->addView(scroll);
+    modSays(chat, std::string("I come in a few versions or with add-ons. Tick the ones you want, then press + (or the last answer). ") +
+                      (picked && !installed.empty() ? "I ticked the one for your game (" + installed + "). " : "") +
+                      "Where two of them change the same file, the one lower down wins.");
 
     auto install = [this, d, file, prep, selected, work](brls::View*) {
         std::vector<size_t> chosen;
         for (size_t i = 0; i < selected->size(); ++i)
             if ((*selected)[i]) chosen.push_back(i);
         if (chosen.empty()) {
-            brls::Application::notify("Pick at least one option");
+            p5::notify("Pick at least one option");
             return true;
         }
         finish(d, file, prep, chosen, work);
         return true;
     };
-    list->registerAction("Back", brls::BUTTON_B, [this, work](brls::View*) {
+    chat->registerAction("Back", brls::BUTTON_B, [this, work](brls::View*) {
         mm::removeTree(work);
         leave();
         return true;
     });
-    list->registerAction("Install", brls::BUTTON_START, install);
+    chat->registerAction("Install", brls::BUTTON_START, install);
 
-    auto boxes = std::make_shared<std::vector<brls::Label*>>(variants.size(), nullptr);
     brls::View* first = nullptr;
     for (size_t i = 0; i < variants.size(); ++i) {
         const auto& v = variants[i];
-        auto* row = ui::focusRow();
-        ui::tappable(row, ui::Tap::Act);
-        auto* box = ui::label((*selected)[i] ? ui::icon::boxOn : ui::icon::boxOff, 26, ui::accent());
-        (*boxes)[i] = box;
-        row->addView(box);
-        auto* text = ui::vbox();
-        text->setGrow(1);
-        text->setShrink(1);
-        text->setMarginLeft(12);
-        text->addView(ui::label(v.name, 18, ui::text()));
-        auto* kind = ui::label(mm::formatName(v.format), 14, ui::muted());
-        kind->setMarginTop(3);
-        text->addView(kind);
-        row->addView(text);
         size_t count = v.files.size() + v.sdFiles.size();
         for (const auto& c : v.cpks) count += c.files;
-        row->addView(ui::label(std::to_string(count) + (count == 1 ? " file" : " files"), 15, ui::muted()));
-        row->registerClickAction([selected, boxes, i](brls::View*) {
+        auto* row = new p5::Reply(v.name, std::string(mm::formatName(v.format)) + " · " + std::to_string(count) + (count == 1 ? " file" : " files"));
+        row->setChecked((*selected)[i] ? 1 : 0);
+        ui::tappable(row, ui::Tap::Act);
+        row->registerClickAction([selected, row, i](brls::View*) {
             (*selected)[i] = !(*selected)[i];
-            (*boxes)[i]->setText((*selected)[i] ? ui::icon::boxOn : ui::icon::boxOff);
+            row->setChecked((*selected)[i] ? 1 : 0);
             return true;
         });
-        row->updateActionHint(brls::BUTTON_A, "Select");
-        list->addView(row);
+        row->updateActionHint(brls::BUTTON_A, "Tick");
+        chat->addView(row);
         if (!first) first = row;
     }
-    auto* button = new brls::Button();
-    button->setText("Install selected");
-    button->setMarginTop(12);
-    button->registerClickAction(install);
-    list->addView(button);
-    for (const auto& w : prep->layout.warnings) {
-        auto* l = ui::label(std::string(ui::icon::warning) + " " + w, 14, ui::muted(), false);
-        l->setMarginTop(6);
-        list->addView(l);
-    }
+    auto* go = new p5::Reply("Install the ticked ones");
+    ui::tappable(go, ui::Tap::Act);
+    go->registerClickAction(install);
+    chat->addView(go);
+    for (const auto& w : prep->layout.warnings) appSays(chat, w);
     brls::Application::giveFocus(first);
 }
 
@@ -528,7 +507,7 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
             },
             [this, alive, d, file](const std::string& error) {
                 if (!*alive) {
-                    brls::Application::notify(error.empty() ? d.summary.name + " installed" : "Install of " + d.summary.name + " failed");
+                    p5::notify(error.empty() ? d.summary.name + " installed" : "Install of " + d.summary.name + " failed");
                     return;
                 }
                 setBusy(false);
@@ -584,7 +563,7 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
         std::string names;  // "A", "A and B", "A, B and C"
         for (size_t i = 0; i < clashing.size(); ++i)
             names += (i == 0 ? "" : i + 1 == clashing.size() ? " and " : ", ") + clashing[i];
-        auto* dialog = new brls::Dialog("Before you install " + d.summary.name + ":\n\nIt changes files that " + names +
+        auto* dialog = new p5::Dialog("Before you install " + d.summary.name + ":\n\nIt changes files that " + names +
                                         (clashing.size() == 1 ? " also changes." : " also change.") +
                                         " The mod higher in My mods wins; new installs go to the top.");
         dialog->addButton("Install", [run, replace] { run(replace); });
@@ -600,7 +579,7 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
         checkConflicts({});
         return;
     }
-    auto* dialog = new brls::Dialog("You already have " + otherNames + " from this mod. Replace it with " + file.filename + "?");
+    auto* dialog = new p5::Dialog("You already have " + otherNames + " from this mod. Replace it with " + file.filename + "?");
     dialog->addButton("Replace", [checkConflicts, others] { checkConflicts(others); });
     dialog->addButton("Keep both", [checkConflicts] { checkConflicts({}); });
     dialog->setCancelable(false);

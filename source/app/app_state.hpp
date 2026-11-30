@@ -19,6 +19,7 @@
 #include "gamebanana.hpp"
 #include "gamefiles.hpp"
 #include "library.hpp"
+#include "selfupdate.hpp"
 #include "smm.hpp"
 
 namespace app {
@@ -73,6 +74,9 @@ struct Settings {
     bool nsfwSettingRevealed = false;
     // Atmosphère mod-loader crash reports already told about; null until the first check.
     std::optional<std::vector<std::string>> seenCrashReports;
+    // Look for a new version of the app when it opens.
+    bool checkUpdates = true;
+    std::string skippedUpdate;  // a version the player said "not now" to (not asked again)
 };
 
 class AppState {
@@ -92,6 +96,12 @@ public:
     mm::gb::Client& gamebanana() { return *gb_; }
     mm::HttpClient& http() { return *http_; }
     void runNetwork(std::function<void()> job) { net_.post(std::move(job)); }
+
+    // ---- the app's own updates (GitHub releases)
+    // Ask GitHub for a newer version; `done` runs on the UI thread with it (or nothing), and an
+    // error message if the check failed.
+    void checkForUpdate(std::function<void(std::optional<mm::selfupdate::Release>, std::string error)> done);
+    std::optional<mm::selfupdate::Release> availableUpdate() const;
 
     // ---- library: mutate only inside runFileJob; read the snapshot on the UI thread
     void runFileJob(std::function<void(mm::Library&)> job, std::function<void(const std::string& error)> done);
@@ -172,6 +182,7 @@ private:
     mutable std::mutex statusMutex_;
     std::string backgroundTask_;   // guarded by statusMutex_
     std::string originalsStatus_;  // guarded by statusMutex_
+    std::optional<mm::selfupdate::Release> update_;  // guarded by statusMutex_
     std::shared_ptr<mm::GameFileList> fileList_;  // guarded by statusMutex_
 
     std::list<std::pair<std::string, std::shared_ptr<std::string>>> images_;

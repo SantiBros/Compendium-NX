@@ -1,4 +1,5 @@
 #include "settings_page.hpp"
+#include "p5_views.hpp"
 
 #include <ctime>
 
@@ -29,24 +30,27 @@ std::string modeName(mm::DeployMode m) {
 
 SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     setGrow(1);
+    setPadding(0, 24, 0, 24);
     auto* content = ui::vbox();
-    content->setPadding(24, 60, 24, 40);
+    content->setPadding(18, 60, 24, 34);
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(content);
-    addView(scroll);
+    auto* panel = new p5::Panel();
+    panel->setGrow(1);
+    panel->addView(scroll);
+    addView(panel);
     scroll_ = scroll;
 
     auto section = [content](const std::string& title) {
-        auto* l = ui::label(title, 16, ui::muted());
-        l->setMargins(30, 0, 8, 4);
-        content->addView(l);
-        return l;
+        auto* h = new p5::Heading(mm::toUpper(title));
+        content->addView(h);
+        return h;
     };
     auto note = [content](const std::string& text, NVGcolor color = ui::muted()) {
         auto* l = ui::label(text, 14, color, false);
-        l->setMargins(10, 4, 0, 4);
+        l->setMargins(2, 20, 6, 20);
         content->addView(l);
         return l;
     };
@@ -58,9 +62,51 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     const auto build = snap.builds.count(game) ? snap.builds.at(game) : mm::BuildStatus{};
     const auto& gameName = mm::gameInfo(game).displayName;
 
+    // ---------------------------------------------------------------- the app's own updates
+    if (!platform::selfNro().empty()) {
+        section("Compendium updates");
+        auto* check = new p5::DetailCell();
+        updateCell_ = check;
+        check->setText("Update Compendium");
+        auto known = st.availableUpdate();
+        check->setDetailText(known ? "VERSION " + known->version + " IS OUT" : "YOU HAVE " APP_VERSION);
+        if (known) check->setDetailTextColor(p5::white());
+        check->registerClickAction([this](brls::View*) {
+            if (auto r = AppState::get().availableUpdate()) {
+                offerUpdate(*r);
+                return true;
+            }
+            updateCell_->setDetailText("CHECKING…");
+            auto alive = alive_;
+            AppState::get().checkForUpdate([this, alive](std::optional<mm::selfupdate::Release> r, const std::string& error) {
+                if (!*alive) return;
+                if (!error.empty()) {
+                    updateCell_->setDetailText("COULDN'T CHECK");
+                    p5::notify("Couldn't reach GitHub: " + error);
+                } else if (!r) {
+                    updateCell_->setDetailText("UP TO DATE (" APP_VERSION ")");
+                    p5::notify("You have the newest version, " APP_VERSION ".");
+                } else {
+                    updateCell_->setDetailText("VERSION " + r->version + " IS OUT");
+                    offerUpdate(*r);
+                }
+            });
+            return true;
+        });
+        content->addView(check);
+        auto* autoCheck = new p5::BoolCell();
+        autoCheck->init("Look for updates when the app opens", st.settings().checkUpdates, [](bool on) {
+            AppState::get().settings().checkUpdates = on;
+            AppState::get().saveSettings();
+        });
+        content->addView(autoCheck);
+        note("New versions come from the app's GitHub releases. The app checks the download against the release before "
+             "replacing itself, and keeps your mods and settings.");
+    }
+
     // ---------------------------------------------------------------- how mods are loaded
     section("How mods reach the game · " + std::string(gameName));
-    auto* modeCell = new brls::DetailCell();
+    auto* modeCell = new p5::DetailCell();
     modeCell->setText("Load mods with");
     modeCell->setDetailText(modeName(mode));
     modeCell->registerClickAction([this, modeCell, game](brls::View*) {
@@ -74,7 +120,7 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
                                      std::string(mm::p5rcbt::kRequiredGameVersion) + "."
                                : "Load mods with PATCH1.CPK? Your mods are packed into the game's PATCH1.CPK (in "
                                  "atmosphere/contents), which Atmosphère loads by itself. Works on any game version, no plugin needed.";
-        auto* dialog = new brls::Dialog(text);
+        auto* dialog = new p5::Dialog(text);
         dialog->addButton("Cancel", [] {});
         dialog->addButton("Switch", [this, modeCell, next, game] {
             runJob(modeCell, "Moving your mods…",
@@ -93,14 +139,20 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         note("Nothing built yet: turn on a mod in My mods.");
     if (mode == mm::DeployMode::P5rcbt && !snap.p5rcbtInstalled)
         note(std::string(ui::icon::warning) + "  p5rcbt isn't installed, so the game won't load these mods. Install it below.", ui::warn());
+    if (mode == mm::DeployMode::P5rcbt && !st.gameVersion(game).empty() &&
+        st.gameVersion(game) != mm::p5rcbt::kRequiredGameVersion)
+        note(std::string(ui::icon::warning) + "  Your game is version " + st.gameVersion(game) + ", and p5rcbt only works with " +
+                 mm::p5rcbt::kRequiredGameVersion + ": the game won't load mods this way. Switch to PATCH1.CPK (above), "
+                 "which works on every version, or update the game.",
+             ui::warn());
 
     // ---------------------------------------------------------------- the game's own files
     section("The game's own files");
-    auto* origCell = new brls::DetailCell();
+    auto* origCell = new p5::DetailCell();
     origCell->setText("PATCH1.CPK and file list");
     origCell->setDetailText(st.originalsStatus());
     origCell->registerClickAction([](brls::View*) {
-        auto* dialog = new brls::Dialog(
+        auto* dialog = new p5::Dialog(
             "When it builds PATCH1.CPK, the app keeps the files the game's own PATCH1.CPK has (like an intro movie), and "
             "it uses the game's file list to put files of mods that leave out their CPK folder in the right place.\n\n"
             "To let it read them, once (and again after a game update):\n\n" + AppState::gameFilesSteps());
@@ -109,7 +161,11 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         return true;
     });
     content->addView(origCell);
-    if (mode == mm::DeployMode::Patch1 && build.missingOriginals)
+    if (build.staleOriginals)
+        note(std::string(ui::icon::warning) + "  They were read from version " + build.originalsVersion + ", and your game is " +
+                 st.gameVersion(game) + " now, so they're left out of your PATCH1.CPK. Press A above to read them again.",
+             ui::warn());
+    else if (mode == mm::DeployMode::Patch1 && build.missingOriginals)
         note(std::string(ui::icon::info) + "  Your PATCH1.CPK is built without the game's own PATCH1 files. Press A above to see how "
                                            "to read them.",
              ui::accent());
@@ -119,7 +175,7 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     note("Loads CPKs from p5r/bind/ next to the game's files, and adds a 60 FPS patch and the PC version's settings menu. "
          "Only for game version " + std::string(mm::p5rcbt::kRequiredGameVersion) + " (you have " +
          (st.gameVersion(game).empty() ? std::string("an unknown version") : st.gameVersion(game)) + ").");
-    auto* install = new brls::DetailCell();
+    auto* install = new p5::DetailCell();
     install->setText(snap.p5rcbtInstalled ? "Update p5rcbt" : "Install p5rcbt");
     install->setDetailText("From GitHub");
     install->registerClickAction([this, install](brls::View*) {
@@ -136,18 +192,18 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
             change(c);
             try {
                 mm::p5rcbt::writeConfig(platform::sdRoot(), c);
-                brls::Application::notify("Saved. It applies the next time the game starts.");
+                p5::notify("Saved. It applies the next time the game starts.");
             } catch (const std::exception& e) {
-                brls::Application::notify(std::string("Couldn't save: ") + e.what());
+                p5::notify(std::string("Couldn't save: ") + e.what());
             }
         };
-        auto* fps = new brls::BooleanCell();
+        auto* fps = new p5::BoolCell();
         fps->init("60 FPS", cfg.uncapFramerate, [save](bool on) { save([on](auto& c) { c.uncapFramerate = on; }); });
         content->addView(fps);
-        auto* pc = new brls::BooleanCell();
+        auto* pc = new p5::BoolCell();
         pc->init("PC version's settings menu", cfg.pcSettings, [save](bool on) { save([on](auto& c) { c.pcSettings = on; }); });
         content->addView(pc);
-        auto* log = new brls::BooleanCell();
+        auto* log = new p5::BoolCell();
         log->init("Log file loading (for mod makers)", cfg.logging, [save](bool on) { save([on](auto& c) { c.logging = on; }); });
         content->addView(log);
     }
@@ -155,7 +211,7 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     // NSFW: kept out of sight so children don't stumble on it. Holding L + R + minus for
     // 3 seconds on this page shows it until the app closes; every launch starts hidden.
     nsfwViews_.push_back(section("Browsing"));
-    auto* nsfw = new brls::BooleanCell();
+    auto* nsfw = new p5::BoolCell();
     nsfw->init("Hide NSFW mods", AppState::get().settings().hideNsfw, [](bool on) { AppState::get().settings().hideNsfw = on; });
     content->addView(nsfw);
     nsfwViews_.push_back(nsfw);
@@ -184,16 +240,16 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         content->addView(none);
     }
     for (const auto& m : modules) {
-        auto* cell = new brls::BooleanCell();
+        auto* cell = new p5::BoolCell();
         cell->init(m.name, m.enabled, [id = m.titleId, name = m.name, needed = m.needed](bool on) {
             try {
                 mm::setSysmoduleEnabled(platform::sdRoot(), id, on);
                 if (!on && needed)
-                    brls::Application::notify(name + " is off. Some games may not start without it. Restart the Switch to apply.");
+                    p5::notify(name + " is off. Some games may not start without it. Restart the Switch to apply.");
                 else
-                    brls::Application::notify(name + (on ? " turned on" : " turned off") + ". Restart the Switch to apply.");
+                    p5::notify(name + (on ? " turned on" : " turned off") + ". Restart the Switch to apply.");
             } catch (const std::exception& e) {
-                brls::Application::notify("Couldn't change " + name + ": " + e.what());
+                p5::notify("Couldn't change " + name + ": " + e.what());
             }
         });
         content->addView(cell);
@@ -214,7 +270,7 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     content->addView(addonsNote);
 
     section("Storage");
-    auto* cache = new brls::DetailCell();
+    auto* cache = new p5::DetailCell();
     auto cacheDirs = [] {
         auto& st = AppState::get();
         return dirSize(st.downloadsDir()) + dirSize(st.workDir());
@@ -224,7 +280,7 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     cache->registerClickAction([cache, cacheDirs, alive = alive_](brls::View*) {
         auto& st = AppState::get();
         if (st.fileJobRunning()) {
-            brls::Application::notify("Wait for the current install to finish");
+            p5::notify("Wait for the current install to finish");
             return true;
         }
         cache->setDetailText("Deleting…");
@@ -235,13 +291,13 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
             },
             [cache, cacheDirs, alive](const std::string&) {
                 if (*alive) cache->setDetailText(formatSize(cacheDirs()));
-                brls::Application::notify("Leftover downloads deleted");
+                p5::notify("Leftover downloads deleted");
             });
         return true;
     });
     content->addView(cache);
 
-    auto* rebuild = new brls::DetailCell();
+    auto* rebuild = new p5::DetailCell();
     rebuild->setText("Build the game's mod files again");
     rebuild->setDetailText("Fixes missing or damaged files");
     rebuild->registerClickAction([this, rebuild, game](brls::View*) {
@@ -254,7 +310,7 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     });
     content->addView(rebuild);
 
-    auto* where = new brls::DetailCell();
+    auto* where = new p5::DetailCell();
     where->setText("Mod library folder");
     where->setDetailText("SD:/switch/Compendium");
     content->addView(where);
@@ -278,18 +334,62 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
 
 SettingsPage::~SettingsPage() { *alive_ = false; }
 
+void SettingsPage::offerUpdate(const mm::selfupdate::Release& r) {
+    std::string text = "Compendium " + r.version + " is out (you have " APP_VERSION ").";
+    if (!r.changes.empty()) {
+        text += "\n\nWhat's new:";
+        size_t shown = 0;
+        for (const auto& c : r.changes) {
+            if (++shown > 5) break;
+            text += "\n• " + (c.size() > 160 ? c.substr(0, 157) + "…" : c);
+        }
+    }
+    text += "\n\nUpdate now? It downloads " + (r.zipSize ? formatSize(r.zipSize) : std::string("the new version")) +
+            ", and the app starts again when it's done. Your mods and settings stay.";
+    auto* dialog = new p5::Dialog(text, "UPDATE");
+    dialog->addButton("Update now", [this, r] { installUpdate(r); });
+    dialog->addButton("Not now", [] {});
+    dialog->addButton("Skip this version", [r] {
+        AppState::get().settings().skippedUpdate = r.version;
+        AppState::get().saveSettings();
+    });
+    dialog->open();
+}
+
+void SettingsPage::installUpdate(const mm::selfupdate::Release& r) {
+    auto nro = platform::selfNro();
+    runJob(updateCell_, "Downloading Compendium " + r.version + "…",
+           [r, nro](mm::Library&, auto progress) {
+               auto work = AppState::get().workDir() / "self-update";
+               mm::selfupdate::install(AppState::get().http(), r, nro, work,
+                                       [progress](uint64_t done, uint64_t total, const std::string&) {
+                                           if (total) progress(done, total);
+                                       });
+           },
+           "Compendium " + r.version + " is installed", [nro] {
+               auto* dialog = new p5::Dialog("The new version is in place. Restart the app now to use it.", "UPDATE");
+               dialog->addButton("Restart now", [nro] {
+                   platform::relaunchAfterExit(nro);
+                   brls::Application::quit();
+               });
+               dialog->addButton("Later", [] {});
+               dialog->setCancelable(false);
+               dialog->open();
+           });
+}
+
 void SettingsPage::runJob(brls::View* cell, const std::string& status,
                           std::function<void(mm::Library&, std::function<void(uint64_t, uint64_t)>)> job, const std::string& doneText,
                           std::function<void()> onSuccess) {
     auto& st = AppState::get();
     if (st.installBusy()) {
-        brls::Application::notify("Wait for the current change to finish");
+        p5::notify("Wait for the current change to finish");
         return;
     }
     st.setInstallBusy(true);
     auto busy = ui::busyBox(status, "Please wait. Don't close the app or turn off the Switch until this finishes.",
                             "Please wait until the files are written");
-    scroll_->setVisibility(brls::Visibility::GONE);
+    scroll_->getParent()->setVisibility(brls::Visibility::GONE);
     addView(busy.box);
     brls::Application::giveFocus(busy.box);
     auto alive = alive_;
@@ -307,14 +407,14 @@ void SettingsPage::runJob(brls::View* cell, const std::string& status,
         [this, alive, cell, box = busy.box, doneText, onSuccess](const std::string& error) {
             AppState::get().setInstallBusy(false);
             if (!*alive) return;
-            scroll_->setVisibility(brls::Visibility::VISIBLE);
+            scroll_->getParent()->setVisibility(brls::Visibility::VISIBLE);
             brls::Application::giveFocus(cell);
             removeView(box);
             if (error.empty()) {
                 if (onSuccess) onSuccess();
-                brls::Application::notify(doneText);
+                p5::notify(doneText);
             } else {
-                auto* dialog = new brls::Dialog("That didn't work: " + error);
+                auto* dialog = new p5::Dialog("That didn't work: " + error);
                 dialog->addButton("OK", [] {});
                 dialog->open();
             }

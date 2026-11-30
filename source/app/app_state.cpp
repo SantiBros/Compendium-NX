@@ -1,4 +1,5 @@
 #include "app_state.hpp"
+#include "p5_views.hpp"
 
 #include <chrono>
 #include <cstdio>
@@ -81,6 +82,7 @@ AppState::AppState() = default;
 void AppState::init() {
     dataDir_ = platform::sdRoot() / "switch" / "Compendium";
     mm::fs::create_directories(dataDir_);
+    if (auto self = platform::selfNro(); !self.empty()) mm::selfupdate::cleanOld(self);  // left by an update
     std::error_code ec;
     mm::fs::create_directories(inboxDir(), ec);
     for (const auto& g : mm::kGames) gameVersions_[g.game] = platform::gameVersion(g.game);
@@ -115,6 +117,8 @@ void AppState::init() {
         auto j = json::parse(mm::readFile(dataDir_ / "settings.json"));
         if (auto g = mm::gameFromKey(j.value("game", "p5r"))) game_ = *g;
         if (j.contains("seenCrashReports")) settings_.seenCrashReports = j["seenCrashReports"].get<std::vector<std::string>>();
+        settings_.checkUpdates = j.value("checkUpdates", true);
+        settings_.skippedUpdate = j.value("skippedUpdate", std::string());
     } catch (...) {
         // first run or unreadable: defaults
     }
@@ -161,8 +165,31 @@ void AppState::init() {
         publishSnapshot(lib);
         if (platform::runningAsGame(mm::Game::P5R)) captureGameFiles(lib);
     }, [](const std::string& err) {
-        if (!err.empty()) brls::Application::notify("Couldn't read your mod list: " + err);
+        if (!err.empty()) p5::notify("Couldn't read your mod list: " + err);
     });
+}
+
+void AppState::checkForUpdate(std::function<void(std::optional<mm::selfupdate::Release>, std::string)> done) {
+    runNetwork([this, done] {
+        std::optional<mm::selfupdate::Release> found;
+        std::string error;
+        try {
+            found = mm::selfupdate::check(*http_, APP_VERSION);
+        } catch (const std::exception& e) {
+            error = e.what();
+        }
+        if (found) mm::log::info("a new version of the app is out: " + found->version);
+        {
+            std::lock_guard lock(statusMutex_);
+            update_ = found;
+        }
+        brls::sync([done, found, error] { done(found, error); });
+    });
+}
+
+std::optional<mm::selfupdate::Release> AppState::availableUpdate() const {
+    std::lock_guard lock(statusMutex_);
+    return update_;
 }
 
 void AppState::captureGameFiles(mm::Library& lib) {
@@ -269,7 +296,9 @@ void AppState::setGame(mm::Game g) {
 
 void AppState::saveSettings() {
     try {
-        json j{{"game", std::string(mm::gameInfo(game_).key)}};
+        json j{{"game", std::string(mm::gameInfo(game_).key)},
+               {"checkUpdates", settings_.checkUpdates},
+               {"skippedUpdate", settings_.skippedUpdate}};
         if (settings_.seenCrashReports) j["seenCrashReports"] = *settings_.seenCrashReports;
         mm::writeFileAtomic(dataDir_ / "settings.json", j.dump(1));
     } catch (const std::exception& e) {

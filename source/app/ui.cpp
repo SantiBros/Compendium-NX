@@ -1,6 +1,7 @@
 #include "ui.hpp"
 
 #include "app_state.hpp"
+#include "p5_views.hpp"
 
 #include <algorithm>
 
@@ -45,11 +46,9 @@ ProgressBar::ProgressBar(float width) : brls::Box(brls::Axis::ROW), width_(width
     setWidth(width);
     setMaxWidthPercentage(100);
     setHeight(10);
-    setCornerRadius(5);
-    setBackgroundColor(line());
+    setBackgroundColor(nvgRGBA(0xF5, 0xF5, 0xF2, 0x40));
     fill_ = new brls::Box();
-    fill_->setCornerRadius(5);
-    fill_->setBackgroundColor(accent());
+    fill_->setBackgroundColor(p5::red());
     fill_->setWidth(0);
     fill_->setShrink(1);
     addView(fill_);
@@ -70,6 +69,37 @@ brls::Label* label(const std::string& text, float size, NVGcolor color, bool sin
     if (!singleLine) l->setIsWrapping(true);
     l->setText(text);
     return l;
+}
+
+brls::Label* title(const std::string& text) {
+    auto* l = new p5::Text(p5::fontLabel(), 28, ui::text());
+    l->setText(text);
+    return l;
+}
+
+brls::Label* paneTitle(const std::string& text) {
+    auto* l = new p5::Text(p5::fontTitle(), 34, ui::text());
+    l->setText(text);
+    return l;
+}
+
+brls::Label* caption(const std::string& text, NVGcolor color) {
+    auto* l = new p5::Text(p5::fontLabel(), 18, color);
+    l->setText(text);
+    return l;
+}
+
+brls::Label* rowTitle(const std::string& text) {
+    auto* l = new p5::Text(p5::fontUi(), 21, ui::text());
+    l->setText(text);
+    return l;
+}
+
+brls::Box* pane() {
+    auto* p = new p5::Panel();
+    p->setGrow(1);
+    p->setPadding(24, 30, 20, 36);
+    return p;
 }
 
 brls::Box* hbox() {
@@ -141,47 +171,45 @@ void BusyBox::update(size_t done, size_t total) {
 
 BusyBox busyBox(const std::string& statusText, const std::string& hintText, const std::string& pleaseWait) {
     BusyBox b{};
+    // The phone, centered, with the app telling what it's doing.
     b.box = vbox();
     b.box->setGrow(1);
     b.box->setJustifyContent(brls::JustifyContent::CENTER);
     b.box->setAlignItems(brls::AlignItems::CENTER);
-    b.box->addView(new brls::ProgressSpinner());
-    b.status = label(statusText, 20, text());
-    b.status->setMarginTop(16);
-    b.box->addView(b.status);
-    b.bar = new ProgressBar(360);
-    b.bar->setMarginTop(14);
+    auto* phone = new p5::Phone("WORKING");
+    phone->setWidth(620);
+    auto* bubble = new p5::Bubble(p5::Speaker::App, "Compendium", statusText);
+    phone->addView(bubble);
+    b.status = bubble->textLabel();
+    b.bar = new ProgressBar(420);
+    b.bar->setMargins(4, 0, 0, 74);
     b.bar->setVisibility(brls::Visibility::INVISIBLE);
-    b.box->addView(b.bar);
-    b.count = label("", 15, muted());
-    b.count->setWidth(360);
-    b.count->setHorizontalAlign(brls::HorizontalAlign::CENTER);
-    b.count->setMarginTop(10);
-    b.box->addView(b.count);
-    auto* hint = label(hintText, 15, muted());
-    hint->setMarginTop(12);
-    b.box->addView(hint);
+    phone->addView(b.bar);
+    b.count = new p5::Text(p5::fontLabel(), 18, p5::white());
+    b.count->setMargins(8, 0, 0, 74);
+    phone->addView(b.count);
+    auto* hint = new p5::Bubble(p5::Speaker::App, "", hintText);
+    hint->setMarginTop(14);
+    phone->addView(hint);
+    b.box->addView(phone);
     b.box->setFocusable(true);
     b.box->setHideHighlight(true);
     for (auto button : {brls::BUTTON_NAV_LEFT, brls::BUTTON_NAV_RIGHT, brls::BUTTON_NAV_UP, brls::BUTTON_NAV_DOWN, brls::BUTTON_A,
-                        brls::BUTTON_X, brls::BUTTON_Y})
+                        brls::BUTTON_X, brls::BUTTON_Y, brls::BUTTON_LT, brls::BUTTON_RT})
         b.box->registerAction("", button, [](brls::View*) { return true; }, true);
     for (auto button : {brls::BUTTON_B, brls::BUTTON_START})
         b.box->registerAction("", button, [pleaseWait](brls::View*) {
-            brls::Application::notify(pleaseWait);
+            p5::notify(pleaseWait);
             return true;
         }, true);
     return b;
 }
 
 brls::Box* focusRow() {
-    auto* b = hbox();
-    b->setFocusable(true);
-    b->setBackgroundColor(rowBg());
-    b->setCornerRadius(4);
-    b->setHighlightCornerRadius(6);
-    b->setPadding(8, 12, 8, 12);
-    b->setMarginBottom(6);
+    auto* b = new p5::Card();
+    b->setPadding(8, 18, 8, 22);
+    b->setMarginBottom(8);
+    b->setMarginLeft(12);
     return b;
 }
 

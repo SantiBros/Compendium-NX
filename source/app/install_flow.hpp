@@ -12,6 +12,7 @@
 #include "gamebanana.hpp"
 #include "installer.hpp"
 #include "library.hpp"
+#include "p5_views.hpp"
 #include "ui.hpp"
 
 namespace app {
@@ -52,6 +53,10 @@ public:
 
 private:
     void setWorking(const std::string& status, float progress = -1);
+    void setMod(const mm::gb::ModDetails& d);
+    brls::Box* openPhone(const std::string& title);
+    p5::Bubble* modSays(brls::Box* chat, const std::string& text);
+    p5::Bubble* appSays(brls::Box* chat, const std::string& text);
     void showVariantPicker(const mm::gb::ModDetails& d, const mm::gb::ModFile& file, std::shared_ptr<mm::PreparedArchive> prep,
                            mm::fs::path work);
     void finish(const mm::gb::ModDetails& d, const mm::gb::ModFile& file, std::shared_ptr<mm::PreparedArchive> prep,
@@ -65,9 +70,11 @@ private:
     bool active_ = false;
     bool busy_ = false;
     std::shared_ptr<std::atomic<bool>> cancel_;
-    brls::Label* workingLabel_ = nullptr;
-    ui::ProgressBar* bar_ = nullptr;
+    brls::Label* workingLabel_ = nullptr;  // the status message's text while working
+    p5::Bubble* status_ = nullptr;
     brls::Label* hint_ = nullptr;
+    p5::Phone* phone_ = nullptr;
+    std::string modName_, avatarUrl_;     // who's talking in the chat
 };
 
 }  // namespace app

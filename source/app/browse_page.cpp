@@ -5,6 +5,7 @@
 #include "app_state.hpp"
 #include "compat.hpp"
 #include "install_flow.hpp"
+#include "p5_views.hpp"
 #include "ui.hpp"
 
 namespace app {
@@ -14,18 +15,14 @@ using mm::gb::ModFile;
 
 // ------------------------------------------------------------------ list row
 
-class ModRow : public brls::Box {
+class ModRow : public p5::Card {
 public:
     ModRow() {
-        setAxis(brls::Axis::ROW);
-        setAlignItems(brls::AlignItems::CENTER);
-        setFocusable(true);
-        setPadding(8, 10, 8, 10);
-        setHeight(74);
-        setCornerRadius(4);
-        setHighlightCornerRadius(6);
-        setLineBottom(1);
-        setLineColor(ui::line());
+        setPadding(8, 14, 8, 20);
+        setHeight(76);
+        setMarginBottom(8);
+        setMarginLeft(14);
+        skew = 14;
         ui::tappable(this);
 
         thumb = new brls::Image();
@@ -39,7 +36,7 @@ public:
         auto* text = ui::vbox();
         text->setWidth(264);
         text->setMarginLeft(14);
-        name = ui::label("", 18, ui::text());
+        name = new p5::Text(p5::fontUi(), 22, ui::text());
         meta = ui::label("", 14, ui::muted());
         meta->setMarginTop(4);
         text->addView(name);
@@ -53,7 +50,7 @@ public:
     }
 
     void onFocusGained() override {
-        brls::Box::onFocusGained();
+        p5::Card::onFocusGained();
         if (onFocus) onFocus(row);
     }
 
@@ -101,31 +98,24 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     auto* left = ui::vbox();
     left->setWidth(500);
     left->setShrink(0);
-    left->setPadding(20, 6, 0, 10);
-    left->setLineRight(1);
-    left->setLineColor(ui::line());
+    left->setPadding(6, 6, 0, 10);
 
     // Source switch (Browse only): Switch mods / PC mods, changed with L and R.
     if (!searchMode_) {
         tabs_ = ui::hbox();
-        tabs_->setMargins(0, 18, 12, 12);
-        tabs_->setBackgroundColor(nvgRGB(0x26, 0x26, 0x26));
-        tabs_->setCornerRadius(16);
-        tabs_->setPadding(3, 3, 3, 3);
-        const char* names[2] = {"Switch mods", "PC mods (adapted)"};
+        tabs_->setMargins(0, 18, 10, 14);
+        const char* names[2] = {"SWITCH MODS", "PC MODS (ADAPTED)"};
         for (int i = 0; i < 2; ++i) {
-            auto* pill = ui::hbox();
-            pill->setGrow(1);
-            pill->setHeight(28);
-            pill->setCornerRadius(14);
-            pill->setJustifyContent(brls::JustifyContent::CENTER);
-            tabLabels_[i] = ui::label(names[i], 15, ui::muted());
-            pill->addView(tabLabels_[i]);
-            pill->addGestureRecognizer(new brls::TapGestureRecognizer(pill, [this, i] {
+            auto* chip = new p5::Chip(names[i]);
+            chip->setMarginRight(10);
+            chips_[i] = chip;
+            chip->addGestureRecognizer(new brls::TapGestureRecognizer(chip, [this, i] {
                 if (!AppState::get().installBusy()) setSource(i == 0 ? Source::Switch : Source::Pc);
             }));
-            tabs_->addView(pill);
+            tabs_->addView(chip);
         }
+        auto* hint = ui::label(p5::buttonGlyph(brls::BUTTON_LB) + " " + p5::buttonGlyph(brls::BUTTON_RB), 18, ui::muted());
+        tabs_->addView(hint);
         left->addView(tabs_);
     }
 
@@ -133,9 +123,9 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     header->setMargins(0, 18, 10, 12);
     // The title takes the free space itself; a separate spacer left it measured too narrow.
     // Fixed widths: a label whose text changes after layout keeps its first measurement.
-    title_ = ui::label("", 22, ui::text());
+    title_ = new p5::Text(p5::fontLabel(), 28, ui::text());
     title_->setWidth(300);
-    count_ = ui::label("", 15, ui::muted());
+    count_ = new p5::Text(p5::fontLabel(), 18, ui::muted());
     count_->setWidth(130);
     count_->setHorizontalAlign(brls::HorizontalAlign::RIGHT);
     header->addView(title_);
@@ -176,10 +166,9 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
     addView(left);
 
     // Right: preview / install pane
-    pane_ = ui::vbox();
+    pane_ = new p5::Panel();
     pane_->setGrow(1);
-    pane_->setPadding(24, 30, 20, 30);
-    pane_->setBackgroundColor(ui::panelBg());
+    pane_->setPadding(24, 30, 20, 36);
     addView(pane_);
 
     sink_ = new ui::FocusSink();
@@ -235,12 +224,7 @@ void BrowsePage::setSource(Source s) {
 
 void BrowsePage::updateTabs() {
     if (!tabs_) return;
-    for (int i = 0; i < 2; ++i) {
-        bool on = static_cast<int>(source_) == i;
-        auto* pill = static_cast<brls::Box*>(tabLabels_[i]->getParent());
-        pill->setBackgroundColor(on ? ui::accent() : nvgRGBA(0, 0, 0, 0));
-        tabLabels_[i]->setTextColor(on ? nvgRGB(0x10, 0x28, 0x2d) : ui::muted());
-    }
+    for (int i = 0; i < 2; ++i) chips_[i]->setOn(static_cast<int>(source_) == i);
 }
 
 std::unique_ptr<InstallFlow> BrowsePage::makeFlow() {
@@ -560,12 +544,13 @@ void BrowsePage::showPreview(int row) {
     });
 
     auto* hero = new brls::Image();
-    hero->setHeight(300);
-    hero->setCornerRadius(6);
+    hero->setHeight(268);
     hero->setBackgroundColor(ui::thumbBg());
     hero->setScalingType(brls::ImageScalingType::FILL);
     hero->setClipsToBounds(true);
-    content->addView(hero);
+    auto* frame = new p5::Framed(hero);
+    frame->setMargins(4, 10, 0, 6);
+    content->addView(frame);
     auto alive = alive_;
     auto key = summary.sourceKey;
     // Only for this preview, while it's on screen (it may be rebuilt for the same mod).
@@ -575,18 +560,21 @@ void BrowsePage::showPreview(int row) {
     auto* titleRow = ui::hbox();
     titleRow->setMarginTop(16);
     titleRow->setMinHeight(38);
-    auto* name = ui::label(summary.name, 26, ui::text());
+    auto* name = new p5::Text(p5::fontTitle(), 36, ui::text());
+    name->setText(summary.name);
     name->setShrink(1);
     titleRow->addView(name);
     titleRow->addView(ui::grow());
     if (summary.sourceKey.rfind("gb:", 0) == 0) {  // other sources have no likes
-        auto* likes = ui::label(std::string(ui::icon::heart) + " " + formatCount(summary.likes), 16, ui::muted());
+        auto* likes = new p5::Text(p5::fontLabel(), 20, p5::red());
+        likes->setText(std::string(ui::icon::heart) + " " + formatCount(summary.likes));
         likes->setShrink(0);
         likes->setMarginLeft(12);
         titleRow->addView(likes);
     }
     content->addView(titleRow);
-    auto* meta = ui::label("by " + summary.author + " · " + summary.category, 16, ui::muted());
+    auto* meta = new p5::Text(p5::fontLabel(), 19, ui::muted());
+    meta->setText("BY " + mm::toUpper(summary.author) + "  ·  " + mm::toUpper(summary.category));
     meta->setMarginTop(6);
     content->addView(meta);
 
@@ -608,7 +596,8 @@ void BrowsePage::showPreview(int row) {
         (void)rowWanted;
 
         auto line = [body](const std::string& text, NVGcolor color) {
-            auto* l = ui::label(text, 16, color);
+            auto* l = new p5::Text(p5::fontUi(), 19, color);
+            l->setText(text);
             l->setMarginBottom(6);
             body->addView(l);
         };
@@ -644,7 +633,7 @@ void BrowsePage::showPreview(int row) {
             chunk->setHideHighlightBackground(true);
             chunk->setHighlightPadding(4);
             chunk->setMarginTop(i == 0 ? 10 : 8);
-            chunk->addView(ui::label(paras[i], 16, nvgRGB(0xc8, 0xc8, 0xc8), false));
+            chunk->addView(ui::label(paras[i], 16, p5::paper(), false));
             body->addView(chunk);
         }
     };
