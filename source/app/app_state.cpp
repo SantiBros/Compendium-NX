@@ -1,6 +1,7 @@
 #include "app_state.hpp"
 #include "p5_views.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
@@ -119,6 +120,9 @@ void AppState::init() {
         if (j.contains("seenCrashReports")) settings_.seenCrashReports = j["seenCrashReports"].get<std::vector<std::string>>();
         settings_.checkUpdates = j.value("checkUpdates", true);
         settings_.skippedUpdate = j.value("skippedUpdate", std::string());
+        settings_.music = j.value("music", true);
+        settings_.musicVolume = std::clamp(j.value("musicVolume", 70), 0, 100);
+        settings_.musicLastFirst = j.value("musicLastFirst", std::string());
     } catch (...) {
         // first run or unreadable: defaults
     }
@@ -298,7 +302,10 @@ void AppState::saveSettings() {
     try {
         json j{{"game", std::string(mm::gameInfo(game_).key)},
                {"checkUpdates", settings_.checkUpdates},
-               {"skippedUpdate", settings_.skippedUpdate}};
+               {"skippedUpdate", settings_.skippedUpdate},
+               {"music", settings_.music},
+               {"musicVolume", settings_.musicVolume},
+               {"musicLastFirst", settings_.musicLastFirst}};
         if (settings_.seenCrashReports) j["seenCrashReports"] = *settings_.seenCrashReports;
         mm::writeFileAtomic(dataDir_ / "settings.json", j.dump(1));
     } catch (const std::exception& e) {

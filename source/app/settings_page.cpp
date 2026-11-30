@@ -1,9 +1,11 @@
 #include "settings_page.hpp"
 #include "p5_views.hpp"
 
+#include <algorithm>
 #include <ctime>
 
 #include "app_state.hpp"
+#include "background_music.hpp"
 #include "debug_script.hpp"
 #include "p5rcbt.hpp"
 #include "platform.hpp"
@@ -21,6 +23,52 @@ uint64_t dirSize(const mm::fs::path& dir) {
         if (it->is_regular_file(ec)) total += it->file_size(ec);
     return total;
 }
+
+// The music's volume: ◀ ▶ (or A, going round) change it, shown as a row of bars.
+class VolumeCell : public p5::DetailCell {
+public:
+    VolumeCell() {
+        setText("Volume");
+        detail_->setMarginLeft(16 + kBars * kStep + 6);
+        registerAction("Quieter", brls::BUTTON_NAV_LEFT, [this](brls::View*) { change(-10); return true; }, false, true);
+        registerAction("Louder", brls::BUTTON_NAV_RIGHT, [this](brls::View*) { change(+10); return true; }, false, true);
+        // A (or a tap) goes round the levels; the bar shows ◀ ▶, which say more.
+        registerAction("", brls::BUTTON_A, [this](brls::View*) {
+            change(AppState::get().settings().musicVolume >= 100 ? -100 : 10);
+            return true;
+        }, true);
+        refresh();
+    }
+
+    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) override {
+        p5::DetailCell::draw(vg, x, y, width, height, style, ctx);
+        const int on = AppState::get().settings().musicVolume / 10;
+        const float right = detail_->getX() - 12, base = y + height / 2 + 10;
+        for (int i = 0; i < kBars; ++i) {
+            float bh = 9 + i * 1.7f, bx = right - (kBars - i) * kStep;
+            NVGcolor c = i < on ? (isFocused() ? p5::white() : p5::red()) : (isFocused() ? p5::shade(0.35f) : p5::withAlpha(p5::white(), 0.16f));
+            p5::slant(vg, bx, base - bh, kStep - 5, bh, 3, c);
+        }
+    }
+
+private:
+    static constexpr int kBars = 10;
+    static constexpr float kStep = 15;
+
+    void change(int delta) {
+        auto& v = AppState::get().settings().musicVolume;
+        int before = v;
+        v = std::clamp(v + delta, 0, 100);
+        if (v == before) return;
+        music::setVolume(v);
+        AppState::get().saveSettings();
+        refresh();
+    }
+    void refresh() {
+        int v = AppState::get().settings().musicVolume;
+        setDetailText(v == 0 ? "MUTED" : std::to_string(v) + "%");
+    }
+};
 
 std::string modeName(mm::DeployMode m) {
     return m == mm::DeployMode::P5rcbt ? "p5rcbt (Skyline plugin)" : "PATCH1.CPK (no plugin)";
@@ -103,6 +151,62 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         note("New versions come from the app's GitHub releases. The app checks the download against the release before "
              "replacing itself, and keeps your mods and settings.");
     }
+
+    // ---------------------------------------------------------------- music
+    section("Music · " + std::string(gameName));
+    auto* musicOn = new p5::BoolCell();
+    musicOn->init("Background music", st.settings().music, [](bool on) {
+        AppState::get().settings().music = on;
+        AppState::get().saveSettings();
+        music::setEnabled(on);
+    });
+    content->addView(musicOn);
+    content->addView(new VolumeCell());
+    auto* song = new p5::DetailCell();
+    songCell_ = song;
+    song->setText("Next song");
+    song->registerClickAction([](brls::View*) {
+        if (!AppState::get().settings().music) p5::notify("The music is off: turn it on above.");
+        else if (!music::now().playing) p5::notify("No songs are playing. Put your songs in " + music::folderName(AppState::get().game()) + ".");
+        else music::next();
+        return true;
+    });
+    song->updateActionHint(brls::BUTTON_A, "Skip");
+    content->addView(song);
+    auto refreshSong = [this] {
+        auto& st = AppState::get();
+        auto n = music::now();
+        std::string text = !st.settings().music ? "MUSIC OFF"
+                           : n.playing          ? mm::toUpper(n.track.title)
+                           : music::songCount() ? "…"
+                                                : "NO SONGS YET";
+        if (text.size() > 34) text = text.substr(0, 32) + "…";
+        songCell_->setDetailText(text);
+    };
+    refreshSong();
+    songTimer_.setCallback(refreshSong);
+    songTimer_.start(500);
+    auto* songs = new p5::DetailCell();
+    songs->setText("Read the songs folder again");
+    auto countText = [](size_t n) { return n == 1 ? std::string("1 SONG") : std::to_string(n) + " SONGS"; };
+    songs->setDetailText(countText(music::songCount()));
+    songs->registerClickAction([songs, countText, game, alive = alive_](brls::View*) {
+        songs->setDetailText("READING…");
+        music::enter(game, [songs, countText, game, alive](size_t n) {
+            if (*alive) songs->setDetailText(countText(n));
+            if (n == 0)
+                p5::notify("No songs in " + music::folderName(game) + " yet. Copy MP3, OGG, FLAC or WAV files there.");
+            else if (!AppState::get().settings().music)
+                p5::notify("Found " + countText(n) + ". Turn the music on to hear them.");
+            else
+                p5::notify("Found " + countText(n) + ". They play in a new order, starting now.");
+        });
+        return true;
+    });
+    songs->updateActionHint(brls::BUTTON_A, "Read again");
+    content->addView(songs);
+    note("Your own songs play while you use the app, in a new random order every time you open it. Put MP3, OGG, FLAC "
+         "or WAV files in " + music::folderName(game) + " on the SD card. No music comes with the app.");
 
     // ---------------------------------------------------------------- how mods are loaded
     section("How mods reach the game · " + std::string(gameName));

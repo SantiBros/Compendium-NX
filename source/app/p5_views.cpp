@@ -41,6 +41,8 @@ int hintOrder(int button) {
         case brls::BUTTON_X: return 7;
         case brls::BUTTON_B: return 8;
         case brls::BUTTON_A: return 9;
+        case brls::BUTTON_NAV_LEFT: return -2;  // ◀ ▶ (a value to change) go first
+        case brls::BUTTON_NAV_RIGHT: return -1;
         default: return 10;
     }
 }
@@ -352,6 +354,114 @@ void Toasts::draw(NVGcontext* vg, float x, float y, float width, float height, b
 void notify(const std::string& text) {
     if (auto* t = Toasts::current()) t->push(text);
     else brls::Application::notify(text);
+}
+
+// ================================================================== NowPlaying
+
+namespace {
+constexpr float kSongShown = 5.5f;
+
+// `s` cut to fit `maxWidth`, with "…" when it's cut.
+std::string fit(NVGcontext* vg, int font, float size, const std::string& s, float maxWidth) {
+    if (textWidth(vg, font, size, s) <= maxWidth) return s;
+    std::string cut = s;
+    while (!cut.empty() && textWidth(vg, font, size, cut + "…") > maxWidth) {
+        cut.pop_back();
+        while (!cut.empty() && (static_cast<unsigned char>(cut.back()) & 0xC0) == 0x80) cut.pop_back();  // whole letters
+    }
+    return cut + "…";
+}
+}  // namespace
+
+NowPlaying::NowPlaying() : brls::Box(brls::Axis::ROW) {
+    // A dot in the corner, so it never takes taps meant for the page; it draws past its edges.
+    setPositionType(brls::PositionType::ABSOLUTE);
+    setPositionTop(0);
+    setPositionLeft(0);
+    setWidth(1);
+    setHeight(1);
+}
+
+void NowPlaying::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    const float t = now();
+    if (song) {
+        auto s = song();
+        if (s.playing && s.serial != shown_) {
+            shown_ = s.serial;
+            since_ = t;
+            title_ = s.title;
+            artist_ = s.artist;
+        }
+        if (!s.playing && t - since_ < kSongShown - 0.4f) since_ = t - kSongShown + 0.4f;  // stopped: slide out now
+    }
+    const float age = t - since_;
+    if (age < 0 || age > kSongShown) return;
+    const float in = easeOut(age / 0.35f), out = easeOut((kSongShown - age) / 0.4f);
+    const float shown = std::min(in, out);
+
+    auto* parent = getParent();
+    const float screenH = parent ? parent->getHeight() : brls::Application::ORIGINAL_WINDOW_HEIGHT;
+    const float h = 70;
+    const float top = (parent ? parent->getY() : 0) + screenH - 50 - 16 - h;
+
+    nvgFontFaceId(vg, fontTitle());
+    const float titleSize = 30;
+    std::string title = fit(vg, fontTitle(), titleSize, mm::toUpper(title_), 470);
+    std::string label = artist_.empty() ? "NOW PLAYING" : "NOW PLAYING  ·  " + mm::toUpper(artist_);
+    label = fit(vg, fontLabel(), 16, label, 470);
+    const float w = std::max(textWidth(vg, fontTitle(), titleSize, title), textWidth(vg, fontLabel(), 16, label)) + 126;
+    const float left = x - (w + 40) * (1 - shown);
+
+    nvgSave(vg);
+    nvgGlobalAlpha(vg, std::max(0.0f, shown));
+    // a red slash behind, a black band, a thin white edge
+    slant(vg, left - 20 + 10, top + 8, w + 24, h, 18, red());
+    slant(vg, left - 20, top, w + 20, h, 18, black());
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, left - 20 + 18, top);
+    nvgLineTo(vg, left + w, top);
+    nvgStrokeColor(vg, withAlpha(white(), 0.9f));
+    nvgStrokeWidth(vg, 2);
+    nvgStroke(vg);
+
+    // a record, turning
+    const float cx = left + 44, cy = top + h / 2, r = 27;
+    const float turn = t * 3.2f;
+    nvgBeginPath(vg);
+    nvgCircle(vg, cx, cy, r);
+    nvgFillColor(vg, nvgRGB(0x1C, 0x1C, 0x20));
+    nvgFill(vg);
+    for (float g = 12; g < r; g += 4) {
+        nvgBeginPath(vg);
+        nvgCircle(vg, cx, cy, g);
+        nvgStrokeColor(vg, withAlpha(white(), 0.10f));
+        nvgStrokeWidth(vg, 1);
+        nvgStroke(vg);
+    }
+    nvgBeginPath(vg);  // light on the grooves, going round
+    nvgArc(vg, cx, cy, r - 3, turn, turn + 0.9f, NVG_CW);
+    nvgStrokeColor(vg, withAlpha(white(), 0.45f));
+    nvgStrokeWidth(vg, 3);
+    nvgStroke(vg);
+    nvgBeginPath(vg);
+    nvgCircle(vg, cx, cy, 10);
+    nvgFillColor(vg, red());
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, cx + std::cos(turn) * 3, cy + std::sin(turn) * 3);
+    nvgLineTo(vg, cx + std::cos(turn) * 9, cy + std::sin(turn) * 9);
+    nvgStrokeColor(vg, white());
+    nvgStrokeWidth(vg, 2);
+    nvgStroke(vg);
+    nvgBeginPath(vg);
+    nvgCircle(vg, cx, cy, 2.5f);
+    nvgFillColor(vg, black());
+    nvgFill(vg);
+
+    text(vg, fontLabel(), 16, left + 86, top + 25, label, red(), Left, -0.18f);
+    text(vg, fontTitle(), titleSize, left + 84, top + 57, title, white(), Left, -0.2f);
+    nvgRestore(vg);
+    brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
 
 // ================================================================== Card

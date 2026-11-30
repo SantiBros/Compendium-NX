@@ -36,11 +36,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # ---------------------------------------------------------------- core library
 file(GLOB CORE_SOURCES source/core/*.cpp)
-add_library(mmcore STATIC ${CORE_SOURCES})
+set(MINIAUDIO_SOURCE source/third_party/miniaudio/miniaudio_impl.c)
+add_library(mmcore STATIC ${CORE_SOURCES} ${MINIAUDIO_SOURCE})
 target_include_directories(mmcore PUBLIC source/core source/third_party)
 target_compile_options(mmcore PRIVATE -Wall -Wextra)
+# miniaudio (background music): decoding, plus playback devices on a desktop. Its own warnings aren't ours.
+set_source_files_properties(${MINIAUDIO_SOURCE} PROPERTIES COMPILE_OPTIONS "-w")
+target_compile_definitions(mmcore PUBLIC MA_NO_ENCODING MA_NO_GENERATION MA_NO_ENGINE MA_NO_NODE_GRAPH
+                                         MA_NO_RESOURCE_MANAGER)
 
 if(NINTENDO_SWITCH OR PLATFORM_SWITCH)
+    target_compile_definitions(mmcore PUBLIC MA_NO_DEVICE_IO MA_NO_THREADING)
     # Static portlibs; private deps listed explicitly (pkg-config may see host .pc files).
     target_include_directories(mmcore PUBLIC $ENV{DEVKITPRO}/portlibs/switch/include)
     target_link_directories(mmcore PUBLIC $ENV{DEVKITPRO}/portlibs/switch/lib)
@@ -50,7 +56,8 @@ else()
     pkg_check_modules(LIBARCHIVE REQUIRED IMPORTED_TARGET libarchive)
     find_package(CURL REQUIRED)
     find_package(ZLIB REQUIRED)
-    target_link_libraries(mmcore PUBLIC PkgConfig::LIBARCHIVE CURL::libcurl ZLIB::ZLIB)
+    find_package(Threads REQUIRED)
+    target_link_libraries(mmcore PUBLIC PkgConfig::LIBARCHIVE CURL::libcurl ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS} m)
 endif()
 
 # ---------------------------------------------------------------- host tools

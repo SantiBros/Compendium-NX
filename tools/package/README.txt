@@ -26,9 +26,15 @@ new zip's switch folder over the old one. Your mods, load order and settings are
 MOVING AROUND
 ZL / ZR change the page (the tabs at the top). A picks, B goes back, + closes the app.
 
+MUSIC
+Put your own songs (MP3, OGG, FLAC or WAV) in switch/Compendium/music/p5r: they play while you use the
+app, in a new random order every time you open it. No music comes with the app. Settings > Music turns
+it on or off, changes the volume and skips songs.
+
 THIS FOLDER
   Compendium.nro   the app
   inbox/           put .zip, .7z, .rar or .cpk mods here to install them from Add mods
+  music/p5r/       your songs for the background music
   library/         a copy of every installed mod (made by the app)
   log.txt          what the app did and any errors: attach it to bug reports
   README.txt       this file
@@ -74,9 +80,15 @@ carpeta switch del zip nuevo sobre la anterior. Tus mods, el orden de carga y lo
 MOVERSE
 ZL / ZR cambian de página (las pestañas de arriba). A elige, B vuelve atrás, + cierra la app.
 
+MÚSICA
+Pon tus propias canciones (MP3, OGG, FLAC o WAV) en switch/Compendium/music/p5r: suenan mientras usas la
+app, en un orden aleatorio nuevo cada vez que la abres. La app no trae música. En Settings > Music
+puedes activarla o desactivarla, cambiar el volumen y pasar de canción.
+
 ESTA CARPETA
   Compendium.nro   la app
   inbox/           pon aquí mods .zip, .7z, .rar o .cpk para instalarlos desde Add mods
+  music/p5r/       tus canciones para la música de fondo
   library/         una copia de cada mod instalado (la crea la app)
   log.txt          qué hizo la app y cualquier error: adjúntalo a los reportes de errores
   README.txt       este archivo

@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "app_state.hpp"
+#include "background_music.hpp"
 #include "debug_script.hpp"
 #include "main_activity.hpp"
 #include "p5.hpp"
@@ -39,12 +40,14 @@ int main(int argc, char* argv[]) {
 
     app::platform::init(argc > 0 ? argv[0] : nullptr);
     app::AppState::get().init();
+    app::music::init();
 
     brls::Application::pushActivity(new app::MainActivity());
     app::debug::startScriptFromEnv();
 
     while (brls::Application::mainLoop()) app::debug::afterFrame();
 
+    app::music::shutdown();
     app::AppState::get().shutdown();
     app::platform::exit();
     return EXIT_SUCCESS;

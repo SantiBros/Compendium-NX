@@ -81,6 +81,26 @@ private:
 // Show a message the way the app does (falls back to Borealis' before the screen exists).
 void notify(const std::string& text);
 
+// The song that just started, on a slip that slides in at the bottom left, over the button bar,
+// with a spinning record; it slides out again after a few seconds.
+class NowPlaying : public brls::Box {
+public:
+    NowPlaying();
+    struct Song {
+        uint64_t serial = 0;  // changes when a new song starts
+        std::string title, artist;
+        bool playing = false;
+    };
+    std::function<Song()> song;
+    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
+              brls::FrameContext* ctx) override;
+
+private:
+    uint64_t shown_ = 0;
+    float since_ = -100;
+    std::string title_, artist_;
+};
+
 // A focusable row: a black slanted card, red when it's selected. Secondary text turns white
 // on red so it stays readable.
 class Card : public brls::Box {

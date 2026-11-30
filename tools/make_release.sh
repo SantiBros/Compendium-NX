@@ -10,6 +10,7 @@
 #       README.txt        the player's guide (tools/package/README.txt, English and Spanish)
 #       LICENSES.txt      Compendium's license and the third-party notices
 #       inbox/            empty: mod archives go here
+#       music/p5r/        empty but for a note: the player's own songs go here (none are shipped)
 #   <out dir>/stage/      the same files, unzipped (CI keeps it as the run's artifact)
 #
 # Needs only bash, coreutils, sed and CMake (for the zip), so it runs in the devkitPro container too.
@@ -20,7 +21,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 
 rm -rf "$out/stage"
 dir="$out/stage/switch/Compendium"
-mkdir -p "$dir/inbox"
+mkdir -p "$dir/inbox" "$dir/music/p5r"
+cp "$here/tools/package/music-readme.txt" "$dir/music/p5r/PUT YOUR SONGS HERE.txt"
 cp "$nro" "$dir/Compendium.nro"
 sed "s/{VERSION}/$version/g" "$here/tools/package/README.txt" > "$dir/README.txt"
 {

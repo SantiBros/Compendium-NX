@@ -77,6 +77,10 @@ struct Settings {
     // Look for a new version of the app when it opens.
     bool checkUpdates = true;
     std::string skippedUpdate;  // a version the player said "not now" to (not asked again)
+    // Background music: the songs in switch/Compendium/music/<game>, in a new order on every visit.
+    bool music = true;
+    int musicVolume = 70;        // percent
+    std::string musicLastFirst;  // the song the last visit opened with (the next one starts with another)
 };
 
 class AppState {

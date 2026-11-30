@@ -250,6 +250,10 @@ std::string buttonGlyph(brls::ControllerButton button) {
         case brls::BUTTON_BACK: return "";
         case brls::BUTTON_LSB: return "";
         case brls::BUTTON_RSB: return "";
+        case brls::BUTTON_LEFT:
+        case brls::BUTTON_NAV_LEFT: return "";
+        case brls::BUTTON_RIGHT:
+        case brls::BUTTON_NAV_RIGHT: return "";
         default: return "";
     }
 }

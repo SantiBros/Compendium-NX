@@ -4,6 +4,7 @@
 
 #include "app_state.hpp"
 #include "add_mods_page.hpp"
+#include "background_music.hpp"
 #include "browse_page.hpp"
 #include "my_mods_page.hpp"
 #include "platform.hpp"
@@ -57,6 +58,12 @@ brls::View* MainActivity::createContentView() {
         return formatSize(st.freeSpace()) + " FREE  ·  COMPENDIUM " APP_VERSION;
     };
     root->addView(hints);
+    auto* song = new p5::NowPlaying();
+    song->song = [] {
+        auto n = music::now();
+        return p5::NowPlaying::Song{n.serial, n.track.title, n.track.artist, n.playing};
+    };
+    root->addView(song);
     root->addView(new p5::Toasts());
 
     // ZL / ZR move between the pages, like tabs (L and R are the pages' own).
@@ -72,6 +79,7 @@ brls::View* MainActivity::createContentView() {
     content_->registerAction("", brls::BUTTON_B, [](brls::View*) { return true; }, true);
 
     gameSub_ = AppState::get().gameChanged()->subscribe([this] {
+        music::enter(AppState::get().game());  // the new section's songs, in a new order
         showPage(page_);
         p5::notify(std::string("Switched to ") + std::string(mm::gameInfo(AppState::get().game()).displayName));
     });
@@ -111,6 +119,8 @@ void MainActivity::refreshHeader() {
 }
 
 void MainActivity::onContentAvailable() {
+    // Entering the game's section: its music starts, in an order of its own this time.
+    brls::delay(500, [] { music::enter(AppState::get().game()); });
     brls::delay(1200, [this] { checkModLoaderCrashes(); });
     brls::delay(1800, [this] { checkGameFiles(); });
     brls::delay(2600, [this] { checkForUpdate(); });

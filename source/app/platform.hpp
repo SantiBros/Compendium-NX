@@ -57,6 +57,9 @@ std::vector<std::string> gameCpkFileList(mm::Game game, const std::string& skipC
 // rather than from the Album. On desktop: unless $MM_APPLET is set.
 bool fullMemory();
 
+// A random number to seed shuffles with (the console's random generator on the Switch).
+uint64_t randomSeed();
+
 // Calendar time in the console's time zone (newlib's localtime() gives UTC on the Switch).
 std::tm localTime(int64_t unixSeconds);
 

@@ -31,6 +31,8 @@ private:
 
     brls::ScrollingFrame* scroll_ = nullptr;
     p5::DetailCell* updateCell_ = nullptr;
+    p5::DetailCell* songCell_ = nullptr;  // "Next song", with the one playing
+    brls::RepeatingTimer songTimer_;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
     std::vector<brls::View*> nsfwViews_;  // hidden until L + R + minus is held
     brls::RepeatingTimer holdTimer_;

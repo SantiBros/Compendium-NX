@@ -4,7 +4,9 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <chrono>
 #include <memory>
+#include <random>
 #include <stdexcept>
 
 #include "cpk.hpp"
@@ -234,6 +236,15 @@ std::tm localTime(int64_t unixSeconds) {
     localtime_r(&t, &tm);
 #endif
     return tm;
+}
+
+uint64_t randomSeed() {
+#ifdef __SWITCH__
+    return randomGet64();
+#else
+    std::random_device rd;
+    return (uint64_t(rd()) << 32 | rd()) ^ uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+#endif
 }
 
 }  // namespace app::platform
