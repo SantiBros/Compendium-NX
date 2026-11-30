@@ -60,16 +60,19 @@ the rows, a string pool and a data pool. Some files are compressed with CRILAYLA
 
 **Reading** gets the header's `TocOffset`, `ContentOffset`, `Align`, `CpkMode` and `Tvers` (the tool that built it),
 then each TOC row's `DirName`, `FileName`, `FileSize` (stored), `ExtractSize` and `FileOffset` (relative to the
-TOC). Entries whose stored and extracted sizes differ are CRILAYLA and are decompressed when extracted. Damaged
+TOC or to the content, whichever comes first in the file). Entries whose stored and extracted sizes differ are CRILAYLA and are decompressed when extracted. Damaged
 tables are refused with a message rather than read past their end.
 
-**Writing** makes what CRI's `cpkmakec -mode=FILENAME` makes, which is what Aemulus and CriPakTools build for P5R on
-Switch:
+**Writing** makes what CRI's `cpkmakec -mode=FILENAME` makes, which is what Aemulus runs for P5R on Switch and what
+mods packed on a PC (like Persona 5's opening) come with. Since 0.0.5 the layout is the same as cpkmakec's, compared
+table by table with an archive cpkmakec built: the same header columns, in the same order, with the same ones left
+without a value, the files first, then the TOC and the ETOC:
 
 ```
-0x000   "CPK " chunk: CpkHeader (CpkMode 1, Align 0x800, Tvers "Compendium"), padded, "(c)CRI" at its end
-0x800   "TOC " chunk: CpkTocInfo, one row per file, sorted the way CRI's tools sort paths
-...     the files, each padded to 0x800
+0x000   "CPK " chunk: CpkHeader (CpkMode 1, Align 0x800, Sorted 1, Version 7, Revision 14), "(c)CRI" at its end
+0x800   the files, each starting at a multiple of 0x800 (FileOffset counts from here)
+...     "TOC " chunk: CpkTocInfo, one row per file, sorted by path
+...     "ETOC" chunk: CpkEtocInfo, each file's date and folder, plus one last row
 ```
 
 Files come either from disk (a mod's loose files, stored uncompressed) or from another CPK (the game's PATCH1.CPK, a

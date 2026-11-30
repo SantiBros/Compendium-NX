@@ -70,6 +70,7 @@ struct Source {
 struct BuildOptions {
     uint16_t align = 0x800;
     std::string tool = "Compendium";
+    uint64_t stamp = 0;  // the files' date in the ETOC (CRI's format); 0: now
 };
 
 struct BuildResult {

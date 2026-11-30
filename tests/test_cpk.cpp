@@ -35,7 +35,14 @@ TEST("cpk: build and read back, sorted and aligned") {
     auto raw = th::read(out);
     CHECK_EQ(raw.substr(0, 4), std::string("CPK "));
     CHECK_EQ(raw.substr(0x7FA, 6), std::string("(c)CRI"));
-    CHECK_EQ(raw.substr(0x800, 4), std::string("TOC "));
+    // cpkmakec's layout: the files from 0x800, then the TOC, then the ETOC at the end.
+    CHECK_EQ(raw.substr(0x800, 3), std::string("aaa"));
+    CHECK_EQ(info.entries[0].offset, uint64_t(0x800));
+    auto toc = raw.find("TOC ");
+    auto etoc = raw.find("ETOC");
+    CHECK(toc != std::string::npos && toc % 0x800 == 0 && toc > info.entries[3].offset);
+    CHECK(etoc != std::string::npos && etoc > toc && etoc % 0x800 == 0);
+    CHECK(raw.find("CpkEtocInfo") != std::string::npos);
 
     auto dir = tmp.path / "x";
     auto written = cpk::extractAll(out, dir);

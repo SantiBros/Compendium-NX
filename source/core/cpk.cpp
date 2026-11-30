@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -187,11 +188,13 @@ Table parseTable(std::vector<uint8_t> buf) {
     return t;
 }
 
-// Columns marked constant are written once (CRI's "default" storage); the rest per row.
+// How a column is stored: per row, once for every row (CRI's "default" storage), or not at all
+// (a column CRI's own tool lists without a value, like an unused "ItocOffset").
+enum class Storage { Row, Constant, Zero };
 struct OutColumn {
     std::string name;
     uint8_t type;
-    bool constant = false;
+    Storage storage = Storage::Row;
 };
 
 std::vector<uint8_t> buildTable(const std::string& name, const std::vector<OutColumn>& cols,
@@ -212,13 +215,13 @@ std::vector<uint8_t> buildTable(const std::string& name, const std::vector<OutCo
     std::vector<uint32_t> colNames;
     for (const auto& c : cols) colNames.push_back(addString(c.name));
     for (size_t c = 0; c < cols.size(); ++c)
-        if (cols[c].type == Str)
+        if (cols[c].type == Str && cols[c].storage != Storage::Zero)
             for (const auto& r : rows) addString(r[c].s);
 
     uint32_t schema = 0, rowWidth = 0;
     for (const auto& c : cols) {
-        schema += 5 + (c.constant ? typeSize(c.type) : 0);
-        if (!c.constant) rowWidth += typeSize(c.type);
+        schema += 5 + (c.storage == Storage::Constant ? typeSize(c.type) : 0);
+        if (c.storage == Storage::Row) rowWidth += typeSize(c.type);
     }
     uint32_t rowsOff = 0x20 + schema;
     uint32_t stringsOff = rowsOff + rowWidth * uint32_t(rows.size());
@@ -229,7 +232,7 @@ std::vector<uint8_t> buildTable(const std::string& name, const std::vector<OutCo
     std::vector<uint8_t> out(padded, 0);
     std::memcpy(out.data(), "@UTF", 4);
     putBe32(out, 4, padded - 8);
-    putBe16(out, 8, 1);
+    putBe16(out, 8, 0);  // string encoding: 0, as cpkmakec writes (the names are plain ASCII)
     putBe16(out, 10, uint16_t(rowsOff - 8));
     putBe32(out, 12, stringsOff - 8);
     putBe32(out, 16, dataOff - 8);
@@ -251,10 +254,13 @@ std::vector<uint8_t> buildTable(const std::string& name, const std::vector<OutCo
     };
     size_t pos = 0x20;
     for (size_t c = 0; c < cols.size(); ++c) {
-        out[pos] = uint8_t((cols[c].constant ? kFlagName | kFlagDefault : kFlagName | kFlagRow) | cols[c].type);
+        uint8_t storage = cols[c].storage == Storage::Constant ? kFlagName | kFlagDefault
+                          : cols[c].storage == Storage::Row    ? kFlagName | kFlagRow
+                                                               : kFlagName;
+        out[pos] = uint8_t(storage | cols[c].type);
         putBe32(out, pos + 1, colNames[c]);
         pos += 5;
-        if (cols[c].constant) {
+        if (cols[c].storage == Storage::Constant) {
             if (!rows.empty()) writeValue(pos, cols[c].type, rows[0][c]);
             pos += typeSize(cols[c].type);
         }
@@ -262,7 +268,7 @@ std::vector<uint8_t> buildTable(const std::string& name, const std::vector<OutCo
     for (size_t r = 0; r < rows.size(); ++r) {
         size_t at = rowsOff + r * rowWidth;
         for (size_t c = 0; c < cols.size(); ++c) {
-            if (cols[c].constant) continue;
+            if (cols[c].storage != Storage::Row) continue;
             writeValue(at, cols[c].type, rows[r][c]);
             at += typeSize(cols[c].type);
         }
@@ -337,10 +343,30 @@ std::vector<Prepared> prepare(const std::vector<Source>& sources) {
     return out;
 }
 
+// CRI's date stamp: year (16 bits), month, day, hour, minute, second, 0.
+uint64_t cpkTime(std::time_t t) {
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &t);
+#else
+    gmtime_r(&t, &tm);
+#endif
+    return uint64_t(tm.tm_year + 1900) << 48 | uint64_t(tm.tm_mon + 1) << 40 | uint64_t(tm.tm_mday) << 32 |
+           uint64_t(tm.tm_hour) << 24 | uint64_t(tm.tm_min) << 16 | uint64_t(tm.tm_sec) << 8;
+}
+
+// The TOC: one row per file, sorted by path. FileOffset counts from the start of the content
+// (0x800), which comes before the TOC, as in what cpkmakec writes.
 std::vector<uint8_t> tocTable(const std::vector<Prepared>& files, const std::vector<uint64_t>& offsets) {
+    bool oneDir = std::all_of(files.begin(), files.end(), [&](const Prepared& f) { return f.dir == files.front().dir; });
     std::vector<OutColumn> cols = {
-        {"DirName", Str}, {"FileName", Str}, {"FileSize", U32}, {"ExtractSize", U32},
-        {"FileOffset", U64}, {"ID", U32}, {"UserString", Str, true},
+        {"DirName", Str, oneDir ? Storage::Constant : Storage::Row},
+        {"FileName", Str},
+        {"FileSize", U32},
+        {"ExtractSize", U32},
+        {"FileOffset", U64},
+        {"ID", U32},
+        {"UserString", Str, Storage::Constant},
     };
     std::vector<std::vector<Value>> rows;
     rows.reserve(files.size());
@@ -350,61 +376,84 @@ std::vector<uint8_t> tocTable(const std::vector<Prepared>& files, const std::vec
     return buildTable("CpkTocInfo", cols, rows);
 }
 
+// The ETOC: each file's date and folder, and a last row for the folder the archive was made from.
+std::vector<uint8_t> etocTable(const std::vector<Prepared>& files, uint64_t stamp) {
+    std::vector<OutColumn> cols = {{"UpdateDateTime", U64}, {"LocalDir", Str}};
+    std::vector<std::vector<Value>> rows;
+    rows.reserve(files.size() + 1);
+    for (const auto& f : files) rows.push_back({intValue(stamp), textValue(f.dir)});
+    rows.push_back({intValue(0), textValue("")});
+    return buildTable("CpkEtocInfo", cols, rows);
+}
+
+// A table with its 16-byte chunk header, not padded (the TocSize / EtocSize cpkmakec writes).
+std::vector<uint8_t> chunkOf(const char* magic, const std::vector<uint8_t>& table) {
+    std::vector<uint8_t> chunk(0x10 + table.size(), 0);
+    std::memcpy(chunk.data(), magic, 4);
+    putLe32(chunk, 4, 0xFF);
+    putLe32(chunk, 8, uint32_t(table.size()));
+    std::memcpy(chunk.data() + 0x10, table.data(), table.size());
+    return chunk;
+}
+
+// cpkmakec's layout: the header chunk (0x800), the files (each at a multiple of the alignment),
+// the TOC, then the ETOC.
 struct Layout {
-    std::vector<uint8_t> tocChunk;
-    uint64_t contentOffset = 0, contentSize = 0, fileSize = 0;
-    std::vector<uint64_t> offsets;  // TOC FileOffset per file (relative to the TOC chunk)
+    std::vector<uint8_t> tocChunk, etocChunk;
+    uint64_t contentOffset = kHeaderChunkSize, contentSize = 0, tocOffset = 0, etocOffset = 0, fileSize = 0;
+    std::vector<uint64_t> offsets;  // TOC FileOffset per file (from the start of the content)
 };
 
-Layout layout(const std::vector<Prepared>& files, uint16_t align) {
+Layout layout(const std::vector<Prepared>& files, uint16_t align, uint64_t stamp) {
     Layout l;
-    l.offsets.assign(files.size(), 0);
-    // The table's size doesn't depend on the offsets (fixed-width column), so one sizing pass.
-    l.tocChunk = wrapChunk("TOC ", tocTable(files, l.offsets), kChunkAlign);
-    l.contentOffset = kHeaderChunkSize + l.tocChunk.size();
     uint64_t at = l.contentOffset;
-    for (size_t i = 0; i < files.size(); ++i) {
-        l.offsets[i] = at - kHeaderChunkSize;
-        at += alignUp(files[i].storedSize, align);
+    l.offsets.reserve(files.size());
+    for (const auto& f : files) {
+        at = alignUp(at, align);
+        l.offsets.push_back(at - l.contentOffset);
+        at += f.storedSize;
     }
-    l.contentSize = at - l.contentOffset;
-    l.fileSize = at;
-    l.tocChunk = wrapChunk("TOC ", tocTable(files, l.offsets), kChunkAlign);
-    if (kHeaderChunkSize + l.tocChunk.size() != l.contentOffset) throw std::logic_error("CPK table size changed");
+    l.tocOffset = alignUp(at, align);
+    l.contentSize = l.tocOffset - l.contentOffset;
+    l.tocChunk = chunkOf("TOC ", tocTable(files, l.offsets));
+    l.etocOffset = alignUp(l.tocOffset + l.tocChunk.size(), align);
+    l.etocChunk = chunkOf("ETOC", etocTable(files, stamp));
+    l.fileSize = l.etocOffset + l.etocChunk.size();
     return l;
 }
 
 std::vector<uint8_t> headerChunk(const std::vector<Prepared>& files, const Layout& l, const BuildOptions& o) {
-    uint64_t packed = 0, data = 0;
-    std::set<std::string> dirs;
+    uint64_t extracted = 0, stored = 0;
     for (const auto& f : files) {
-        packed += f.storedSize;
-        data += f.size;
-        if (!f.dir.empty()) dirs.insert(f.dir);
+        extracted += f.size;
+        stored += f.storedSize;
     }
+    // The columns cpkmakec writes, in its order; the ones it leaves without a value stay so.
+    const auto Z = Storage::Zero;
     std::vector<OutColumn> cols = {
-        {"UpdateDateTime", U64}, {"FileSize", U64}, {"ContentOffset", U64}, {"ContentSize", U64},
-        {"TocOffset", U64}, {"TocSize", U64}, {"TocCrc", U32}, {"HtocOffset", U64}, {"HtocSize", U64},
-        {"EtocOffset", U64}, {"EtocSize", U64}, {"ItocOffset", U64}, {"ItocSize", U64}, {"ItocCrc", U32},
-        {"GtocOffset", U64}, {"GtocSize", U64}, {"GtocCrc", U32}, {"HgtocOffset", U64}, {"HgtocSize", U64},
-        {"EnabledPackedSize", U64}, {"EnabledDataSize", U64}, {"TotalDataSize", U64}, {"Tocs", U32},
-        {"Files", U32}, {"Groups", U32}, {"Attrs", U32}, {"TotalFiles", U32}, {"Directories", U32},
-        {"Updates", U32}, {"Version", U16}, {"Revision", U16}, {"Align", U16}, {"Sorted", U16},
-        {"EnableFileName", U16}, {"EID", U16}, {"CpkMode", U32}, {"Tvers", Str}, {"Comment", Str},
-        {"Codec", U32}, {"DpkItoc", U32}, {"EnableTocCrc", U16}, {"EnableFileCrc", U16}, {"CrcMode", U32},
-        {"CrcTable", Data},
+        {"UpdateDateTime", U64}, {"FileSize", U64, Z}, {"ContentOffset", U64}, {"ContentSize", U64},
+        {"TocOffset", U64}, {"TocSize", U64}, {"TocCrc", U32, Z}, {"HtocOffset", U64, Z}, {"HtocSize", U64, Z},
+        {"EtocOffset", U64}, {"EtocSize", U64}, {"ItocOffset", U64, Z}, {"ItocSize", U64, Z}, {"ItocCrc", U32, Z},
+        {"GtocOffset", U64, Z}, {"GtocSize", U64, Z}, {"GtocCrc", U32, Z}, {"HgtocOffset", U64, Z},
+        {"HgtocSize", U64, Z}, {"EnabledPackedSize", U64}, {"EnabledDataSize", U64}, {"TotalDataSize", U64, Z},
+        {"Tocs", U32, Z}, {"Files", U32}, {"Groups", U32}, {"Attrs", U32}, {"TotalFiles", U32, Z},
+        {"Directories", U32, Z}, {"Updates", U32, Z}, {"Version", U16}, {"Revision", U16}, {"Align", U16},
+        {"Sorted", U16}, {"EnableFileName", U16}, {"EID", U16, Z}, {"CpkMode", U32}, {"Tvers", Str},
+        {"Comment", Str}, {"Codec", U32}, {"DpkItoc", U32}, {"EnableTocCrc", U16}, {"EnableFileCrc", U16},
+        {"CrcMode", U32}, {"CrcTable", Data},
     };
+    const Value none;
     std::vector<Value> row = {
-        intValue(0), intValue(l.fileSize), intValue(l.contentOffset), intValue(l.contentSize),
-        intValue(kHeaderChunkSize), intValue(l.tocChunk.size()), intValue(0), intValue(0), intValue(0),
-        intValue(0), intValue(0), intValue(0), intValue(0), intValue(0),
-        intValue(0), intValue(0), intValue(0), intValue(0), intValue(0),
-        intValue(packed), intValue(data), intValue(l.contentSize), intValue(1),
-        intValue(files.size()), intValue(0), intValue(0), intValue(files.size()), intValue(dirs.size()),
-        intValue(0), intValue(7), intValue(14), intValue(o.align), intValue(1),
-        intValue(1), intValue(0), intValue(1), textValue(o.tool), textValue(""),
-        intValue(0), intValue(0), intValue(0), intValue(0), intValue(0),
-        emptyBytes(),
+        intValue(1), none, intValue(l.contentOffset), intValue(l.contentSize),
+        intValue(l.tocOffset), intValue(l.tocChunk.size()), none, none, none,
+        intValue(l.etocOffset), intValue(l.etocChunk.size()), none, none, none,
+        none, none, none, none,
+        none, intValue(extracted), intValue(stored), none,
+        none, intValue(files.size()), intValue(0), intValue(0), none,
+        none, none, intValue(7), intValue(14), intValue(o.align),
+        intValue(1), intValue(1), none, intValue(1), textValue(o.tool),
+        textValue(""), intValue(0), intValue(0), intValue(0), intValue(0),
+        intValue(0), emptyBytes(),
     };
     auto chunk = wrapChunk("CPK ", buildTable("CpkHeader", cols, {row}), kChunkAlign);
     if (chunk.size() != kHeaderChunkSize) throw std::logic_error("CPK header too big");
@@ -587,12 +636,12 @@ std::vector<std::string> extractAll(const fs::path& cpk, const fs::path& destDir
 
 uint64_t predictSize(std::vector<Source> sources, const BuildOptions& opts) {
     auto files = prepare(sources);
-    return layout(files, opts.align).fileSize;
+    return layout(files, opts.align, 0).fileSize;
 }
 
 BuildResult build(const fs::path& out, std::vector<Source> sources, const BuildOptions& opts, const ProgressFn& progress) {
     auto files = prepare(sources);
-    auto l = layout(files, opts.align);
+    auto l = layout(files, opts.align, opts.stamp ? opts.stamp : cpkTime(std::time(nullptr)));
     auto header = headerChunk(files, l, opts);
 
     if (out.has_parent_path()) fs::create_directories(out.parent_path());
@@ -603,9 +652,8 @@ BuildResult build(const fs::path& out, std::vector<Source> sources, const BuildO
             throw std::runtime_error("write error (is the SD card full?)");
     };
     put(header.data(), header.size());
-    put(l.tocChunk.data(), l.tocChunk.size());
 
-    uint64_t total = 0, done = 0;
+    uint64_t total = 0, done = 0, at = l.contentOffset;
     for (const auto& f : files) total += f.storedSize;
     std::vector<char> buf(1 << 20);
     std::vector<char> zeros(opts.align ? opts.align : 1, 0);
@@ -613,11 +661,20 @@ BuildResult build(const fs::path& out, std::vector<Source> sources, const BuildO
         done += n;
         if (progress && !progress(done, total)) throw std::runtime_error("cancelled");
     };
+    auto padTo = [&](uint64_t to) {
+        while (at < to) {
+            auto n = size_t(std::min<uint64_t>(to - at, zeros.size()));
+            put(zeros.data(), n);
+            at += n;
+        }
+    };
     // Keep the last-used archive open: original-file sources come from one CPK in a row.
     std::unique_ptr<std::ifstream> archive;
     fs::path archivePath;
-    for (const auto& f : files) {
+    for (size_t i = 0; i < files.size(); ++i) {
+        const auto& f = files[i];
         const Source& s = *f.src;
+        padTo(l.contentOffset + l.offsets[i]);
         if (s.fromArchive()) {
             if (!archive || archivePath != s.fromCpk) {
                 archive = std::make_unique<std::ifstream>(s.fromCpk, std::ios::binary);
@@ -630,9 +687,13 @@ BuildResult build(const fs::path& out, std::vector<Source> sources, const BuildO
             if (!in) throw std::runtime_error("can't open " + s.file.string());
             copyRange(in, 0, f.storedSize, o, buf, advanced);
         }
-        uint64_t pad = alignUp(f.storedSize, opts.align) - f.storedSize;
-        if (pad) put(zeros.data(), size_t(pad));
+        at += f.storedSize;
     }
+    padTo(l.tocOffset);
+    put(l.tocChunk.data(), l.tocChunk.size());
+    at += l.tocChunk.size();
+    padTo(l.etocOffset);
+    put(l.etocChunk.data(), l.etocChunk.size());
     o.close();
     if (!o) throw std::runtime_error("write error (is the SD card full?)");
     return {files.size(), l.fileSize};
