@@ -437,6 +437,16 @@ cmake --build build-switch --target Compendium.nro
 The result is `build-switch/Compendium.nro`. [docs/BUILDING.md](docs/BUILDING.md) has the details, the tests,
 the PC test build and how a release is made.
 
+## More from SantiBros
+
+Other free homebrew projects for Nintendo Switch by the same author:
+
+- 🏎️ **[NFS Most Wanted 2012 (Android)](https://github.com/SantiBros/NFSMostWanted2012-Android-Switch)**: racing in Fairhaven, with Game Settings, achievements and save states
+- 🕷️ **[Spider-Man 2 (Xbox, 2004)](https://github.com/SantiBros/SpiderMan2-2004-NX)**: swinging through New York, in Original or Remaster mode, with photo mode and achievements
+- 🎸 **[Pepperland NX: The Beatles: Rock Band (Xbox 360)](https://github.com/SantiBros/Pepperland-NX)**: guitar and bass on a controller, my first port at 1.0
+
+All of them on [my GitHub profile](https://github.com/SantiBros).
+
 ## Support
 
 If you enjoy this project, you can support my work on Ko-fi. It helps me keep updating my projects and make new ones!
