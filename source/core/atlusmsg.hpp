@@ -69,6 +69,7 @@ bool sameDialog(const Bmd& a, const Dialog& da, const Bmd& b, const Dialog& db);
 struct Stats {
     size_t fromGame = 0;  // dialogs taken from the game's file (the player's language)
     size_t fromMod = 0;   // dialogs the mod changed or added, kept as the mod has them
+    size_t already = 0;   // files that were already in the player's language (used as they are)
 };
 
 // The mod's file with every dialog it didn't change (the same as in `modLanguage`, the game's file in the mod's
@@ -91,7 +92,9 @@ std::optional<std::vector<uint8_t>> bfWithMessages(const std::vector<uint8_t>& b
 
 // ---- whole files, as the build uses them
 // A .bmd or .bf in the mod's language, localized with the game's files in both languages. Nothing if a file
-// can't be read (the mod's file is then used as it is). For a .bf, only its message script changes.
+// can't be read (the mod's file is then used as it is). For a .bf, only its message script changes. A file that
+// has more of the player's language's dialogs than of its own (written for that language, wherever the mod put it)
+// is used as it is (stats.already).
 std::optional<std::vector<uint8_t>> localizeFile(const std::vector<uint8_t>& mod, const std::vector<uint8_t>& modLanguage,
                                                  const std::vector<uint8_t>& gameLanguage, Stats& stats,
                                                  std::string* why = nullptr, Charset from = Charset::English,
@@ -100,5 +103,13 @@ std::optional<std::vector<uint8_t>> localizeFile(const std::vector<uint8_t>& mod
 std::optional<std::vector<uint8_t>> mergeFiles(const std::vector<uint8_t>& original,
                                                const std::vector<std::vector<uint8_t>>& mods, size_t& changes,
                                                std::string* why = nullptr);
+// Several mods' copies of one .bf merged onto the original: their text, dialog by dialog as for .bmd files, when
+// at most one of them changed the script's code (all but its text; mods with the same changed code count as one).
+// That code is used, so it must still find its messages where it shows them by number: the mod with it may only
+// have added dialogs at the end, and the others none. Nothing (and why) otherwise: the app can't put two
+// changed scripts together without Atlus' script compiler, as Aemulus does on a PC.
+std::optional<std::vector<uint8_t>> mergeBfFiles(const std::vector<uint8_t>& original,
+                                                 const std::vector<std::vector<uint8_t>>& mods, size_t& changes,
+                                                 std::string* why = nullptr);
 
 }  // namespace mm::msg

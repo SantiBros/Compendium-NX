@@ -126,3 +126,23 @@ TEST("cpk: damaged files are refused with a message") {
     }
     CHECK(threw);
 }
+
+TEST("cpk: an entry compressed some other way isn't taken for its contents") {
+    t::TempDir tmp;
+    th::write(tmp.path / "packed", std::string(64, '\x5A'));
+    auto first = tmp.path / "first.cpk";
+    cpk::build(first, {{"PATCH1/X.BF", tmp.path / "packed", {}, {}}});
+    auto e = cpk::read(first).entries[0];
+    e.size = 4096;  // claims more once extracted, as newer CRI tools' compressed entries do
+    auto out = tmp.path / "out.cpk";
+    cpk::build(out, {{"PATCH1/X.BF", {}, first, e}});
+    auto again = cpk::read(out).entries[0];
+    bool threw = false;
+    try {
+        cpk::extract(out, again, tmp.path / "got");
+    } catch (const std::exception& ex) {
+        threw = std::string(ex.what()).find("compressed in a way") != std::string::npos;
+    }
+    CHECK(threw);
+    CHECK(!fs::exists(tmp.path / "got"));
+}

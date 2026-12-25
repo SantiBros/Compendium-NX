@@ -199,7 +199,7 @@ TEST("textloc: NAME.TBL names the mod didn't change are the game's") {
     CHECK(loc::kindOf("ES/BATTLE/TABLE/NAME.TBL") == loc::Kind::Names);
     CHECK(loc::kindOf("BASE/BATTLE/TABLE/SKILL.TBL") == loc::Kind::None);
     CHECK(loc::kindOf("EN/FONT/FONT0.FNT") == loc::Kind::Font);
-    CHECK(loc::mergeable("x/y.BMD") && loc::mergeable("x/y.spd") && !loc::mergeable("x/y.bf"));
+    CHECK(loc::mergeable("x/y.BMD") && loc::mergeable("x/y.spd") && loc::mergeable("x/y.bf") && !loc::mergeable("x/y.tbl"));
 }
 
 namespace {
@@ -380,4 +380,38 @@ TEST("adapt: text inside containers, from an English mod, in Spanish; and two mo
     CHECK_EQ(text(help, "SEL_000"), std::string("Sure"));          // the second's
     CHECK_EQ(text(help, "MSG_002"), std::string("Un \xF3\x44\x2D\x02\x02\x01 texto."));
     CHECK(env.noted("loose", "as Aemulus does"));
+}
+
+TEST("adapt: English text a mod put in PATCH1/ is put in Spanish too") {
+    Env env;
+    env.lib.setGameLanguage(Game::P5R, "ES");
+    env.gameFile("EN/EVENT_DATA/MESSAGE/E100.BMD", fixture("en.bmd"));
+    env.gameFile("ES/EVENT_DATA/MESSAGE/E100.BMD", fixture("es.bmd"));
+    env.readable();
+    env.lib.add(env.rec("p1"), env.files({{"PATCH1/EVENT_DATA/MESSAGE/E100.BMD", fixture("mod.bmd")}}), true);
+    CHECK(!env.has("PATCH1/EVENT_DATA/MESSAGE/E100.BMD"));  // read before Spanish: it would hide it
+    CHECK_EQ(env.inCpk("EN/EVENT_DATA/MESSAGE/E100.BMD"), fixture("mod.bmd"));
+    const auto es = env.inCpk("ES/EVENT_DATA/MESSAGE/E100.BMD");
+    CHECK_EQ(text(es, "MSG_000"), std::string("Hola, \xF2\x01\x03\x01\namigo."));
+    CHECK_EQ(text(es, "MSG_001", 1), std::string("My treat."));
+    CHECK(env.noted("p1", "in PATCH1/"));
+    // In English it stays where the mod put it.
+    env.lib.setGameLanguage(Game::P5R, "EN");
+    env.lib.apply();
+    CHECK_EQ(env.inCpk("PATCH1/EVENT_DATA/MESSAGE/E100.BMD"), fixture("mod.bmd"));
+}
+
+TEST("adapt: flow scripts several mods change only the text of are put together") {
+    Env env;
+    env.lib.setGameLanguage(Game::P5R, "EN");
+    env.gameFile("EN/FIELD/SCRIPT/F100.BF", fixture("en.bf"));
+    env.readable();
+    auto a = msg::bfWithMessages(v(fixture("en.bf")), v(fixture("mod.bmd")));
+    auto b = msg::bfWithMessages(v(fixture("en.bf")), v(fixture("mod2.bmd")));
+    env.lib.add(env.rec("a"), env.files({{"EN/FIELD/SCRIPT/F100.BF", s(*a)}}), true);
+    env.lib.add(env.rec("b"), env.files({{"EN/FIELD/SCRIPT/F100.BF", s(*b)}}), true);
+    auto bf = env.inCpk("EN/FIELD/SCRIPT/F100.BF");
+    CHECK_EQ(text(bf, "MSG_001", 1), std::string("My treat."));
+    CHECK_EQ(text(bf, "SEL_000"), std::string("Sure"));
+    CHECK(env.noted("a", "as Aemulus does"));
 }

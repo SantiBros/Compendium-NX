@@ -191,3 +191,71 @@ TEST("bf: the message script inside a flow script, swapped") {
     if (text) CHECK_EQ(page(text->dialogs[0], 0), std::string("Hola, \xF2\x01\x03\x01\namigo."));
     CHECK_EQ(out->size(), fixture("mod.bf").size() + msg::write(*text).size() - fixture("mod.bmd").size());
 }
+
+namespace {
+// The flow script with one byte of its code (a section that isn't its text) changed.
+std::vector<uint8_t> withChangedCode(std::vector<uint8_t> bf, uint8_t x) {
+    auto u32 = [&](size_t at, bool be) {
+        return be ? uint32_t(bf[at]) << 24 | uint32_t(bf[at + 1]) << 16 | uint32_t(bf[at + 2]) << 8 | bf[at + 3]
+                  : uint32_t(bf[at + 3]) << 24 | uint32_t(bf[at + 2]) << 16 | uint32_t(bf[at + 1]) << 8 | bf[at];
+    };
+    bool be = (u32(16, false) & 0xFF000000u) != 0;
+    uint32_t n = u32(16, be);
+    for (uint32_t i = 0; i < n; ++i) {
+        size_t h = 32 + size_t(i) * 16;
+        uint32_t type = u32(h, be), elem = u32(h + 4, be), count = u32(h + 8, be), first = u32(h + 12, be);
+        if (type != 3 && elem * count > 0) {
+            bf[first + elem * count - 1] ^= x;
+            return bf;
+        }
+    }
+    return bf;
+}
+}  // namespace
+
+TEST("bf: mods' copies of one flow script are put together when at most one changed its code") {
+    auto en = fixture("en.bf");
+    auto modA = msg::bfWithMessages(en, fixture("mod.bmd"));   // text only
+    auto modB = msg::bfWithMessages(en, fixture("mod2.bmd"));  // text only
+    CHECK(modA.has_value() && modB.has_value());
+    if (!modA || !modB) return;
+    size_t changes = 0;
+    std::string why;
+    auto both = msg::mergeBfFiles(en, {*modA, *modB}, changes, &why);
+    CHECK(both.has_value());
+    if (both) {
+        auto t = *msg::read(*msg::bfMessages(*both));
+        CHECK_EQ(page(*named(t, "MSG_001"), 1), std::string("My treat."));  // A's
+        CHECK_EQ(page(*named(t, "SEL_000"), 0), std::string("Sure"));       // B's
+        CHECK(*msg::bfWithMessages(*both, {}) == *msg::bfWithMessages(en, {}));  // the game's code
+    }
+    // B's code changed too: its code, both mods' text.
+    auto codeB = withChangedCode(*modB, 0x5A);
+    CHECK(*msg::bfWithMessages(codeB, {}) != *msg::bfWithMessages(en, {}));
+    auto withCode = msg::mergeBfFiles(en, {*modA, codeB}, changes, &why);
+    CHECK(withCode.has_value());
+    if (withCode) {
+        CHECK(*msg::bfWithMessages(*withCode, {}) == *msg::bfWithMessages(codeB, {}));
+        auto t = *msg::read(*msg::bfMessages(*withCode));
+        CHECK_EQ(page(*named(t, "MSG_001"), 1), std::string("My treat."));
+        CHECK_EQ(page(*named(t, "SEL_000"), 0), std::string("Sure"));
+    }
+    // Two different changes to the code: not without Atlus' compiler.
+    auto codeA = withChangedCode(*modA, 0x33);
+    CHECK(!msg::mergeBfFiles(en, {codeA, codeB}, changes, &why));
+    CHECK(why.find("code") != std::string::npos);
+    // The same change in both (one mod made on top of the other) counts once.
+    CHECK(msg::mergeBfFiles(en, {codeB, withChangedCode(*modA, 0x5A)}, changes, &why).has_value());
+}
+
+TEST("bmd: a file already in the player's language is used as it is, wherever the mod put it") {
+    msg::Stats st;
+    std::string why;
+    // A Spanish file in the mod's English folder (made for players of the Spanish game).
+    auto out = msg::localizeFile(fixture("mod_es.bmd"), fixture("en.bmd"), fixture("es.bmd"), st, &why,
+                                 msg::Charset::English, msg::Charset::Efigs);
+    CHECK(out.has_value());
+    if (out) CHECK(*out == fixture("mod_es.bmd"));
+    CHECK_EQ(st.already, size_t(1));
+    CHECK_EQ(st.fromGame, size_t(0));
+}

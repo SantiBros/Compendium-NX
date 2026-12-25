@@ -604,15 +604,21 @@ void extract(const fs::path& cpk, const Entry& e, const fs::path& dest) {
     fs::create_directories(dest.parent_path());
     std::ofstream out(dest, std::ios::binary | std::ios::trunc);
     if (!out) throw std::runtime_error("can't write " + dest.string());
-    if (e.compressed() && e.storedSize >= 0x10) {
-        auto head = readAt(in, e.offset, 8);
-        if (std::memcmp(head.data(), "CRILAYLA", 8) == 0) {
+    if (e.compressed()) {
+        auto head = e.storedSize >= 0x10 ? readAt(in, e.offset, 8) : std::vector<uint8_t>();
+        if (head.size() == 8 && std::memcmp(head.data(), "CRILAYLA", 8) == 0) {
             auto stored = readAt(in, e.offset, e.storedSize);
             auto data = decompressCrilayla(stored.data(), stored.size());
             if (!out.write(reinterpret_cast<const char*>(data.data()), std::streamsize(data.size())))
                 throw std::runtime_error("write error (is the SD card full?)");
             return;
         }
+        // Compressed some other way (newer CRI tools have other methods): its bytes as they are would be taken
+        // for the file's.
+        out.close();
+        std::error_code ec;
+        fs::remove(dest, ec);
+        throw std::runtime_error(e.name + " is compressed in a way the app can't read");
     }
     std::vector<char> buf(1 << 20);
     copyRange(in, e.offset, e.storedSize, out, buf, {});

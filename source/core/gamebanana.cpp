@@ -1,6 +1,8 @@
 #include "gamebanana.hpp"
 
+#include <cstdlib>
 #include <stdexcept>
+#include <string>
 
 #include "nlohmann/json.hpp"
 
@@ -10,7 +12,17 @@ using json = nlohmann::json;
 
 namespace {
 
-constexpr const char* kApi = "https://gamebanana.com/apiv11";
+// GameBanana's API. On desktop, $MM_GAMEBANANA_API points the app at a local stand-in (tools/gamebanana_mock.py)
+// that replays saved answers, for testing without the network.
+const std::string& api() {
+    static const std::string url = [] {
+#ifndef __SWITCH__
+        if (const char* a = std::getenv("MM_GAMEBANANA_API")) return std::string(a);
+#endif
+        return std::string("https://gamebanana.com/apiv11");
+    }();
+    return url;
+}
 
 std::string str(const json& j, const char* key) {
     auto it = j.find(key);
@@ -144,21 +156,21 @@ std::vector<Category> parseCategories(const std::string& body) {
 }
 
 std::string Client::listUrl(int64_t gbGameId, Sort sort, int page, int perPage, int64_t categoryId) {
-    auto url = std::string(kApi) + "/Mod/Index?_nPage=" + std::to_string(page) + "&_nPerpage=" + std::to_string(perPage) +
+    auto url = api() + "/Mod/Index?_nPage=" + std::to_string(page) + "&_nPerpage=" + std::to_string(perPage) +
                "&_aFilters%5BGeneric_Game%5D=" + std::to_string(gbGameId) + "&_sSort=" + sortParam(sort);
     if (categoryId) url += "&_aFilters%5BGeneric_Category%5D=" + std::to_string(categoryId);
     return url;
 }
 
 std::string Client::searchUrl(int64_t gbGameId, const std::string& query, int page) {
-    return std::string(kApi) + "/Util/Search/Results?_sModelName=Mod&_sSearchString=" + urlEncode(query) +
+    return api() + "/Util/Search/Results?_sModelName=Mod&_sSearchString=" + urlEncode(query) +
            "&_idGameRow=" + std::to_string(gbGameId) + "&_nPage=" + std::to_string(page);
 }
 
 std::string Client::detailsUrl(int64_t modId) {
     // ProfilePage, unlike /Mod/<id>?_csvProperties=…, includes the content rating, so a mod
     // opened by link or number can be checked against the NSFW filter.
-    return std::string(kApi) + "/Mod/" + std::to_string(modId) + "/ProfilePage";
+    return api() + "/Mod/" + std::to_string(modId) + "/ProfilePage";
 }
 
 Page Client::list(int64_t gbGameId, Sort sort, int page, int perPage, int64_t categoryId) {
@@ -176,11 +188,11 @@ Page Client::search(int64_t gbGameId, const std::string& query, int page) {
 ModDetails Client::details(int64_t modId) { return parseModDetails(http_.get(detailsUrl(modId)), modId); }
 
 std::vector<ModFile> Client::files(int64_t modId) {
-    return parseFiles(http_.get(std::string(kApi) + "/Mod/" + std::to_string(modId) + "/Files"));
+    return parseFiles(http_.get(api() + "/Mod/" + std::to_string(modId) + "/Files"));
 }
 
 std::vector<Category> Client::categories(int64_t gbGameId) {
-    return parseCategories(http_.get(std::string(kApi) + "/Mod/Categories?_idGameRow=" + std::to_string(gbGameId) +
+    return parseCategories(http_.get(api() + "/Mod/Categories?_idGameRow=" + std::to_string(gbGameId) +
                                      "&_sSort=a_to_z&_bShowEmpty=false"));
 }
 

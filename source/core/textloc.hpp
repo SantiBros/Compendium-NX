@@ -28,6 +28,7 @@ const char* what(Kind k);
 struct Stats {
     size_t fromGame = 0;  // pieces (dialogs, names, textures) in the player's language
     size_t fromMod = 0;   // pieces the mod changed or added, kept as the mod has them
+    size_t already = 0;   // files that were already in the player's language (used as they are)
 };
 
 // The mod's file (made for the game in `modLanguage`, "EN"…) in `gameLanguage`, given the game's own file in both.

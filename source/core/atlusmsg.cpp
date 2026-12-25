@@ -566,11 +566,103 @@ std::optional<std::vector<uint8_t>> localizeFile(const std::vector<uint8_t>& mod
     if (!be) return fail("the game's text in the mod's language: " + w);
     auto bg = read(g, &w);
     if (!bg) return fail("the game's text in the player's language: " + w);
+    // Already in the player's language (a mod written for it, kept in the other language's folder): as it is.
+    // Its text is that language's, so rewriting it for another charset would break its letters.
+    {
+        ByName inMod(*be), inGame(*bg);
+        size_t asMod = 0, asGame = 0;
+        std::map<std::string, size_t> seen;
+        for (const auto& d : bm->dialogs) {
+            const size_t k = seen[d.name]++;
+            long e = inMod.find(d.name, k), gi = inGame.find(d.name, k);
+            if (e >= 0 && sameDialog(*bm, d, *be, be->dialogs[size_t(e)])) ++asMod;
+            if (gi >= 0 && sameDialog(*bm, d, *bg, bg->dialogs[size_t(gi)])) ++asGame;
+        }
+        if (asGame > asMod) {
+            ++stats.already;
+            return mod;
+        }
+    }
     auto out = write(localize(*bm, *be, *bg, stats, from, to));
     if (!bf) return out;
     auto withText = bfWithMessages(mod, out);
     if (!withText) return fail("the flow script couldn't take the text back");
     return withText;
+}
+
+std::optional<std::vector<uint8_t>> mergeBfFiles(const std::vector<uint8_t>& original,
+                                                 const std::vector<std::vector<uint8_t>>& mods, size_t& changes,
+                                                 std::string* why) {
+    auto fail = [&](const std::string& w) -> std::optional<std::vector<uint8_t>> {
+        if (why) *why = w;
+        return std::nullopt;
+    };
+    // A script without its text: what's left is its code (procedures, labels, instructions, strings).
+    auto codeOf = [](const std::vector<uint8_t>& bf) { return bfWithMessages(bf, {}); };
+    auto origCode = codeOf(original);
+    auto origText = bfMessages(original);
+    if (!origCode || !origText || origText->empty()) return fail("the game's script can't be read or has no text");
+    std::string w;
+    auto o = read(*origText, &w);
+    if (!o) return fail("the game's script's text: " + w);
+    std::vector<Bmd> texts;
+    long codeMod = -1;  // the highest mod with changed code
+    for (size_t i = 0; i < mods.size(); ++i) {
+        auto code = codeOf(mods[i]);
+        auto text = bfMessages(mods[i]);
+        if (!code || !text) return fail("a mod's script can't be read");
+        if (text->empty()) return fail("a mod's script has no text");
+        auto b = read(*text, &w);
+        if (!b) return fail("a mod's script's text: " + w);
+        texts.push_back(std::move(*b));
+        if (*code != *origCode) {
+            if (codeMod >= 0 && *codeOf(mods[size_t(codeMod)]) != *code)
+                return fail("two of them change the script's code, which only Atlus' script compiler (a PC program) can put "
+                            "together");
+            codeMod = long(i);
+        }
+    }
+    // Where the code shows messages by number, they must stay where they are.
+    auto names = [](const Bmd& b) {
+        std::vector<std::string> v;
+        for (const auto& d : b.dialogs) v.push_back(d.name);
+        return v;
+    };
+    const auto on = names(*o);
+    const bool codeModAdds = codeMod >= 0 && texts[size_t(codeMod)].dialogs.size() > on.size();
+    for (size_t i = 0; i < texts.size(); ++i) {
+        auto n = names(texts[i]);
+        bool prefix = n.size() >= on.size() && std::equal(on.begin(), on.end(), n.begin());
+        if (!prefix) return fail("a mod moved or removed messages its script shows by number");
+        // Messages another mod adds would come before the changed code's own new ones, which it shows by number.
+        if (codeModAdds && long(i) != codeMod && n.size() != on.size())
+            return fail("two of them add messages to the script, and its code would no longer find its own");
+    }
+    // The code-changing mod's added dialogs go last, so they keep its numbers: it's merged last.
+    std::vector<const Bmd*> ptrs;
+    for (size_t i = 0; i < texts.size(); ++i)
+        if (long(i) != codeMod) ptrs.push_back(&texts[i]);
+    if (codeMod >= 0) ptrs.push_back(&texts[size_t(codeMod)]);
+    auto merged = merge(*o, ptrs, changes);
+    if (codeMod >= 0) {
+        // Two mods changing one dialog: the higher one's, whatever order they were merged in.
+        ByName byName(merged);
+        for (size_t i = size_t(codeMod) + 1; i < texts.size(); ++i) {
+            std::map<std::string, size_t> seen;
+            ByName pristine(*o);
+            for (const auto& d : texts[i].dialogs) {
+                const size_t k = seen[d.name]++;
+                long po = pristine.find(d.name, k);
+                if (po >= 0 && sameDialog(*o, o->dialogs[size_t(po)], texts[i], d)) continue;
+                long at = byName.find(d.name, k);
+                if (at >= 0) merged.dialogs[size_t(at)] = adopt(d, texts[i], merged);
+            }
+        }
+    }
+    auto base = codeMod >= 0 ? mods[size_t(codeMod)] : original;
+    auto out = bfWithMessages(base, write(merged));
+    if (!out) return fail("the script couldn't take the text back");
+    return out;
 }
 
 std::optional<std::vector<uint8_t>> mergeFiles(const std::vector<uint8_t>& original, const std::vector<std::vector<uint8_t>>& mods,

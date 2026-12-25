@@ -226,3 +226,22 @@ TEST("tblpatch: NAME.TBL names change, move the ones after, and get added") {
     CHECK_EQ(tbl::tablePath("NAME", "es"), std::string("ES/BATTLE/TABLE/NAME.TBL"));
     CHECK_EQ(tbl::tablePath("skill", "es"), std::string("BASE/BATTLE/TABLE/SKILL.TBL"));
 }
+
+TEST("tblpatch: .tbp saved as UTF-16 by a Windows editor, with comments and trailing commas") {
+    // EXP Multiplier [Switch] (GameBanana 421767) ships its .tbp as UTF-16 with a byte order mark.
+    std::string json = "{\r\n  // EXP\r\n  \"Version\": 1,\r\n  \"Patches\": [\r\n    {\"tbl\": \"SKILL\", \"section\": 0, "
+                       "\"offset\": 2, \"data\": \"AA BB\"},\r\n  ],\r\n}";
+    std::vector<uint8_t> le = {0xFF, 0xFE}, be = {0xFE, 0xFF}, u8 = {0xEF, 0xBB, 0xBF};
+    for (char c : json) {
+        le.push_back(uint8_t(c)), le.push_back(0);
+        be.push_back(0), be.push_back(uint8_t(c));
+        u8.push_back(uint8_t(c));
+    }
+    for (const auto* bytes : {&le, &be, &u8}) {
+        std::vector<std::string> w;
+        auto ops = tbl::parseFile("EXP_UNIT_Patches.tbp", *bytes, w);
+        CHECK_EQ(ops.size(), size_t(1));
+        CHECK(w.empty());
+        if (!ops.empty()) CHECK_EQ(ops[0].table, std::string("SKILL"));
+    }
+}

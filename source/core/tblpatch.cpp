@@ -1,6 +1,7 @@
 #include "tblpatch.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <nlohmann/json.hpp>
 
@@ -185,11 +186,37 @@ std::vector<Op> parseTblpatch(const std::vector<uint8_t>& f, std::vector<std::st
     return {op};
 }
 
+// Without commas before a closing ] or } (outside strings), which Json.NET, what Aemulus reads .tbp files with,
+// lets through.
+static std::string withoutTrailingCommas(const std::string& t) {
+    std::string out;
+    out.reserve(t.size());
+    bool str = false, esc = false;
+    for (size_t i = 0; i < t.size(); ++i) {
+        char c = t[i];
+        if (str) {
+            out += c;
+            if (esc) esc = false;
+            else if (c == '\\') esc = true;
+            else if (c == '"') str = false;
+            continue;
+        }
+        if (c == '"') str = true;
+        if (c == ',') {
+            size_t k = i + 1;
+            while (k < t.size() && std::isspace(static_cast<unsigned char>(t[k]))) ++k;
+            if (k < t.size() && (t[k] == ']' || t[k] == '}')) continue;
+        }
+        out += c;
+    }
+    return out;
+}
+
 std::vector<Op> parseTbp(const std::string& text, std::vector<std::string>& warnings) {
     std::vector<Op> out;
     nlohmann::json j;
     try {
-        j = nlohmann::json::parse(text);
+        j = nlohmann::json::parse(withoutTrailingCommas(text), nullptr, true, true);  // comments too, as Json.NET
     } catch (const std::exception&) {
         warnings.push_back("a .tbp file isn't valid JSON");
         return out;
@@ -234,9 +261,40 @@ std::vector<Op> parseTbp(const std::string& text, std::vector<std::string>& warn
     return out;
 }
 
+// A text file as UTF-8, whatever Windows editors saved it as: UTF-8 with or without its mark, or UTF-16 (little- or
+// big-endian) with its mark, as C#'s File.ReadAllText (which Aemulus uses) reads them all.
+static std::string utf8Text(const std::vector<uint8_t>& b) {
+    if (b.size() >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return std::string(b.begin() + 3, b.end());
+    const bool le = b.size() >= 2 && b[0] == 0xFF && b[1] == 0xFE, be = b.size() >= 2 && b[0] == 0xFE && b[1] == 0xFF;
+    if (!le && !be) return std::string(b.begin(), b.end());
+    std::string out;
+    auto unit = [&](size_t i) -> uint32_t { return le ? uint32_t(b[i] | b[i + 1] << 8) : uint32_t(b[i] << 8 | b[i + 1]); };
+    for (size_t i = 2; i + 1 < b.size(); i += 2) {
+        uint32_t c = unit(i);
+        if (c >= 0xD800 && c < 0xDC00 && i + 3 < b.size()) {
+            uint32_t lo = unit(i + 2);
+            if (lo >= 0xDC00 && lo < 0xE000) {
+                c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
+                i += 2;
+            }
+        }
+        if (c < 0x80) {
+            out += char(c);
+        } else if (c < 0x800) {
+            out += char(0xC0 | c >> 6), out += char(0x80 | (c & 0x3F));
+        } else if (c < 0x10000) {
+            out += char(0xE0 | c >> 12), out += char(0x80 | (c >> 6 & 0x3F)), out += char(0x80 | (c & 0x3F));
+        } else {
+            out += char(0xF0 | c >> 18), out += char(0x80 | (c >> 12 & 0x3F)), out += char(0x80 | (c >> 6 & 0x3F));
+            out += char(0x80 | (c & 0x3F));
+        }
+    }
+    return out;
+}
+
 std::vector<Op> parseFile(const std::string& fileName, const std::vector<uint8_t>& contents,
                           std::vector<std::string>& warnings) {
-    if (endsWithI(fileName, ".tbp")) return parseTbp(std::string(contents.begin(), contents.end()), warnings);
+    if (endsWithI(fileName, ".tbp")) return parseTbp(utf8Text(contents), warnings);
     if (endsWithI(fileName, ".tblpatch")) return parseTblpatch(contents, warnings);
     return {};
 }

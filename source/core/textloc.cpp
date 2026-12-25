@@ -29,6 +29,19 @@ std::optional<std::vector<uint8_t>> localizeNames(const std::vector<uint8_t>& mo
     if (!tbl::readNames(mod, m)) return fail("the mod's NAME.TBL can't be read");
     if (!tbl::readNames(ml, a) || !tbl::readNames(gl, g)) return fail("the game's NAME.TBL can't be read");
     if (m.size() != a.size() || a.size() != g.size()) return fail("the tables have different sections");
+    {
+        // Already in the player's language: as it is (its names are that language's, in its charset).
+        size_t asMod = 0, asGame = 0;
+        for (size_t s = 0; s < m.size(); ++s)
+            for (size_t i = 0; i < m[s].names.size(); ++i) {
+                if (i < a[s].names.size() && m[s].names[i] == a[s].names[i]) ++asMod;
+                if (i < g[s].names.size() && m[s].names[i] == g[s].names[i]) ++asGame;
+            }
+        if (asGame > asMod) {
+            ++stats.already;
+            return mod;
+        }
+    }
     for (size_t s = 0; s < m.size(); ++s) {
         auto& sec = m[s];
         // Names one after another, as the game's are; anything else is left as it is.
@@ -170,6 +183,7 @@ std::optional<std::vector<uint8_t>> localize(Kind kind, const std::vector<uint8_
             auto out = msg::localizeFile(mod, ml, gl, st, why, from, to);
             stats.fromGame += st.fromGame;
             stats.fromMod += st.fromMod;
+            stats.already += st.already;
             return out;
         }
         case Kind::Names:
@@ -199,13 +213,14 @@ std::optional<std::vector<uint8_t>> localize(Kind kind, const std::vector<uint8_
 
 bool mergeable(const std::string& path) {
     auto n = fileName(path);
-    return endsWithI(n, ".bmd") || endsWithI(n, ".spd");
+    return endsWithI(n, ".bmd") || endsWithI(n, ".bf") || endsWithI(n, ".spd");
 }
 
 std::optional<std::vector<uint8_t>> merge(const std::string& path, const std::vector<uint8_t>& original,
                                           const std::vector<std::vector<uint8_t>>& mods, size_t& changes, std::string* why) {
     auto n = fileName(path);
     if (endsWithI(n, ".bmd")) return msg::mergeFiles(original, mods, changes, why);
+    if (endsWithI(n, ".bf")) return msg::mergeBfFiles(original, mods, changes, why);
     if (endsWithI(n, ".spd")) return spd::merge(original, mods, changes, why);
     if (why) *why = "not a kind of file the app puts together";
     return std::nullopt;

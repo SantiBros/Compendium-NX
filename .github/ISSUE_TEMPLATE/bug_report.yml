@@ -13,7 +13,7 @@ body:
     attributes:
       label: Compendium version
       description: Shown in the Homebrew Menu, in Settings and on the first line of log.txt.
-      placeholder: "0.0.1"
+      placeholder: "0.0.7"
     validations:
       required: true
   - type: input

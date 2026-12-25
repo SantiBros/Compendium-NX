@@ -385,3 +385,43 @@ TEST("layout: a file without any folder goes where the game has one with its nam
     CHECK_EQ(paths[1], std::string("BASE/SOUND/BGM.AWB"));
     CHECK(hasNote(l.variants[0], "same name"));
 }
+
+TEST("layout: empty placeholder files PC mods bring are left out, and P5REssentials' EN.CPK folder is EN") {
+    t::TempDir tmp;
+    // Restored Outfit Dialogue (GameBanana 414644): scripts to compile, and empty files where they'd go.
+    th::write(tmp.path / "m/ModConfig.json", "{}");
+    th::write(tmp.path / "m/FEmulator/BF/FIELD/NPC/FNPC153_001_00.flow", "procedure");
+    th::write(tmp.path / "m/FEmulator/BF/FIELD/NPC/talk.msg", "[msg x]");
+    th::write(tmp.path / "m/P5REssentials/CPK/EN.CPK/FIELD/NPC/FNPC153_001_00.bf", "");
+    th::write(tmp.path / "m/P5REssentials/CPK/EN.CPK/FIELD/NPC/FNPC154_001_00.bf", "");
+    auto l = detectPersonaLayout(tmp.path, Game::P5R);
+    CHECK(l.variants.empty());
+    CHECK(l.problem.find("2 empty files") != std::string::npos);
+    CHECK(l.problem.find("script compiler") != std::string::npos);
+
+    // With something real next to them: the real file goes in, in EN/ as its folder says; the empty ones don't.
+    th::write(tmp.path / "m/P5REssentials/CPK/EN.CPK/EVENT_DATA/MESSAGE/E100.BMD", "text");
+    auto l2 = detectPersonaLayout(tmp.path, Game::P5R);
+    CHECK_EQ(l2.variants.size(), size_t(1));
+    if (l2.variants.empty()) return;
+    auto paths = cpkPaths(l2.variants[0]);
+    CHECK_EQ(paths.size(), size_t(1));
+    CHECK_EQ(paths[0], std::string("EN/EVENT_DATA/MESSAGE/E100.BMD"));
+    bool warned = false;
+    for (const auto& w : l2.warnings) warned |= w.find("2 empty files were left out") != std::string::npos;
+    CHECK(warned);
+}
+
+TEST("layout: a PC mod that only goes inside the game's files waits for them, and says so") {
+    t::TempDir tmp;
+    th::write(tmp.path / "ModConfig.json", "{}");
+    th::write(tmp.path / "FEmulator/PAK/INIT/CMM.BIN/cmmFormat.ctd", "table");
+    auto l = detectPersonaLayout(tmp.path, Game::P5R);
+    CHECK(l.variants.empty());
+    CHECK(l.problem.find("hasn't read yet") != std::string::npos);
+    auto found = detectPersonaLayout(tmp.path, Game::P5R, [](const std::string& p) {
+        return toLower(p) == "init/cmm.bin" ? std::string("EN/INIT/CMM.BIN") : std::string();
+    });
+    CHECK_EQ(found.variants.size(), size_t(1));
+    if (!found.variants.empty()) CHECK_EQ(cpkPaths(found.variants[0])[0], std::string("EN/INIT/CMM/cmmFormat.ctd"));
+}

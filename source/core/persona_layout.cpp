@@ -185,6 +185,18 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
     }
     std::sort(files.begin(), files.end(), [](const FileRec& a, const FileRec& b) { return a.rel < b.rel; });
 
+    // Empty files: PC mods bring them as placeholders that Reloaded-II fills in while the game runs (a script it
+    // compiles from a .flow, a container it builds). Put in the CPK, they'd replace the game's own files with
+    // nothing.
+    size_t emptyFiles = 0;
+    std::string emptyExample;
+    for (auto& f : files) {
+        std::error_code sec;
+        if (isDoc(f) || fs::file_size(f.abs, sec) != 0 || sec) continue;
+        f.used = true;
+        if (!emptyFiles++) emptyExample = f.parts.back();
+    }
+
     Builder b;
     std::set<std::string> skippedAemulus, skippedPc;
     bool pcCode = false;
@@ -389,7 +401,11 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
             if (L.size() == ess + 3 && e == ".cpk") {
                 v.cpks.push_back({f.abs, 0});
             } else if (L.size() > ess + 3) {
-                v.files.push_back({f.abs, placeInCpk(join(f.parts, ess + 3, L.size()), resolve, b, v)});
+                // A folder named after one of the PC game's CPKs ("EN.CPK") says which of the Switch's folders the
+                // files are in; any other name is just the mod's.
+                auto top = pcCpkFolder(L[ess + 2]);
+                auto rest = join(f.parts, ess + 3, L.size());
+                v.files.push_back({f.abs, placeInCpk(top.empty() ? rest : top + "/" + rest, resolve, b, v)});
             }
             continue;
         }
@@ -528,6 +544,27 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
         v.cpks = std::move(ok);
     }
 
+    // What a PC mod brings that the app can't use on the Switch (for its notes, or why it can't be installed).
+    auto pcLeftOut = [&](bool waiting = true) {
+        std::vector<std::string> left;
+        if (skippedPc.count("FEmulator scripts and text"))
+            left.push_back("scripts and text (.flow, .msg), which need Atlus' script compiler, a PC program");
+        if (skippedPc.count("FEmulator SPD")) left.push_back("sprite files the app doesn't know how to place (FEmulator SPD)");
+        if (skippedPc.count("FEmulator SPD (file not found)") && (resolve || waiting))
+            left.push_back(resolve ? "textures for sprite files the Switch version doesn't have"
+                                   : "textures for the game's sprite files, which the app places once it has read the "
+                                     "game's own files (open it from the game, then install the mod again)");
+        if (skippedPc.count("FEmulator audio"))
+            left.push_back("sound replacements (FEmulator AWB): the Switch version's sound files are encrypted differently");
+        if (skippedPc.count("FEmulator PAK (container not found)") && (resolve || waiting))
+            left.push_back(resolve ? "files for containers the Switch version doesn't have"
+                                   : "files for the game's containers, which the app places once it has read the game's "
+                                     "own files (open it from the game, then install the mod again)");
+        if (skippedPc.count("FEmulator PAK (no container)")) left.push_back("FEmulator PAK files outside a container folder");
+        if (skippedPc.count("FEmulator")) left.push_back("other files Reloaded-II adds while the PC game runs (FEmulator)");
+        return left;
+    };
+
     for (size_t i = 0; i < b.variants.size(); ++i) {
         auto& v = b.variants[i];
         if (auto g = b.guessed.find(i); g != b.guessed.end() && g->second)
@@ -561,26 +598,10 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
             if (auto n = femPak.find(i); n != femPak.end())
                 v.notes.push_back(std::to_string(n->second) + (n->second == 1 ? " file" : " files") +
                                   " for the game's containers (FEmulator PAK): put inside them when the app builds the mods.");
-            std::vector<std::string> left;
-            if (skippedPc.count("FEmulator scripts and text"))
-                left.push_back("scripts and text (.flow, .msg), which need Atlus' script compiler, a PC program");
             if (auto n = femSpd.find(i); n != femSpd.end())
                 v.notes.push_back(std::to_string(n->second) + (n->second == 1 ? " texture or sprite" : " textures and sprites") +
                                   " for the game's sprite files (FEmulator SPD): put in them when the app builds the mods.");
-            if (skippedPc.count("FEmulator SPD")) left.push_back("sprite files the app doesn't know how to place (FEmulator SPD)");
-            if (skippedPc.count("FEmulator SPD (file not found)"))
-                left.push_back(resolve ? "textures for sprite files the Switch version doesn't have"
-                                       : "textures for the game's sprite files (install it again once the app has read the "
-                                         "game's own files)");
-            if (skippedPc.count("FEmulator audio"))
-                left.push_back("sound replacements (FEmulator AWB): the Switch version's sound files are encrypted differently");
-            if (skippedPc.count("FEmulator PAK (container not found)"))
-                left.push_back(resolve ? "files for containers the Switch version doesn't have"
-                                       : "files for the game's containers (install it again once the app has read the game's "
-                                         "own files)");
-            if (skippedPc.count("FEmulator PAK (no container)")) left.push_back("FEmulator PAK files outside a container folder");
-            if (skippedPc.count("FEmulator")) left.push_back("other files Reloaded-II adds while the PC game runs (FEmulator)");
-            for (const auto& l : left) v.notes.push_back("Left out: " + l + ".");
+            for (const auto& l : pcLeftOut()) v.notes.push_back("Left out: " + l + ".");
             v.notes.push_back("Made for the PC version: most PC mods' files work on Switch too, but not all of them.");
         }
         std::string name = b.roots[i];
@@ -623,6 +644,11 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
     for (size_t i = 0; i < pchtxtProblems.size(); ++i) kEmulatorText += (i ? "; " : "") + pchtxtProblems[i];
     kEmulatorText += ").";
     const char* kEmulator = kEmulatorText.c_str();
+    if (emptyFiles && !out.variants.empty())
+        out.warnings.push_back(std::to_string(emptyFiles) + (emptyFiles == 1 ? " empty file was" : " empty files were") +
+                               " left out (" + emptyExample + (emptyFiles > 1 ? ", …" : "") +
+                               "): on the PC, Reloaded-II fills such files in while the game runs; on the Switch they "
+                               "would replace the game's own files with nothing.");
     if (saveFiles && !out.variants.empty())
         out.warnings.push_back(std::string("The archive also has save data, which isn't installed: ") + kSaveHelp);
     if (emulatorPatch && !out.variants.empty())
@@ -634,7 +660,28 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
                           kSaveHelp;
         else if (emulatorPatch)
             out.problem = std::string("This mod is ") + kEmulator;
-        else if (pcCode)
+        else if (out.pcMod && !resolve &&
+                 (skippedPc.count("FEmulator PAK (container not found)") || skippedPc.count("FEmulator SPD (file not found)"))) {
+            auto left = pcLeftOut(false);
+            if (pcCode) left.push_back("code for the PC game's program");
+            std::string list;
+            for (size_t i = 0; i < left.size(); ++i)
+                list += (i ? (i + 1 == left.size() ? "; and " : "; ") : "") + left[i];
+            out.problem = "This PC mod (Reloaded-II) puts its files inside the game's own files, which the app hasn't "
+                          "read yet: open the app from the game (hold L and R while starting it), then install the mod "
+                          "again." +
+                          (list.empty() ? std::string() : " Part of it can't be used on the Switch: " + list + ".");
+        } else if (out.pcMod && !pcLeftOut().empty()) {
+            auto left = pcLeftOut();
+            if (emptyFiles)
+                left.push_back(std::to_string(emptyFiles) + (emptyFiles == 1 ? " empty file" : " empty files") +
+                               " that Reloaded-II fills in while the PC game runs");
+            if (pcCode) left.push_back("code for the PC game's program");
+            std::string list;
+            for (size_t i = 0; i < left.size(); ++i)
+                list += (i ? (i + 1 == left.size() ? "; and " : "; ") : "") + left[i];
+            out.problem = "This PC mod (Reloaded-II) has nothing the app can install on the Switch: it brings " + list + ".";
+        } else if (pcCode)
             out.problem = "This is a PC code mod (Reloaded-II): it changes the PC game's program, which can't run on the Switch.";
         else if (!skippedAemulus.empty())
             out.problem = "This Aemulus package only has parts that Aemulus builds with PC tools (scripts, text or "
