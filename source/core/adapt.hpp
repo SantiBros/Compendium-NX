@@ -3,12 +3,18 @@
 //
 //   - Language: the game reads a file from its language's folder (ES/…, FR/…) before BASE/, and most mods
 //     only bring EN/. A mod's EN/<file> is also put in the game's language folder when the mod has no file
-//     there, so the mod works with the game in Spanish, French… (its text stays in the mod's language).
+//     there, so the mod works with the game in Spanish, French… Its text, names and sprites are then the game's
+//     own in the player's language wherever the mod didn't change them (textloc.hpp): only what the mod itself
+//     wrote shows in English. A font made for another language is used only if the game's fonts for both are
+//     the same (the English charset keeps other characters where the others have á, é, ñ…).
 //   - Aemulus' table patches (tblpatches/*.tbp, *.tblpatch) and binary patches (binarypatches/*.bp): applied
 //     onto the game's own table or file, or onto the one a mod brings.
+//   - Files several mods bring, put together as Aemulus does: .bmd text dialog by dialog, .spd sprites texture
+//     by texture; and loose textures and sprites for a sprite file (Aemulus' "<name>[<id>].dds", "<id>.spdspr";
+//     the PC SPD emulator's "tex_<id>.dds", "spr_<id>.spdspr", "spr_<ids>.dds") put in the game's.
 //   - Files inside containers: a mod's EN/INIT/DATMSG/datItemHelp.bmd goes into the game's EN/INIT/DATMSG.PAK,
 //     as Aemulus and the PC version's FEmulator do. When several mods bring the same container whole, the
-//     files each one changed are put together, so they all work.
+//     files each one changed are put together, so they all work (text and sprites inside them too).
 //
 // Nothing a mod brings is changed on the SD card: the results are new files in a work folder, built into the
 // archive, and what each mod got is written in its notes. Jobs that need one of the game's own files the app
@@ -65,7 +71,9 @@ struct Op {
 };
 
 struct Job {
-    enum class Kind { Table, Binary, Container } kind = Kind::Table;
+    // Localize: a mod's file made for another language, in the game's (one part, from `carriedFrom`).
+    // Merge: several mods' copies of one file put together, and loose textures and sprites put in a sprite file.
+    enum class Kind { Localize, Table, Binary, Merge, Container } kind = Kind::Table;
     std::string path;     // the file it makes, at its path in the archive
     std::string table;    // Table: "SKILL"
     int owner = 0;        // the archive gets the result as this owner's file
@@ -82,14 +90,17 @@ struct Job {
         std::string path;    // of the input
         std::string member;  // in the container ("" for the whole container)
         std::string diffBase;  // whole containers copied from another language: the original to compare with
+        std::string carriedFrom;  // made for another language: the game's file there (to put it in the game's)
+        std::string loose;        // Merge: a loose texture or sprite's file name ("tex_3.dds")
     };
     std::vector<Part> parts;
     std::vector<std::string> needs;  // the game's own files it needs
+    std::string gameFile;  // Localize: the game's file the player's language shows there (the path, or BASE/…)
 };
 
 struct Plan {
     std::vector<Input> inputs;  // with the language copies
-    std::vector<Job> jobs;      // table and binary jobs first, then containers
+    std::vector<Job> jobs;      // in the order they run: Localize, Table and Binary, Merge, Container
     std::set<std::string> needed;  // every original the jobs need
     std::map<int, std::vector<std::string>> notes;  // per owner, what was done or couldn't be
     std::vector<std::string> warnings;  // patches that couldn't be read

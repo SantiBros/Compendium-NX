@@ -43,16 +43,23 @@ Sin PC, sin CriPakTools, sin copiar carpetas a mano.
 > funcionan tus mods en el juego.
 
 > [!TIP]
-> **Novedades de la 0.0.6: ya funcionan los mods hechos para otro idioma, otra versión u otra herramienta, y la
-> música puede venir de MEGA.** La mayoría de los mods que no aparecían en el juego no estaban rotos: estaban hechos
-> para el juego en inglés, para la combinación de Aemulus en un PC o para un emulador. Ahora Compendium los adapta
-> mientras arma el `PATCH1.CPK`: los archivos en inglés de un mod también se usan con el juego en español, francés,
-> italiano o alemán (por eso la intro de Persona 5 no aparecía con el juego en español), se aplican los parches de
-> tablas y binarios de Aemulus, los archivos que van dentro de los contenedores `.PAK` del juego se meten en ellos (y
-> dos mods que traen el mismo contenedor se combinan), se convierten los archivos FEmulator PAK de los mods de PC, y
-> los parches de emulador (`.pchtxt`) pasan a ser archivos `.ips`. Los detalles de cada mod dicen qué se hizo. Y la
-> música de fondo puede venir de una carpeta tuya en MEGA, elegida para cada sección, solo de lectura y guardada
-> cifrada en la consola ([cómo](docs/MEGA.es.md)).
+> **Novedades de la 0.0.7: los mods en inglés conservan tu idioma, y los mods que cambian el mismo texto
+> funcionan juntos.** Con el juego en español, francés, italiano o alemán, un mod hecho para el juego en inglés traía
+> todos sus textos en inglés, incluso las líneas que nunca tocó. Ahora todo lo que un mod no cambió es el texto del
+> propio juego en tu idioma: diálogos (`.bmd`, y los textos dentro de los scripts `.bf`), nombres de habilidades,
+> objetos y Personas (`NAME.TBL`), tablas (`.ftd`, `.ctd`) y las partes de las hojas de sprites (`.spd`) que no tocó.
+> Solo lo que el propio mod escribió sigue en inglés. Dos mods que cambian el mismo archivo de texto o la misma hoja
+> de sprites se juntan diálogo por diálogo y textura por textura, como hace Aemulus en un PC, así funcionan los dos en
+> lugar de solo el de arriba; las texturas y sprites sueltos para una hoja de sprites (los de Aemulus y los del
+> emulador de SPD de la versión de PC) entran en la del juego. Y una fuente hecha para inglés ya no se usa donde
+> mostraría letras equivocadas (á, é, ñ…).
+>
+> **0.0.6: funcionan los mods hechos para otro idioma, otra versión u otra herramienta, y la música puede venir de
+> MEGA.** Los archivos en inglés de un mod también se usan con el juego en otros idiomas (por eso la intro de Persona 5
+> no aparecía con el juego en español), se aplican los parches de tablas y binarios de Aemulus, los archivos que van
+> dentro de los contenedores `.PAK` del juego se meten en ellos, se convierten los archivos FEmulator PAK de los mods
+> de PC, y los parches de emulador (`.pchtxt`) pasan a ser archivos `.ips`. Y la música de fondo puede venir de una
+> carpeta tuya en MEGA ([cómo](docs/MEGA.es.md)).
 >
 > **0.0.5: un diseño nuevo, música de fondo, versiones del juego y actualizaciones desde la app.**
 > La interfaz es nueva, hecha desde cero pensando en el estilo de Persona 5: el nombre de cada página entra sobre una
@@ -135,8 +142,16 @@ sus propias imágenes y su descripción.</sub></p>
     <td><img src="docs/images/screenshots/mega.jpg" alt="Ajustes: elegir qué carpeta de una carpeta de MEGA suena en la sección de Persona 5 Royal"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Nuevo en la 0.0.6: cada mod dice qué se adaptó (tu idioma, parches, contenedores)</sub></td>
-    <td align="center"><sub>Nuevo en la 0.0.6: canciones desde una carpeta tuya en MEGA, elegida para cada sección</sub></td>
+    <td align="center"><sub>0.0.6: cada mod dice qué se adaptó (tu idioma, parches, contenedores)</sub></td>
+    <td align="center"><sub>0.0.6: canciones desde una carpeta tuya en MEGA, elegida para cada sección</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/your-language.jpg" alt="My mods: los detalles de un mod en inglés dicen que sus diálogos, nombres y sprites son los del propio juego en español donde no los cambió, y que comparte archivos con otro mod que se juntan"></td>
+    <td><img src="docs/images/screenshots/merged.jpg" alt="My mods: dos mods que cambian el mismo archivo de texto, juntos en lugar de que uno reemplace al otro"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.0.7: lo que un mod en inglés no cambió sigue en tu idioma</sub></td>
+    <td align="center"><sub>Nuevo en la 0.0.7: dos mods que cambian el mismo texto funcionan juntos</sub></td>
   </tr>
 </table>
 
@@ -150,22 +165,23 @@ sus propias imágenes y su descripción.</sub></p>
 - **GameBanana integrado.** Explora y busca los mods de Persona 5 Royal con sus imágenes, descripciones y
   archivos, e instala uno con **A**. El archivo que corresponde a tu versión del juego aparece destacado.
 - **Mods de PC adaptados.** Los mods hechos para la versión de PC con Reloaded-II (P5R Essentials) se
-  convierten en mods de Switch al instalarlos: sus archivos del juego van al CPK, y sus archivos FEmulator PAK van
-  dentro de los contenedores del juego.
+  convierten en mods de Switch al instalarlos: sus archivos del juego van al CPK, sus archivos FEmulator PAK van
+  dentro de los contenedores del juego, y sus texturas y sprites de FEmulator SPD a las hojas de sprites del juego.
 - **Mods en tu idioma.** La mayoría de los mods solo traen archivos en inglés, que el juego no lee en otro idioma.
   Compendium también los pone donde el juego busca en el tuyo (español, francés, italiano o alemán; el de la consola,
-  o el que elijas en Ajustes), así que también funcionan ahí. Sus textos siguen en inglés.
+  o el que elijas en Ajustes), así que también funcionan ahí, y todo lo que no cambiaron (diálogos, nombres, tablas,
+  sprites) es lo del propio juego en tu idioma: solo lo que escribió el mod se ve en inglés.
 - **Lo que Aemulus combina en un PC, combinado en la Switch:** los parches de tablas (`.tbp`, `.tblpatch`) y los
-  binarios (`.bp`) se aplican a las tablas y archivos del propio juego, y los archivos que van dentro de los
-  contenedores `.PAK`/`.BIN` del juego se meten en ellos. Cuando dos mods traen el mismo contenedor, se juntan los
-  archivos que cambió cada uno.
+  binarios (`.bp`) se aplican a las tablas y archivos del propio juego, los archivos que van dentro de los
+  contenedores `.PAK`/`.BIN` del juego se meten en ellos, y cuando dos mods cambian el mismo texto (`.bmd`), la misma
+  hoja de sprites (`.spd`) o el mismo contenedor, sus cambios se juntan para que funcionen los dos.
 - **Los parches de emulador funcionan en una Switch.** El `.pchtxt` de un mod (para Yuzu o Ryujinx) pasa a ser un
   `.ips` para Atmosphère, y se avisa de los parches del programa hechos para otra versión del juego.
 - **Muchos formatos de mods:** paquetes de Aemulus (el formato habitual de los mods de Switch), archivos
   `PATCH1.CPK` ya hechos, carpetas de Atmosphère y de SimpleModManager, carpetas de p5rcbt y archivos sueltos
   del juego ([detalles](#qué-mods-funcionan)).
 - **Varios mods a la vez, con orden de carga.** Cuando dos mods cambian el mismo archivo, gana el que está más
-  arriba en Mis mods, y la app te dice qué archivos chocan antes de instalar.
+  arriba en Mis mods (salvo que sus cambios se puedan juntar), y la app te dice qué archivos chocan antes de instalar.
 - **Activar y desactivar sin borrar.** Se guarda una copia de cada mod, así que desactivar uno solo vuelve a
   armar el CPK sin él. Mantén **L** al abrir el juego para jugar una vez sin ningún mod.
 - **Mods desde cualquier lado:** GameBanana, el número de un mod, proyectos de GitHub (su última versión), un
@@ -237,10 +253,11 @@ al armar el de tus mods, deja que los lea una vez (y otra vez después de cada a
 3. Abre Compendium. Lee los archivos solo y te avisa cuando termina.
 
 También lee la lista de archivos del juego, que usa para ubicar los archivos de los mods que no traen su carpeta
-del CPK y para encontrar los contenedores donde van los archivos de los mods, y guarda las tablas y contenedores del
-juego que los mods cambian por partes (los parches de tablas de Aemulus, archivos que van dentro de un `.PAK`). Los
-mods que necesitan uno que todavía no tiene lo dicen en sus detalles, y se terminan la próxima vez que abras la app
-de esta forma.
+del CPK y para encontrar los contenedores donde van los archivos de los mods, y guarda los archivos del propio juego
+que los mods cambian por partes: tablas (los parches de tablas de Aemulus), contenedores (archivos que van dentro de
+un `.PAK`), y los textos, nombres y hojas de sprites que trae un mod en inglés, en inglés y en tu idioma, para
+conservar tu idioma donde el mod no los cambió. Los mods que necesitan uno que todavía no tiene lo dicen en sus
+detalles, y se terminan la próxima vez que abras la app de esta forma.
 
 <details>
 <summary><b>Cómo queda la tarjeta SD</b></summary>
@@ -255,7 +272,7 @@ sd:/
 │   ├── inbox/               pon archivos aquí para instalarlos desde Add mods
 │   ├── music/p5r/           tus canciones para la música de fondo (la app no trae ninguna)
 │   ├── music/mega/          las canciones bajadas de tu carpeta de MEGA, si conectas una
-│   ├── original/            el PATCH1.CPK y la lista de archivos del juego, y las tablas y contenedores que necesitan los mods
+│   ├── original/            el PATCH1.CPK y la lista de archivos del juego, y las tablas, contenedores y textos que necesitan los mods
 │   ├── mega.json            el enlace de tu carpeta de MEGA (cifrado) y las carpetas elegidas; secret.bin: la sal de su clave
 │   ├── backup/              tus propios archivos que la app guardó aparte (vuelven cuando los mods están desactivados)
 │   ├── settings.json        los ajustes de la app
@@ -303,7 +320,7 @@ La app está en inglés; entre paréntesis, qué significa cada página.
 | **Carpetas de Atmosphère o de SimpleModManager** (`atmosphere/contents/01005CA01580E000/…`) | El CPK de dentro se combina; los trucos, parches de exefs y plugins van a la tarjeta SD |
 | **Archivos sueltos del juego** (`BASE/…`, `EN/…`, `PATCH1/…`, `romfs/CPK/PATCH1/…` de Aemulus, `PATCH1.CPK_unpacked` de CriPakTools) | Se empaquetan en el CPK |
 | **Carpetas de p5rcbt** (`p5r/bind/…`) | Se empaquetan en el CPK |
-| **Mods de PC para Reloaded-II** (`ModConfig.json`, `P5REssentials/CPK/…`, `FEmulator/PAK/…`) | Se adaptan: sus archivos del juego se empaquetan en el CPK, y los archivos FEmulator PAK van dentro de los contenedores del juego. La mayoría de los archivos de los mods de PC también funcionan en Switch, pero no todos |
+| **Mods de PC para Reloaded-II** (`ModConfig.json`, `P5REssentials/CPK/…`, `FEmulator/PAK/…`, `FEmulator/SPD/…`) | Se adaptan: sus archivos del juego se empaquetan en el CPK, los archivos FEmulator PAK van dentro de los contenedores del juego, y las texturas y sprites de FEmulator SPD a las hojas de sprites del juego. La mayoría de los archivos de los mods de PC también funcionan en Switch, pero no todos |
 | **Parches de emulador** (`.pchtxt`) y parches de exefs (`<build id>.ips`) | Se convierten en (o se copian como) archivos `.ips` para Atmosphère; solo funcionan en la versión del juego para la que se hicieron |
 
 ### Se adaptan mientras se arma el CPK
@@ -312,9 +329,24 @@ Cada vez que arma tus mods, Compendium adapta lo que haga falta, sin cambiar los
 los detalles de cada mod (**My mods**) qué hizo:
 
 - **El idioma del juego.** El juego lee un archivo de la carpeta de su idioma (`ES/`, `FR/`, `IT/`, `DE/`) antes que
-  de `BASE/`, así que un mod que solo trae `EN/` no aparecía con el juego en otro idioma. Ahora sus archivos también
-  se ponen en la carpeta de tu idioma. Tu idioma es el de la consola (el juego lo sigue); cámbialo en **Settings →
+  de `BASE/`, así que un mod que solo trae `EN/` no aparecía con el juego en otro idioma. Sus archivos también se
+  ponen en la carpeta de tu idioma. Tu idioma es el de la consola (el juego lo sigue); cámbialo en **Settings →
   Game language**, o desactiva las copias con **Use mods made for other languages**.
+- **El texto de tu idioma, donde el mod no lo cambió** (nuevo en la 0.0.7). En esas copias, todo lo que el mod dejó
+  como lo tiene el juego en inglés se toma del archivo del propio juego en tu idioma, pieza por pieza: diálogos y
+  opciones de los `.bmd` y de los textos dentro de los scripts `.bf` (también los nombres de quien habla), nombres de
+  `NAME.TBL`, registros de las tablas `.ftd`/`.ctd`/`.ttd` y texturas de las hojas de sprites `.spd` (cada una con sus
+  sprites). Los cambios del propio mod quedan como los hizo, en el orden en que los puso, así sus scripts siguen
+  encontrando cada línea. Un texto escrito para francés, italiano, alemán o español que termina en el juego en inglés
+  pierde sus tildes, que la fuente inglesa no tiene. Una fuente hecha para inglés solo se usa en tu idioma si las
+  fuentes del propio juego para los dos son iguales.
+- **Archivos que traen varios mods, juntos** (nuevo en la 0.0.7). Dos o más mods que cambian el mismo `.bmd` se
+  combinan diálogo por diálogo sobre el del propio juego, como hace la combinación de BMD de Aemulus, y el mismo `.spd`
+  textura por textura y sprite por sprite; también dentro de los contenedores. Solo donde dos mods cambian el mismo
+  diálogo o la misma textura gana el de más arriba.
+- **Texturas y sprites sueltos para una hoja de sprites** (nuevo en la 0.0.7): los `<nombre>[<id>].dds` y
+  `<id>.spdspr` de Aemulus en una carpeta con el nombre del `.spd`, y los `tex_<id>.dds`, `spr_<ids>.dds` y
+  `spr_<id>.spdspr` del emulador de SPD de PC, se meten en la hoja de sprites del juego.
 - **Los parches de tablas de Aemulus** (`tblpatches/*.tbp`, `*.tblpatch`): se aplican a las tablas del propio juego
   (habilidades, Personas, objetos, nombres…), o a una tabla que traiga otro mod. Varios mods pueden cambiar la misma
   tabla.
@@ -324,18 +356,25 @@ los detalles de cada mod (**My mods**) qué hizo:
   archivos que cambió cada uno, así funcionan todos. Un contenedor hecho para inglés solo lleva al de tu idioma los
   archivos que cambió, así el resto sigue en tu idioma.
 
-Los parches y los contenedores necesitan las tablas y contenedores del propio juego, que la app lee en el
-[paso único](#paso-único-los-archivos-del-propio-juego-recomendado) (y guarda): hasta entonces, esos mods esperan, y
-lo dicen.
+Los parches, los contenedores, el texto de tu idioma y los archivos juntados necesitan los archivos del propio juego,
+que la app lee en el [paso único](#paso-único-los-archivos-del-propio-juego-recomendado) (y guarda): hasta entonces,
+esos mods se usan como vienen (en inglés), esperan para el resto, y lo dicen.
 
 **Lo que no se puede adaptar** (la app lo avisa al instalar, y el resto del mod sí se instala):
 
-- **Los textos en otro idioma no se traducen**: un mod en inglés muestra sus textos en inglés con el juego en español.
-- Los archivos `.flow` y `.msg` de Aemulus y FEmulator BF y BMD de Reloaded-II: scripts y textos que necesitan el
-  compilador de scripts de Atlus, un programa de PC.
-- Los parches de sprites (`spdpatches` de Aemulus, FEmulator SPD): todavía no.
-- FEmulator AWB (sonidos de reemplazo para la versión de PC): los archivos de sonido de la versión de Switch están
-  cifrados de otra forma.
+- **Lo que escribió un mod no se traduce**: las líneas, nombres e imágenes que cambió siguen en su idioma
+  (traducirlos necesitaría un traductor, no un gestor de mods). Las palabras dibujadas en imágenes (texturas `.dds`)
+  quedan como las dibujó el mod.
+- Los scripts `.flow` de Aemulus (y los textos `.msg` que incluyen): compilarlos necesita todo el compilador y
+  descompilador de FlowScript de Atlus Script Tools (unas 28.000 líneas de C#) y la biblioteca de funciones del juego,
+  un programa de PC. Ningún mod de Persona 5 Royal para Switch en GameBanana los usa. FEmulator BF y BMD de
+  Reloaded-II (`.flow`, `.msg`) quedan fuera por lo mismo.
+- Los parches de sprites de Aemulus (`spdpatches/*.spdp`): Aemulus se los pasa a otro programa de PC, cerrado (SPD
+  Patcher), cuyas reglas no están publicadas. Las hojas de sprites en sí, y las texturas y sprites sueltos, sí se
+  manejan (arriba).
+- La combinación de sonidos de Aemulus (`.adx`/`.hca` sueltos en una carpeta con el nombre de un `.acb`/`.awb`):
+  reescribe las tablas de sonido de CRI con herramientas de PC; los `.acb`/`.awb` completos se usan como vienen.
+  FEmulator AWB (los sonidos de la versión de PC) está cifrado de otra forma que los de Switch.
 - Los mods de código de PC (`.dll`), que no pueden funcionar en la Switch.
 - Los parches del programa (`.ips`, `.pchtxt`) para otra versión del juego que la tuya: el código que cambian se movió
   con la actualización, así que Atmosphère solo los aplica en la versión para la que se hicieron. My mods avisa cuando
@@ -368,10 +407,12 @@ Elige en **Settings → Load mods with**:
 | Paquetes de Aemulus, CPKs, carpetas de Atmosphère / SimpleModManager / p5rcbt, archivos sueltos | 🧪 Comprobado con pruebas; esperando reportes |
 | Mods de PC (Reloaded-II) | 🧪 Se adaptan los archivos del juego; ❌ los mods de código `.dll` no pueden funcionar en la Switch |
 | Modo p5rcbt y sus ajustes | 🧪 Solo la versión 1.0.2 del juego |
-| Mods hechos para inglés, con el juego en español, francés, italiano o alemán | 🧪 Nuevo en la 0.0.6: comprobado con pruebas y en un ordenador; esperando reportes |
-| Parches de tablas y binarios de Aemulus, archivos que van dentro de los `.PAK`/`.BIN` del juego, contenedores que traen varios mods | 🧪 Nuevo en la 0.0.6: comprobado con pruebas y en un ordenador; esperando reportes |
-| Archivos FEmulator PAK de los mods de PC, parches de emulador (`.pchtxt`) | 🧪 Nuevo en la 0.0.6 |
-| `.flow`, `.msg` y parches de sprites de Aemulus; FEmulator BF, BMD, SPD, AWB | ❌ Todavía no: el resto de esos mods se instala |
+| Mods hechos para inglés, con el juego en español, francés, italiano o alemán | 🧪 Desde la 0.0.6: comprobado con pruebas y en un ordenador; esperando reportes |
+| Textos, nombres, tablas y sprites de tu idioma donde un mod en inglés no los cambió | 🧪 Nuevo en la 0.0.7: comprobado con pruebas y en un ordenador con archivos como los del juego; esperando reportes |
+| Textos (`.bmd`) y hojas de sprites (`.spd`) que cambian varios mods, juntos; texturas y sprites sueltos (Aemulus, FEmulator SPD) | 🧪 Nuevo en la 0.0.7: comprobado con pruebas y en un ordenador; esperando reportes |
+| Parches de tablas y binarios de Aemulus, archivos que van dentro de los `.PAK`/`.BIN` del juego, contenedores que traen varios mods | 🧪 Desde la 0.0.6: comprobado con pruebas y en un ordenador; esperando reportes |
+| Archivos FEmulator PAK de los mods de PC, parches de emulador (`.pchtxt`) | 🧪 Desde la 0.0.6 |
+| `.flow` y parches de sprites (`.spdp`) de Aemulus; FEmulator BF, BMD, AWB | ❌ No es posible en la consola (arriba): el resto de esos mods se instala |
 | Canciones desde MEGA | 🧪 Nuevo en la 0.0.6: comprobado contra el cifrado de MEGA con pruebas y en un ordenador; esperando reportes |
 | La interfaz nueva | ✅ Desde la 0.0.5 |
 | Versiones 1.0.0, 1.0.1 y 1.0.2 del juego (mods que las nombran, archivos propios del juego por versión) | ✅ Desde la 0.0.5 (p5rcbt: solo 1.0.2) |
@@ -389,6 +430,8 @@ Elige en **Settings → Load mods with**:
 - Los mods con parches de tablas instalados con la 0.0.5 o antes no los guardaron: sus detalles lo dicen; vuelve a
   instalarlos.
 - Los cambios de texto que necesitan el compilador de scripts de Atlus (`.flow`, `.msg`) todavía no aparecen.
+- El texto en tu idioma de un mod en inglés necesita los archivos del propio juego: hasta que la app los lea (el paso
+  único), esos mods muestran sus textos en inglés, como antes.
 
 Mira el [registro de cambios](CHANGELOG.md) para saber qué cambió en cada versión.
 
@@ -404,7 +447,7 @@ Lo que más ayuda ahora son reportes desde consolas reales, en español o en ing
 | 🖥️ **Mods de PC** | Instala un mod de la pestaña **PC mods**. ¿Funciona en el juego? ¿Cuál era? |
 | 🧩 **Formatos de mods** | Un mod que la app no pudo leer, o que se instaló pero no funcionó: envía el enlace a su página. |
 | 🔌 **p5rcbt** (versión 1.0.2 del juego) | Instala p5rcbt desde Ajustes y cambia **Load mods with** a p5rcbt. ¿Funcionan tus mods y la opción de 60 FPS? |
-| 🌍 **Tu idioma** | Con la consola en español, francés, italiano o alemán: ¿aparece un mod hecho para inglés? |
+| 🌍 **Tu idioma** | Con la consola en español, francés, italiano o alemán: ¿un mod de texto hecho para inglés muestra tu idioma donde no cambió nada, y sus propias líneas donde sí? |
 | 📊 **Parches de tablas** | Un mod con `tblpatches` (multiplicadores de EXP, nombres nuevos de habilidades o Personas): ¿se ve el cambio? |
 | ☁️ **MEGA** | Conecta una carpeta de MEGA para la música: ¿se bajaron las canciones y sonaron? |
 | 📱 **Enlace desde el móvil** | Envía el enlace de un mod desde tu móvil con el código QR. ¿Llegó? |
@@ -444,8 +487,9 @@ enlace puede leer la carpeta, así que no lo compartas. [Más sobre privacidad](
 
 Persona 5 Royal lee primero un archivo de la carpeta de su idioma (`ES/…`), y la mayoría de los mods solo traen el
 inglés (`EN/…`). Desde la 0.0.6, Compendium también pone los archivos del mod en la carpeta de tu idioma, así que el
-mod funciona; sus textos siguen en inglés, porque traducirlos necesitaría las herramientas de scripts del juego, que
-funcionan en un PC. El idioma es el de la consola; **Settings → Game language** lo cambia.
+mod funciona, y desde la 0.0.7 todo lo que el mod no cambió en ellos (diálogos, nombres, tablas, sprites) es lo del
+propio juego en tu idioma. Solo lo que escribió el propio mod se ve en inglés. El idioma es el de la consola;
+**Settings → Game language** lo cambia.
 </details>
 
 <details>
@@ -464,19 +508,22 @@ o CriPakTools.
 <details>
 <summary><b>¿Puedo usar varios mods al mismo tiempo?</b></summary>
 
-Sí. Todos los mods activados van al mismo CPK. Si dos cambian el mismo archivo, solo uno puede ganar: el que
-está más arriba en **My mods**. La app te avisa antes de instalar, y My mods marca los mods que chocan. Sube un
-mod con **L** para que gane.
+Sí. Todos los mods activados van al mismo CPK. Si dos cambian el mismo texto (`.bmd`), la misma hoja de sprites
+(`.spd`) o el mismo contenedor, sus cambios se juntan, así funcionan los dos. Los demás archivos solo pueden venir de
+un mod: el que está más arriba en **My mods**. La app te avisa antes de instalar, y My mods marca los mods que chocan.
+Sube un mod con **L** para que gane.
 </details>
 
 <details>
 <summary><b>¿Es Aemulus o Reloaded-II para Switch?</b></summary>
 
 No exactamente. Hace en la Switch lo que Aemulus hace en un PC con los mods de P5R para Switch: pone los
-archivos de los mods en un CPK, en un orden de carga, aplica sus parches de tablas y binarios y mete archivos en los
-contenedores del juego. Los scripts y textos de Aemulus (`.flow`, `.msg`) necesitan el compilador de scripts de
-Atlus, que funciona en un PC, así que no están. Los mods de Reloaded-II para la versión de PC se adaptan: se usan sus
-archivos del juego y sus archivos FEmulator PAK; los mods de código (`.dll`) no pueden funcionar en la Switch.
+archivos de los mods en un CPK, en un orden de carga, aplica sus parches de tablas y binarios, mete archivos en los
+contenedores del juego, combina los textos (`.bmd`) y hojas de sprites (`.spd`) que cambian varios mods, y mete las
+texturas y sprites sueltos en las hojas de sprites del juego. Los scripts de Aemulus (`.flow`) necesitan el
+compilador de scripts de Atlus, que funciona en un PC, así que no están (ningún mod de Switch en GameBanana los usa).
+Los mods de Reloaded-II para la versión de PC se adaptan: se usan sus archivos del juego, sus archivos FEmulator PAK y
+sus texturas de FEmulator SPD; los mods de código (`.dll`) no pueden funcionar en la Switch.
 </details>
 
 <details>
@@ -537,8 +584,9 @@ guarda tus mods: cada uno que instalas se queda en la biblioteca, listo para vol
 2. **Mira dentro de cada archivo** y reconoce qué es el mod (un paquete de Aemulus, un CPK, una carpeta de
    Atmosphère, un mod de PC…) y cuáles de sus versiones sirven para tu juego.
 3. **Guarda una copia** del mod en su biblioteca, con las rutas del CPK de sus archivos y sus parches.
-4. **Adapta** lo que haga falta: copias para el idioma del juego, parches de tablas y binarios aplicados a los
-   archivos del propio juego, archivos metidos dentro de los contenedores del juego.
+4. **Adapta** lo que haga falta: copias para el idioma del juego (con los textos, nombres y sprites del propio juego
+   donde el mod no los cambió), parches de tablas y binarios aplicados a los archivos del propio juego, archivos
+   metidos dentro de los contenedores del juego, y el mismo texto u hoja de sprites de varios mods juntos.
 5. **Arma un solo CPK** con los archivos de cada mod activado (gana el que está más arriba en la lista) y los
    archivos PATCH1 del propio juego, con un lector y escritor de CPK hecho para la app a partir del formato de
    CRI (nombres de archivo, alineación de 2 KB, descompresión CRILAYLA).

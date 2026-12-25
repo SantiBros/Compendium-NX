@@ -8,6 +8,7 @@
 #include "archive.hpp"
 #include "cpk.hpp"
 #include "exefs.hpp"
+#include "spd.hpp"
 
 namespace mm {
 
@@ -355,7 +356,7 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
     }
 
     // 4. Reloaded-II mods for the PC version.
-    std::map<size_t, size_t> femPak;
+    std::map<size_t, size_t> femPak, femSpd;
     std::set<std::string> reloaded;
     for (const auto& f : files)
         if (f.lower.back() == "modconfig.json") reloaded.insert(toLower(join(f.parts, 0, f.parts.size() - 1)));
@@ -420,8 +421,26 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
                 ++femPak[b.indexOf(v)];
             } else if (kind == "bmd" || kind == "bf") {
                 skippedPc.insert("FEmulator scripts and text");
-            } else if (kind == "spd") {
-                skippedPc.insert("FEmulator SPD");
+            } else if (kind == "spd" && L.size() > fem + 3) {
+                // FEmulator/SPD/[folders/]<file>.spd/<texture or sprite>: put in the game's sprite file when the
+                // archive is built (adapt.hpp), as the PC version's SPD emulator does.
+                size_t c = std::string::npos;
+                for (size_t i = fem + 2; i + 1 < L.size(); ++i)
+                    if (ext(L[i]) == ".spd") {
+                        c = i;
+                        break;
+                    }
+                std::string file = c == std::string::npos || c + 2 != L.size() || !resolve ? std::string()
+                                                                                          : resolve(join(f.parts, fem + 2, c + 1));
+                if (isDoc(f)) continue;
+                if (file.empty() || !spd::isLooseName(f.parts.back())) {
+                    skippedPc.insert(c == std::string::npos || c + 2 != L.size() || !spd::isLooseName(f.parts.back())
+                                         ? "FEmulator SPD"
+                                         : "FEmulator SPD (file not found)");
+                    continue;
+                }
+                v.files.push_back({f.abs, file + "/" + f.parts.back()});
+                ++femSpd[b.indexOf(v)];
             } else if (kind == "awb" || kind == "acb") {
                 skippedPc.insert("FEmulator audio");
             } else {
@@ -545,7 +564,14 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
             std::vector<std::string> left;
             if (skippedPc.count("FEmulator scripts and text"))
                 left.push_back("scripts and text (.flow, .msg), which need Atlus' script compiler, a PC program");
-            if (skippedPc.count("FEmulator SPD")) left.push_back("sprite sheet changes (FEmulator SPD)");
+            if (auto n = femSpd.find(i); n != femSpd.end())
+                v.notes.push_back(std::to_string(n->second) + (n->second == 1 ? " texture or sprite" : " textures and sprites") +
+                                  " for the game's sprite files (FEmulator SPD): put in them when the app builds the mods.");
+            if (skippedPc.count("FEmulator SPD")) left.push_back("sprite files the app doesn't know how to place (FEmulator SPD)");
+            if (skippedPc.count("FEmulator SPD (file not found)"))
+                left.push_back(resolve ? "textures for sprite files the Switch version doesn't have"
+                                       : "textures for the game's sprite files (install it again once the app has read the "
+                                         "game's own files)");
             if (skippedPc.count("FEmulator audio"))
                 left.push_back("sound replacements (FEmulator AWB): the Switch version's sound files are encrypted differently");
             if (skippedPc.count("FEmulator PAK (container not found)"))

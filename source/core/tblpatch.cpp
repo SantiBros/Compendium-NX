@@ -88,10 +88,7 @@ std::vector<uint8_t> writeSections(const Sections& s) {
     return o;
 }
 
-struct NameSection {
-    std::vector<uint16_t> pointers;
-    std::vector<std::vector<uint8_t>> names;
-};
+}  // namespace
 
 bool readNames(const std::vector<uint8_t>& b, std::vector<NameSection>& out) {
     size_t pos = 0;
@@ -143,8 +140,6 @@ std::vector<uint8_t> writeNames(const std::vector<NameSection>& sections) {
     }
     return o;
 }
-
-}  // namespace
 
 bool isP5Table(const std::string& table) { return kTables.count(toUpper(table)) > 0; }
 

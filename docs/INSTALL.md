@@ -69,8 +69,9 @@ The file list also helps with mods that leave out their CPK folder (a lone `BTL_
 `BASE/BATTLE/GUI/BTL_UI.PAK`): the app finds where the game keeps that file. And it tells the app which of a mod's
 files go inside one of the game's containers (`EN/INIT/DATMSG/datItemHelp.bmd` inside `EN/INIT/DATMSG.PAK`).
 
-While it runs from the game, the app also reads the game's own tables and containers that mods change in parts
-(Aemulus' table patches, files that go inside a container) and keeps them in `original/p5r/files/`, so mods you
+While it runs from the game, the app also reads the game's own files that mods change in parts (tables for Aemulus'
+table patches, containers for files that go inside them, and the text, names and sprite sheets an English mod brings,
+in English and in your language) and keeps them in `original/p5r/files/`, so mods you
 install later are adapted without opening the app from the game again. A mod that needs one the app doesn't have yet
 says so in its details (**Needs some of the game's own files…**): open the app this way once more and it's done.
 (Holding only **R** is enough for this part; **L** matters for reading `PATCH1.CPK`.)
@@ -102,10 +103,12 @@ parts it couldn't use (for example, `.flow` scripts that need Atlus' script comp
 the top of the list, on.
 
 **What the app adapts.** When it builds your mods, Compendium also: puts a mod's English files where the game looks
-in your language (so English-only mods work with the game in Spanish, French, Italian or German, with their text in
-English); applies Aemulus' table patches (`tblpatches`) and binary patches (`binarypatches`) to the game's own files;
-puts files that belong inside the game's containers into them, merging containers several mods bring; and turns
-emulator patches (`.pchtxt`) into `.ips` files. Each mod's details in **My mods** say what was done for it.
+in your language (so English-only mods work with the game in Spanish, French, Italian or German), with the game's own
+text, names, tables and sprites in your language wherever the mod didn't change them; applies Aemulus' table patches
+(`tblpatches`) and binary patches (`binarypatches`) to the game's own files; puts files that belong inside the game's
+containers into them, merging containers several mods bring; puts together text (`.bmd`) and sprite sheets (`.spd`)
+several mods change, and loose textures and sprites for a sheet; and turns emulator patches (`.pchtxt`) into `.ips`
+files. Each mod's details in **My mods** say what was done for it.
 
 ## Load order and turning mods off
 
@@ -137,8 +140,8 @@ password; the link is kept encrypted on the console. Step by step, with privacy 
 - **Load mods with:** PATCH1.CPK (the default, no plugin) or p5rcbt (the Skyline plugin, game version 1.0.2).
   Switching moves your mods from one to the other.
 - **Game language:** Automatic (the console's) or English, Spanish, French, Italian, German: the language mods made
-  for another one are adapted to. **Use mods made for other languages** turns those copies off (for those who'd
-  rather keep their language's text than see a mod's English text).
+  for another one are adapted to (their text, names and sprites are the game's own in that language wherever the mod
+  didn't change them). **Use mods made for other languages** turns those copies off.
 - **The game's own files:** whether they were read, and how.
 - **p5rcbt:** install it from GitHub, and change its options (60 FPS, the PC version's settings menu, logging).
 - **Background add-ons:** the sysmodules in `atmosphere/contents`, which ones are known, and turning them off.
@@ -156,7 +159,7 @@ sd:/switch/Compendium/
 ├── inbox/             archives to install from Add mods
 ├── music/p5r/         your songs for the background music
 ├── music/mega/        songs downloaded from your MEGA folder
-├── original/p5r/      the game's own PATCH1.CPK and file list; files/: tables and containers mods need
+├── original/p5r/      the game's own PATCH1.CPK and file list; files/: tables, containers, text mods need
 ├── mega.json          the MEGA folder link (encrypted) and the folders picked
 ├── secret.bin         the random value the link's encryption key is made from
 ├── backup/            files that were on the SD card where the app writes (put back later)
@@ -206,6 +209,7 @@ had set aside. Then delete `switch/Compendium/`.
 | **The phone can't open the address** | Phone and Switch must be on the same Wi-Fi, not a guest network that isolates devices. The address works only while the screen is open. |
 | **The game's own files say "Not read yet"** | Do the [one-time step](#the-games-own-files-one-time-step-recommended): hold **L and R** while starting the game, keep holding until the Homebrew Menu opens, then open Compendium. |
 | **A mod works in English but not with the game in another language** | Since 0.0.6 the app adapts it: check **Settings → Game language** shows the language the game runs in, and **Use mods made for other languages** is on. |
+| **An English mod shows English text where it didn't change anything** | The app needs the game's own text files to keep your language in them: open the app from the game once (hold **L and R** while starting Persona 5 Royal). The mod's details in **My mods** say how many dialogs are now in your language. What the mod itself wrote stays in English. |
 | **A mod says "Needs some of the game's own files to finish adapting"** | Open the app from the game once (hold **R** while starting Persona 5 Royal): it reads the tables or containers the mod needs and finishes it. |
 | **A mod says its program patch is for another version** | Atmosphère only applies a program patch (`.ips`) to the game version it was made for. Look for a version of the mod made for yours. |
 | **A mod installed with 0.0.5 or earlier says to install it again** | Older versions left out Aemulus' table patches. Install the mod again: its patches are kept and applied now. |

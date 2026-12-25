@@ -43,8 +43,9 @@ patches the game's code, so it only works with version 1.0.2.
         │
         ▼  Library::apply()
  every enabled mod, lowest priority first
-        │  adapt::plan() / adapt::run(): language copies, table and binary patches,
-        │  files put into the game's containers         source/core/adapt.cpp
+        │  adapt::plan() / adapt::run(): language copies (in the game's language where the
+        │  mod didn't change them), table and binary patches, text and sprite sheets several
+        │  mods change put together, files put into the game's containers   source/core/adapt.cpp
         ▼  (the game's own files they need: original/p5r/files/)
  cpk::build()                                           source/core/cpk.cpp
         ▼
@@ -173,9 +174,30 @@ the archive as they are, as before, and the mod says so.
 1. **The game's language.** The game reads `<language>/<path>` before `BASE/<path>`, and its language is the
    console's (Spanish for Spain and Latin America, French for France and Canada, German, Italian; English for the
    rest). For every mod that brings a file in `EN/` (or another language's folder) but not in the game's, a copy at
-   the game's language's path is added, pointing at the same file. The text in it stays the mod's. `Settings → Game
-   language` can choose another language, and `Use mods made for other languages` turns the copies off.
-2. **Aemulus' table patches** (`tbl::` in `tblpatch.cpp`, ported from Aemulus' `TblPatch.cs`). The tables are
+   the game's language's path is added, pointing at the same file. `Settings → Game language` can choose another
+   language, and `Use mods made for other languages` turns the copies off.
+2. **The game's language inside those copies** (`textloc.cpp`). A copy whose game file exists in both languages is
+   compared with the game's file in the mod's language, piece by piece, and every piece the mod left as it was is
+   taken from the game's file in the player's language (or `BASE/<path>`, if the game has none there):
+   - `.bmd` message scripts and the message script inside `.bf` flow scripts (`atlusmsg.cpp`), dialog by dialog.
+     Dialogs are paired by name (the k-th dialog of a name with the k-th), so duplicate names work; the mod's order
+     stays, so the script's code still shows every dialog by its number. Speaker names are translated by pairing the
+     same dialogs' speakers in both languages (the most common pairing wins). A `.bf` keeps the mod's code: only its
+     message section is swapped and the sections after it move.
+   - `NAME.TBL`, name by name (only when its names are laid out one after another, as the game's are).
+   - `.ftd`, `.ctd`, `.ttd` tables, record by record (records are fixed-size; only when the three files have the same
+     entries and record sizes).
+   - `.spd` sprite sheets (`spd.cpp`), texture by texture: a texture the mod changed, or changed a sprite on, comes
+     from the mod with every sprite on it; the rest, and their sprites, are the game's. Only when the game's sheets in
+     both languages have the same textures and sprites, each sprite on the same texture.
+   - Fonts (`.fnt`) can't be mixed: P5R's English text is written with Persona 5's charset and the other languages
+     with an "EFIGS" one that keeps á, é, ñ… where the English font has other characters, so a font made for English
+     is only copied if the game's two fonts are byte for byte the same (and not until the app has read them).
+   What stays the mod's and was written in an EFIGS language is rewritten for the English game's charset
+   (`transcode`: the characters it lacks become plain letters, "¿Qué?" → "Que?"; the table comes from Atlus Script
+   Tools' `P5.tsv` and `P5R_EFIGS.tsv`, `tools/charsets.py`). English text needs nothing: every character English uses
+   sits in the same place in both. A file that can't be read is used as it is and noted.
+3. **Aemulus' table patches** (`tbl::` in `tblpatch.cpp`, ported from Aemulus' `TblPatch.cs`). The tables are
    `BASE/BATTLE/TABLE/<NAME>.TBL` and `<language>/BATTLE/TABLE/NAME.TBL`: sections of a big-endian size and that many
    bytes, padded to 16. A `.tblpatch` is a 3-letter table code (`SKL`, `UNT`, `NME`…), a big-endian 64-bit offset into
    the file and the bytes (for `NAME`, a section byte, a 16-bit index and the name). A `.tbp` is JSON:
@@ -184,9 +206,23 @@ the archive as they are, as before, and the mod says so.
    in each mod, `.tblpatch` files before `.tbp` (Aemulus' order). A section patch past the end makes the section
    longer; a changed name moves the names after it; a name past the end is added after `RESERVE` names. Patches that
    don't fit are skipped and noted.
-3. **Aemulus' binary patches** (`binarypatches/*.bp`, JSON `{"file","offset","data"}`): the bytes are written at
+4. **Aemulus' binary patches** (`binarypatches/*.bp`, JSON `{"file","offset","data"}`): the bytes are written at
    the offset (zeros up to it if the file is shorter), onto the highest copy a mod brings or the game's own.
-4. **Containers** (`pak.cpp`). Atlus' PAK format, as TGE's AtlusFileSystemLibrary reads it: version 1 (252-byte names,
+5. **Files several mods bring, put together** (Aemulus' `BmdMerger`). In the game's language folder and `BASE/`,
+   two or more mods' copies of the same `.bmd` are merged onto the game's own: lowest mod first, each dialog that
+   differs from the game's replaces it or is added, so a dialog only one mod changed keeps that change and the
+   higher mod wins where both changed it (Aemulus compares each mod with the merged result; comparing with the game's
+   own does the same without its corner cases). `.spd` sheets the same way, texture by texture and sprite by sprite.
+   Copies still in another language (their localizing waits for the game's files) aren't merged: the highest wins.
+6. **Loose textures and sprites for a sprite sheet** (`spd::patch`). A file next to the game's `<folder>/X.SPD`, in
+   `<folder>/X/` or `<folder>/X.SPD/`: Aemulus' `<description>[<texture id>].dds` replaces that texture's data and
+   `<sprite id>.spdspr` that sprite's 160-byte entry; the PC SPD emulator's `tex_<id>.dds` replaces a texture (its
+   width and height taken from the DDS header; `tex_<id>~<ids>.dds` adds it as a new texture for all of its sprites
+   but those), `spr_<ids>.dds` adds a new texture for those sprites (`spr_3_5-7`: 3, 5, 6, 7), each with its
+   `spr_<id>.spdspr` if there is one (a new sprite needs it). A sheet whose textures keep their sizes is written back
+   in its own layout; otherwise it's laid out anew as PersonaSpriteTools builds them (header, texture entries, sprite
+   entries, the textures one after another).
+7. **Containers** (`pak.cpp`). Atlus' PAK format, as TGE's AtlusFileSystemLibrary reads it: version 1 (252-byte names,
    data aligned to 64, 256 zero bytes at the end), versions 2 and 3 (a count, then 32- or 24-byte names and sizes,
    either byte order; Persona 5's are big-endian). With the game's file list read, a mod's file the game doesn't have
    is looked for inside a container: the deepest of its folders that the game has as `<folder>.PAK`, `.BIN`, `.PAC`
@@ -195,11 +231,14 @@ the archive as they are, as before, and the mod says so.
    inside the container goes into that one. The job starts from the game's own container and applies, lowest mod
    first, each mod's whole copy of it (only the members that differ from the game's, so two mods' containers add up)
    and then its loose members. A whole container copied for another language is compared with the game's container
-   of its own language, so only what the mod changed goes over yours. A job is only made when there's something to
-   merge: one mod's container alone goes in as it is.
+   of its own language, so only what the mod changed goes over yours, and those changed members are put in your
+   language as in step 2. A loose member copied for the game's language is put in your language the same way. When
+   two mods change the same `.bmd` or `.spd` inside the container, they're merged as in step 5. A job is only made
+   when there's something to merge: one mod's container alone goes in as it is.
 
-The copies come first, so a member copied for the game's language goes into that language's container; tables and
-binary patches next, so a patched table that lives inside a container would go into it.
+The copies come first, then putting them in the game's language (so table patches go onto a `NAME.TBL` that's
+already in your language), tables and binary patches next (so a patched table that lives inside a container would go
+into it), then merges and loose sprites, then containers.
 
 ## The game's own files
 
@@ -216,7 +255,11 @@ their file tables in memory; CRILAYLA-compressed entries are decompressed) and k
 so they're there afterwards when the app opens from the Album or another game. A file the game's own `PATCH1.CPK`
 has in `PATCH1/` is taken from there (it's what the game reads). A file inside a container is taken from the kept
 container. When the app opens from the game, it also keeps the 16 battle tables Aemulus' patches change. Everything
-in `original/p5r/files/` is dropped when the game's version changes (`version.txt`), and read again.
+in `original/p5r/files/` is dropped when the game's version changes (`version.txt`), and read again. A build can look
+up thousands of them (one big text mod brings nearly 3,000 files, each needed in two languages), so what's known is
+checked once per build: the game's `PATCH1.CPK` file table is read once, files found nowhere aren't looked for again
+until something changes (the game's file list, running as the game, the update), and the last container read for
+files inside it stays read.
 
 ## Program patches
 
@@ -352,8 +395,12 @@ source/core/            no Switch or interface code
   persona_layout.*      recognizing mod archives
   installer.*           unpacking an archive, merging the chosen options
   library.*             the mod library, load order, conflicts, building, backups, the game's own files kept
-  adapt.*               adapting while building: language copies, patches, containers
-  tblpatch.*, pak.*     Aemulus' table patches, Atlus' PAK containers
+  adapt.*               adapting while building: language copies, patches, merges, containers
+  textloc.*             a mod's file in the game's language; which files merge; whether a font fits
+  atlusmsg.*            Atlus' message scripts (.bmd) and the ones inside flow scripts (.bf); charsets
+  atlus_charsets.inc    where the English and EFIGS charsets differ (made by tools/charsets.py)
+  spd.*                 Persona 5's sprite sheets (.spd): localize, merge, loose textures and sprites
+  tblpatch.*, pak.*     Aemulus' table patches (and NAME.TBL), Atlus' PAK containers
   exefs.*               emulator patches (.pchtxt) to IPS32, program build ids
   mega.*, secret.*      MEGA folder links (read-only), sealing the link kept on the SD card
   games.*               the supported (and planned) games

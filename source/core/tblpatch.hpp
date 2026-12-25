@@ -50,4 +50,12 @@ std::set<std::string> tables(const std::vector<Op>& ops);
 bool apply(std::vector<uint8_t>& tableBytes, const std::string& table, const std::vector<Op>& ops,
            std::vector<std::string>& warnings);
 
+// NAME.TBL: pairs of sections, the names' 16-bit offsets and the names (zero-terminated), each 16-byte aligned.
+struct NameSection {
+    std::vector<uint16_t> pointers;
+    std::vector<std::vector<uint8_t>> names;
+};
+bool readNames(const std::vector<uint8_t>& bytes, std::vector<NameSection>& out);
+std::vector<uint8_t> writeNames(const std::vector<NameSection>& sections);
+
 }  // namespace mm::tbl

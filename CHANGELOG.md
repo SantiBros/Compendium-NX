@@ -3,6 +3,55 @@
 All notable changes to Compendium. Versions 0.0.x are test versions: 0.1.0 will be the first one that works
 without problems on a Switch.
 
+## [0.0.7]
+
+**English mods keep your language, and mods that change the same text work together.** With the game in Spanish,
+French, Italian or German, a mod made for the English game brought all of its text in English, even the lines it
+never touched, and when two mods changed the same text file only the top one counted. Both are fixed while the app
+builds `PATCH1.CPK`, and each mod's details say what was done.
+
+### Added
+- **Your language wherever an English mod didn't change anything.** The copies of a mod's English files made for the
+  game's language (0.0.6) now take from the game's own file in your language every piece the mod left as the English
+  game has it, and keep the mod's own changes as it made them:
+  - dialogs and choices in message scripts (`.bmd`) and in the text inside flow scripts (`.bf`), with their speakers'
+    names, in the mod's order so its scripts still find every line;
+  - names of skills, items, Personas and enemies in `NAME.TBL` (Aemulus' NAME table patches then go on top);
+  - records of the game's tables (`.ftd`, `.ctd`, `.ttd`), such as chat titles;
+  - textures of sprite sheets (`.spd`), each with the sprites on it;
+  - inside containers too: the text a mod changes in `EN/INIT/DATMSG.PAK`, whole or as loose files.
+  Text written for French, Italian, German or Spanish that ends up in the English game is rewritten for its font
+  (which has no accents: "¿Qué?" becomes "Que?").
+- **Several mods' changes to one text file or sprite sheet, put together**, as Aemulus merges BMD files: dialog by
+  dialog for `.bmd`, texture by texture and sprite by sprite for `.spd`, onto the game's own, in the game's language
+  folder and `BASE/`, and inside containers. Only where two mods change the same dialog or texture does the higher
+  one win. My mods shows these as shared files, not as one mod replacing the other.
+- **Loose textures and sprites for a sprite sheet**: Aemulus' `<name>[<id>].dds` and `<id>.spdspr` in a folder named
+  after the sheet, and the PC version's SPD emulator's `tex_<id>.dds`, `tex_<id>~<ids>.dds`, `spr_<ids>.dds` and
+  `spr_<id>.spdspr`, are put into the game's `.spd` when the app builds your mods.
+- **PC mods: FEmulator SPD** (`FEmulator/SPD/<sheet>.spd/…`) is converted: its textures and sprites go into the game's
+  sprite sheet.
+
+### Changed
+- **A font made for the English game is only used in another language if the game's own fonts for both are the
+  same.** Persona 5 Royal writes English with one charset and French, Italian, German and Spanish with another, which
+  keeps á, é, ñ… where the English font has other characters: an English font in the Spanish game would show the
+  wrong letters. Until the app has read the game's fonts, it isn't used there, and the mod says so.
+- Archives built by earlier versions are built again once.
+- Looking up the game's own files is checked once per build, so mods with thousands of text files build quickly.
+- Notes about files waiting for the game's own are counted, not listed one by one.
+
+### Known limits
+- What a mod itself wrote or drew stays in its language: lines, names and pictures it changed, and words in its
+  textures (`.dds`).
+- Aemulus' `.flow` scripts (and the `.msg` text they bring in) still can't be compiled on the console: that needs
+  Atlus Script Tools' whole FlowScript compiler and decompiler (about 28,000 lines of C#) and the game's function
+  library. None of the 82 Persona 5 Royal mods for Switch on GameBanana uses them. The same goes for Reloaded-II's
+  FEmulator BF and BMD.
+- Aemulus' sprite patches (`spdpatches/*.spdp`) are applied on a PC by a separate, closed program whose rules aren't
+  published; Aemulus' merging of loose sounds into `.acb`/`.awb` rewrites CRI's sound tables with PC tools. Whole
+  sprite sheets and sound files are used as they are.
+
 ## [0.0.6]
 
 **Mods made for another language, version or tool now work, and the music can come from MEGA.** Most of the mods that

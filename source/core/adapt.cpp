@@ -5,6 +5,8 @@
 
 #include "log.hpp"
 #include "pak.hpp"
+#include "spd.hpp"
+#include "textloc.hpp"
 
 namespace mm::adapt {
 
@@ -137,6 +139,33 @@ long topInput(const std::vector<Input>& inputs, const std::string& path) {
     return best;
 }
 
+// A container member's name to compare by: "../../INIT/x.bmd" and "init/x.bmd" are the same file.
+std::string memberKey(std::string name) {
+    std::replace(name.begin(), name.end(), '\\', '/');
+    while (name.rfind("../", 0) == 0) name.erase(0, 3);
+    return toLower(name);
+}
+
+std::string fileNameOf(const std::string& path) {
+    auto slash = path.find_last_of("/\\");
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+std::string folderOf(const std::string& path) { return toUpper(path.substr(0, path.find('/'))); }
+
+std::string number(size_t n) {
+    auto s = std::to_string(n);
+    for (int i = int(s.size()) - 3; i > 0; i -= 3) s.insert(size_t(i), ",");
+    return s;
+}
+
+// What the build put in the player's language, per mod and kind, for its notes.
+struct Tally {
+    size_t files = 0, fromGame = 0, fromMod = 0, failed = 0, waiting = 0, fontsLeftOut = 0;  // files: fonts that fit
+    std::string from;        // the mod's language folder
+    std::string firstFail;   // a file and why
+};
+
 }  // namespace
 
 const std::vector<std::string>& languageFolders() {
@@ -189,19 +218,21 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
                 Input c = inputs[from];
                 c.carriedFrom = c.source.path;
                 c.source.path = G + c.source.path.substr(c.source.path.find('/'));
-                ++fromCount[toUpper(c.carriedFrom.substr(0, c.carriedFrom.find('/')))];
+                // A font is told about once the build knows whether it fits (run()).
+                if (loc::kindOf(c.source.path) != loc::Kind::Font)
+                    ++fromCount[toUpper(c.carriedFrom.substr(0, c.carriedFrom.find('/')))];
                 copies.push_back(std::move(c));
             }
             for (const auto& [from, n] : fromCount)
                 addNote(p, owner,
                         "Made for the game in " + languageName(from) + ": " + plural(n, "file is", "files are") +
-                            " also used with the game in " + languageName(G) + " (its text stays in " + languageName(from) +
-                            ").");
+                            " also used with the game in " + languageName(G) + ".");
         }
         inputs.insert(inputs.end(), copies.begin(), copies.end());
     }
 
     // 2. Patches, lowest owner first; in each mod, .tblpatch files before .tbp files (as Aemulus).
+    std::vector<Job> patchJobs;
     std::vector<PatchFile> sorted = patches;
     std::stable_sort(sorted.begin(), sorted.end(), [](const PatchFile& a, const PatchFile& b) {
         if (a.owner != b.owner) return a.owner < b.owner;
@@ -267,8 +298,7 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
             job.needs.push_back(job.path);
         }
         job.owner = std::max(opsTop, job.baseOwner);
-        for (const auto& n : job.needs) p.needed.insert(n);
-        p.jobs.push_back(job);
+        patchJobs.push_back(job);
     };
     for (const auto& t : tableOrder) {
         auto& job = tableJobs[t];
@@ -280,9 +310,44 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
         for (const auto& o : job.binaryOps) top = std::max(top, o.owner);
         settle(job, top);
     }
+    auto finish = [&](std::vector<Job> jobs) {
+        for (auto& j : jobs) {
+            for (const auto& n : j.needs) p.needed.insert(n);
+            p.jobs.push_back(std::move(j));
+        }
+    };
+    if (!game.find) {
+        finish(std::move(patchJobs));
+        p.inputs = std::move(inputs);
+        return p;
+    }
 
-    // 3. Files inside containers, and containers several mods bring whole.
-    if (!game.find) return (p.inputs = std::move(inputs), p);
+    // 3. Files made for another language, in the game's: their text, names and sprites (and whether a font fits).
+    std::vector<Job> localizeJobs;
+    for (const auto& in : inputs) {
+        if (in.owner < 0 || in.carriedFrom.empty()) continue;
+        if (loc::kindOf(in.source.path) == loc::Kind::None) continue;
+        auto [folder, rest] = splitLayer(in.source.path);
+        auto spelled = game.find(in.source.path);
+        if (!spelled.empty() && containerExt(spelled)) continue;
+        auto shown = spelled.empty() ? game.find("BASE/" + rest) : spelled;
+        auto from = game.find(in.carriedFrom);
+        if (shown.empty() || from.empty()) continue;  // a file of the mod's own, or inside a container (step 5)
+        Job j;
+        j.kind = Job::Kind::Localize;
+        j.path = in.source.path;
+        j.owner = in.owner;
+        j.gameFile = shown;
+        Job::Part pt;
+        pt.owner = in.owner;
+        pt.path = in.source.path;
+        pt.carriedFrom = from;
+        j.parts.push_back(pt);
+        j.needs = {from, shown};
+        localizeJobs.push_back(std::move(j));
+    }
+
+    // What the archive will have once the jobs above have run.
     struct Entry {
         std::string path;
         int owner;
@@ -290,15 +355,71 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
         bool local;  // a file on disk (not a CPK entry)
         fs::path file;
     };
-    std::vector<Entry> entries;  // what the archive will have once the jobs above have run
+    std::vector<Entry> entries;
     {
         std::set<std::string> replaced;
-        for (const auto& j : p.jobs) replaced.insert(key(j.path));
+        for (const auto& j : patchJobs) replaced.insert(key(j.path));
         for (const auto& in : inputs)
             if (!replaced.count(key(in.source.path)))
                 entries.push_back({in.source.path, in.owner, in.carriedFrom, !in.source.fromArchive(), in.source.file});
-        for (const auto& j : p.jobs) entries.push_back({j.path, j.owner, "", false, {}});
+        for (const auto& j : patchJobs) entries.push_back({j.path, j.owner, "", false, {}});
     }
+
+    // 4. Files several mods bring, and loose textures and sprites for a sprite file: put together.
+    std::vector<Job> mergeJobs;
+    {
+        std::map<std::string, Job> byFile;
+        std::vector<std::string> order;
+        auto job = [&](const std::string& file) -> Job& {
+            auto k = key(file);
+            auto& j = byFile[k];
+            if (j.path.empty()) {
+                j.kind = Job::Kind::Merge;
+                j.path = file;
+                order.push_back(k);
+            }
+            return j;
+        };
+        for (const auto& e : entries) {
+            if (e.owner < 0) continue;
+            auto [folder, rest] = splitLayer(e.path);
+            if (folder != g && folder != "base") continue;  // what the game reads (PATCH1/ files aren't merged)
+            auto spelled = game.find(e.path);
+            if (!spelled.empty()) {
+                if (loc::mergeable(spelled) && !containerExt(spelled)) job(spelled).parts.push_back({e.owner, e.path, "", "", "", ""});
+                continue;
+            }
+            // "<folder>/X/tex_3.dds" or "<folder>/X.SPD/tex_3.dds": for the game's <folder>/X.SPD.
+            auto name = fileNameOf(e.path);
+            if (!spd::isLooseName(name)) continue;
+            auto dir = e.path.substr(0, e.path.size() - name.size());
+            if (dir.size() < 2) continue;
+            dir.pop_back();
+            auto found = endsWithI(dir, ".spd") ? game.find(dir) : game.find(dir + ".SPD");
+            if (found.empty()) continue;
+            job(found).parts.push_back({e.owner, e.path, "", "", "", name});
+        }
+        for (const auto& k : order) {
+            auto& j = byFile[k];
+            std::set<int> wholeOwners;
+            bool loose = false;
+            for (const auto& pt : j.parts) {
+                if (pt.loose.empty()) wholeOwners.insert(pt.owner);
+                else loose = true;
+            }
+            if (wholeOwners.size() < 2 && !loose) continue;
+            std::stable_sort(j.parts.begin(), j.parts.end(), [](const Job::Part& a, const Job::Part& b) {
+                if (a.owner != b.owner) return a.owner < b.owner;
+                return a.loose.empty() && !b.loose.empty();  // a mod's whole file before its loose pieces
+            });
+            j.owner = j.parts.back().owner;
+            j.needs.push_back(j.path);
+            mergeJobs.push_back(std::move(j));
+        }
+    }
+
+    // 5. Files inside containers, and containers several mods bring whole.
+    std::vector<Job> containerJobs;
     std::map<std::string, Job> containers;
     std::vector<std::string> containerOrder;
     auto part = [&](const std::string& container, Job::Part pt) {
@@ -314,12 +435,12 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
     for (const auto& e : entries) {
         if (e.owner < 0) continue;
         auto [folder, rest] = splitLayer(e.path);
-        if (folder.empty() || folder == "patch1") continue;
+        if (folder != g && folder != "base") continue;  // what the game reads: other languages' folders it doesn't
         auto spelled = game.find(e.path);
         if (!spelled.empty()) {
             if (!containerExt(spelled)) continue;
             if (e.local && extOf(spelled) == ".bin" && !pak::fileLooksLikePak(e.file)) continue;
-            Job::Part pt{e.owner, e.path, "", ""};
+            Job::Part pt{e.owner, e.path, "", "", "", ""};
             if (!e.carriedFrom.empty()) {
                 auto from = game.find(e.carriedFrom);
                 pt.diffBase = from.empty() ? e.carriedFrom : from;
@@ -337,7 +458,10 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
             for (const char* x : {".PAK", ".BIN", ".PAC", ".ARC"})
                 if (found.empty()) found = game.find(prefix + x);
             if (found.empty()) continue;
-            part(found, {e.owner, e.path, joinParts(parts, k, parts.size()), ""});
+            Job::Part pt{e.owner, e.path, joinParts(parts, k, parts.size()), "", "", ""};
+            const auto kind = loc::kindOf(e.path);
+            if (!e.carriedFrom.empty() && kind != loc::Kind::None && kind != loc::Kind::Font) pt.carriedFrom = e.carriedFrom;
+            part(found, pt);
             break;
         }
     }
@@ -357,21 +481,36 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
         });
         job.owner = job.parts.back().owner;
         job.needs.push_back(job.path);
-        for (const auto& pt : job.parts)
-            if (!pt.diffBase.empty() && std::find(job.needs.begin(), job.needs.end(), pt.diffBase) == job.needs.end())
-                job.needs.push_back(pt.diffBase);
-        for (const auto& n : job.needs) p.needed.insert(n);
-        p.jobs.push_back(std::move(job));
+        for (const auto& pt : job.parts) {
+            for (const auto* n : {&pt.diffBase, &pt.carriedFrom})
+                if (!n->empty() && std::find(job.needs.begin(), job.needs.end(), *n) == job.needs.end()) job.needs.push_back(*n);
+        }
+        containerJobs.push_back(std::move(job));
     }
+    finish(std::move(localizeJobs));
+    finish(std::move(patchJobs));
+    finish(std::move(mergeJobs));
+    finish(std::move(containerJobs));
     p.inputs = std::move(inputs);
     return p;
 }
 
 std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
+    const std::string G = languageFolder(game.language);
     std::vector<Input> inputs = std::move(p.inputs);
+    std::vector<char> dead(inputs.size(), 0);
+    // (path key, owner) -> the input, the latest one; path key -> every input there.
+    std::map<std::pair<std::string, int>, size_t> at;
+    std::map<std::string, std::vector<size_t>> byKey;
+    auto index = [&](size_t i) {
+        auto k = key(inputs[i].source.path);
+        at[{k, inputs[i].owner}] = i;
+        byKey[k].push_back(i);
+    };
+    for (size_t i = 0; i < inputs.size(); ++i) index(i);
     fs::create_directories(workDir);
     auto original = [&](const std::string& path) -> std::optional<std::vector<uint8_t>> {
-        if (!game.original) return std::nullopt;
+        if (!game.original || path.empty()) return std::nullopt;
         auto f = game.original(path);
         if (!f) return std::nullopt;
         try {
@@ -381,33 +520,97 @@ std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
         }
     };
     auto findInput = [&](const std::string& path, int owner) -> long {
-        auto k = key(path);
-        for (size_t i = inputs.size(); i-- > 0;)
-            if (inputs[i].owner == owner && key(inputs[i].source.path) == k) return long(i);
-        return -1;
+        auto it = at.find({key(path), owner});
+        if (it == at.end() || dead[it->second]) return -1;
+        return long(it->second);
     };
+    size_t outputs = 0;
+    // The job's result in place of what was at its path (and of the inputs it used); a Localize job's only in place
+    // of the one mod's file it changed.
     auto output = [&](const Job& job, const std::vector<uint8_t>& bytes, const std::set<size_t>& consumed) {
-        auto file = workDir / storedPath(job.path);
+        // Its own file: two jobs can make the same path (two mods' copies, then those put together).
+        const size_t n = outputs++;
+        auto file = workDir / std::to_string(n / 500) / (std::to_string(n) + "-" + fatSafeName(fileNameOf(job.path)));
         fs::create_directories(file.parent_path());
         writeFileAtomic(file, std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
-        auto k = key(job.path);
-        std::vector<Input> kept;
-        for (size_t i = 0; i < inputs.size(); ++i)
-            if (!consumed.count(i) && !(key(inputs[i].source.path) == k && inputs[i].owner >= kGameOwner))
-                kept.push_back(std::move(inputs[i]));
-        inputs = std::move(kept);
+        for (size_t i : consumed) dead[i] = 1;
+        if (job.kind != Job::Kind::Localize)
+            for (size_t i : byKey[key(job.path)])
+                if (inputs[i].owner >= kGameOwner) dead[i] = 1;
         Input out;
         out.source.path = job.path;
         out.source.file = file;
         out.owner = job.owner;
         inputs.push_back(std::move(out));
+        dead.push_back(0);
+        index(inputs.size() - 1);
     };
     const std::string waiting =
         "Needs some of the game's own files to finish adapting; open the app from the game once (hold R while "
         "starting Persona 5 Royal) and it reads them.";
+    std::set<std::pair<std::string, int>> foreign;  // made for another language and still in it (path key, owner)
+    std::map<std::pair<int, loc::Kind>, Tally> tallies;
+    std::map<int, std::pair<size_t, std::vector<std::string>>> mergedFiles;  // owner -> files put together
+    auto tally = [&](int owner, loc::Kind kind, const std::string& from) -> Tally& {
+        auto& t = tallies[{owner, kind}];
+        if (t.from.empty()) t.from = from;
+        return t;
+    };
+    // A file made for another language in the game's. Nothing (noted in its tally) if it can't be done.
+    auto localize = [&](int owner, const std::string& path, const std::vector<uint8_t>& mod, const std::vector<uint8_t>& inMod,
+                        const std::vector<uint8_t>& inGame, const std::string& fromFolder) -> std::optional<std::vector<uint8_t>> {
+        const auto kind = loc::kindOf(path);
+        auto& t = tally(owner, kind, fromFolder);
+        loc::Stats st;
+        std::string why;
+        auto out = loc::localize(kind, mod, inMod, inGame, fromFolder, G, st, &why);
+        if (!out) {
+            if (!t.failed++) t.firstFail = path + " (" + why + ")";
+            return std::nullopt;
+        }
+        ++t.files;
+        t.fromGame += st.fromGame;
+        t.fromMod += st.fromMod;
+        return out;
+    };
 
     for (auto& job : p.jobs) {
         try {
+            if (job.kind == Job::Kind::Localize) {
+                const auto& pt = job.parts[0];
+                long idx = findInput(pt.path, pt.owner);
+                if (idx < 0) continue;
+                const auto kind = loc::kindOf(job.path);
+                const auto fromFolder = folderOf(pt.carriedFrom);
+                auto inMod = original(pt.carriedFrom), inGame = original(job.gameFile);
+                if (!inMod || !inGame) {
+                    ++tally(pt.owner, kind, fromFolder).waiting;
+                    foreign.insert({key(job.path), pt.owner});
+                    // A font made for another language could show the wrong letters: not until it's known to fit.
+                    if (kind == loc::Kind::Font) dead[size_t(idx)] = 1;
+                    continue;
+                }
+                if (kind == loc::Kind::Font) {
+                    if (loc::fontFits(*inMod, *inGame)) {
+                        ++tally(pt.owner, kind, fromFolder).files;
+                    } else {
+                        dead[size_t(idx)] = 1;
+                        ++tally(pt.owner, kind, fromFolder).fontsLeftOut;
+                        log::info("left out " + job.path + ": made for the game in " + languageName(fromFolder) +
+                                  ", whose font differs from the " + languageName(G) + " one");
+                    }
+                    continue;
+                }
+                auto bytes = readInput(inputs[size_t(idx)], workDir);
+                auto out = localize(pt.owner, job.path, bytes, *inMod, *inGame, fromFolder);
+                if (!out) {
+                    foreign.insert({key(job.path), pt.owner});
+                    continue;
+                }
+                output(job, *out, {size_t(idx)});
+                continue;
+            }
+
             if (job.kind == Job::Kind::Table || job.kind == Job::Kind::Binary) {
                 std::vector<uint8_t> base;
                 long bi = job.basePath.empty() ? -1 : findInput(job.basePath, job.baseOwner);
@@ -452,20 +655,92 @@ std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
                 continue;
             }
 
+            if (job.kind == Job::Kind::Merge) {
+                auto orig = original(job.path);
+                std::set<int> owners;
+                for (const auto& pt : job.parts) owners.insert(pt.owner);
+                if (!orig) {
+                    for (int o : owners) addNote(p, o, waiting + " (" + job.path + ")");
+                    log::warn("waiting for the game's " + job.path + " to put mods' changes to it together");
+                    continue;
+                }
+                std::vector<std::vector<uint8_t>> wholes;
+                std::vector<int> wholeOwners;
+                std::vector<spd::Loose> loose;
+                std::vector<int> looseOwners;
+                std::set<size_t> consumed;
+                bool stillForeign = false;
+                for (const auto& pt : job.parts) {
+                    long idx = findInput(pt.path, pt.owner);
+                    if (idx < 0) continue;
+                    consumed.insert(size_t(idx));
+                    if (pt.loose.empty()) {
+                        wholes.push_back(readInput(inputs[size_t(idx)], workDir));
+                        wholeOwners.push_back(pt.owner);
+                        if (foreign.count({key(pt.path), pt.owner})) stillForeign = true;
+                    } else {
+                        // The same name twice: the higher mod's.
+                        auto n = toLower(pt.loose);
+                        for (size_t i = 0; i < loose.size(); ++i)
+                            if (toLower(loose[i].name) == n) {
+                                loose.erase(loose.begin() + long(i));
+                                looseOwners.erase(looseOwners.begin() + long(i));
+                                break;
+                            }
+                        loose.push_back({pt.loose, readInput(inputs[size_t(idx)], workDir)});
+                        looseOwners.push_back(pt.owner);
+                    }
+                }
+                std::vector<uint8_t> result = *orig;
+                if (wholes.size() >= 2 && !stillForeign) {
+                    size_t changes = 0;
+                    std::string why;
+                    if (auto merged = loc::merge(job.path, *orig, wholes, changes, &why)) {
+                        result = std::move(*merged);
+                        for (int o : std::set<int>(wholeOwners.begin(), wholeOwners.end())) {
+                            auto& m = mergedFiles[o];
+                            if (m.first++ < 3) m.second.push_back(job.path);
+                        }
+                        log::info("put " + std::to_string(wholes.size()) + " mods' " + job.path + " together (" +
+                                  std::to_string(changes) + " changes)");
+                    } else {
+                        result = wholes.back();
+                        log::warn("couldn't put the mods' " + job.path + " together (" + why + "): the highest one's is used");
+                        addNote(p, wholeOwners.back(), "Its " + job.path + " and another mod's couldn't be put together (" + why +
+                                                           "); its own is used.");
+                    }
+                } else if (!wholes.empty()) {
+                    result = wholes.back();
+                }
+                if (!loose.empty()) {
+                    std::string why;
+                    auto r = spd::patch(result, loose, &why);
+                    if (!r) {
+                        for (int o : std::set<int>(looseOwners.begin(), looseOwners.end()))
+                            addNote(p, o, "Its textures and sprites for " + job.path + " couldn't be put in it (" + why + ").");
+                    } else {
+                        result = std::move(r->bytes);
+                        std::map<int, size_t> n;
+                        for (int o : looseOwners) ++n[o];
+                        for (const auto& [o, count] : n)
+                            addNote(p, o, plural(count, "texture or sprite was", "textures and sprites were") + " put in the game's " +
+                                              job.path + ".");
+                        for (const auto& s : r->skipped) addNote(p, looseOwners.back(), "Not put in " + job.path + ": " + s + ".");
+                    }
+                }
+                output(job, result, consumed);
+                continue;
+            }
+
             // A container.
             auto orig = original(job.path);
             if (!orig) {
-                std::set<size_t> drop;
                 for (const auto& pt : job.parts) {
                     addNote(p, pt.owner, waiting + " (" + job.path + ")");
                     // A whole container copied from another language would hide every file of this language's: no.
                     if (!pt.diffBase.empty())
-                        if (long i = findInput(pt.path, pt.owner); i >= 0) drop.insert(size_t(i));
+                        if (long i = findInput(pt.path, pt.owner); i >= 0) dead[size_t(i)] = 1;
                 }
-                std::vector<Input> kept;
-                for (size_t i = 0; i < inputs.size(); ++i)
-                    if (!drop.count(i)) kept.push_back(std::move(inputs[i]));
-                inputs = std::move(kept);
                 log::warn("waiting for the game's " + job.path + " to put mods' files in it");
                 continue;
             }
@@ -474,10 +749,24 @@ std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
                 continue;
             }
             pak::Pak origPak = pak::read(*orig);
+            auto origMember = [&](const pak::Pak& pk, const std::string& name) -> const pak::Entry* {
+                const auto k = memberKey(name);
+                for (const auto& e : pk.entries)
+                    if (memberKey(e.name) == k) return &e;
+                return nullptr;
+            };
             std::vector<uint8_t> result = *orig;
             bool resultIsPak = true;
             std::set<size_t> consumed;
             std::map<int, size_t> merged;
+            struct Change {
+                int owner;
+                std::string member;
+                std::vector<uint8_t> data;
+                long input;     // a loose file's input, used up once it's in
+                bool foreign;   // still in another language
+            };
+            std::vector<Change> pending;
             for (const auto& pt : job.parts) {
                 long idx = findInput(pt.path, pt.owner);
                 if (idx < 0) continue;
@@ -487,6 +776,7 @@ std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
                     if (!pak::looksLikePak(bytes)) {
                         result = std::move(bytes);  // not something to merge: it replaces what's below, as before
                         resultIsPak = false;
+                        pending.clear();
                         continue;
                     }
                     pak::Pak basePak = origPak;
@@ -502,17 +792,23 @@ std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
                     if (!resultIsPak) {
                         result = std::move(bytes);
                         resultIsPak = true;
+                        pending.clear();
                         continue;
                     }
-                    size_t n = 0;
                     for (const auto& e : modPak.entries) {
                         auto* be = basePak.find(e.name);
                         if (be && be->data == e.data) continue;
-                        std::string err;
-                        if (pak::replaceMember(result, e.name, e.data, &err)) ++n;
-                        else addNote(p, pt.owner, e.name + " couldn't be put in " + job.path + ": " + err + ".");
+                        Change c{pt.owner, e.name, e.data, -1, false};
+                        // Made for another language: what it didn't change inside the file is the game's.
+                        if (!pt.diffBase.empty() && be && loc::kindOf(e.name) != loc::Kind::None && loc::kindOf(e.name) != loc::Kind::Font) {
+                            auto* ge = origMember(origPak, e.name);
+                            auto out = ge ? localize(pt.owner, e.name, e.data, be->data, ge->data, folderOf(pt.diffBase))
+                                          : std::nullopt;
+                            if (out) c.data = std::move(*out);
+                            else c.foreign = true;
+                        }
+                        pending.push_back(std::move(c));
                     }
-                    merged[pt.owner] += n;
                     if (!pt.diffBase.empty())
                         addNote(p, pt.owner, "The files it changes in " + pt.diffBase + " were put in " + job.path +
                                                  " too, keeping the rest of the game's " + languageName(splitLayer(job.path).first) +
@@ -522,13 +818,59 @@ std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
                         addNote(p, pt.owner, pt.path + " couldn't be put in " + job.path + ": a mod replaces it with a file that isn't a container.");
                         continue;
                     }
-                    std::string err;
-                    if (pak::replaceMember(result, pt.member, bytes, &err)) {
-                        consumed.insert(size_t(idx));
-                        ++merged[pt.owner];
-                    } else {
-                        addNote(p, pt.owner, pt.path + " couldn't be put in " + job.path + ": " + err + ".");
+                    Change c{pt.owner, pt.member, std::move(bytes), idx, false};
+                    if (!pt.carriedFrom.empty()) {
+                        auto inMod = original(pt.carriedFrom);
+                        auto* ge = origMember(origPak, pt.member);
+                        std::optional<std::vector<uint8_t>> out;
+                        if (inMod && ge) out = localize(pt.owner, pt.path, c.data, *inMod, ge->data, folderOf(pt.carriedFrom));
+                        else if (!inMod) ++tally(pt.owner, loc::kindOf(pt.path), folderOf(pt.carriedFrom)).waiting;
+                        if (out) c.data = std::move(*out);
+                        else c.foreign = true;
                     }
+                    pending.push_back(std::move(c));
+                }
+            }
+            // Each file in the container: the one change, or several mods' put together (text, sprites).
+            std::vector<std::string> order;
+            std::map<std::string, std::vector<size_t>> byMember;
+            for (size_t i = 0; i < pending.size(); ++i) {
+                auto k = memberKey(pending[i].member);
+                if (!byMember.count(k)) order.push_back(k);
+                byMember[k].push_back(i);
+            }
+            for (const auto& k : order) {
+                const auto& list = byMember[k];
+                const auto& top = pending[list.back()];
+                std::vector<uint8_t> data = top.data;
+                std::set<int> owners;
+                bool anyForeign = false;
+                for (size_t i : list) owners.insert(pending[i].owner), anyForeign |= pending[i].foreign;
+                if (owners.size() >= 2 && loc::mergeable(top.member) && !anyForeign) {
+                    if (auto* oe = origMember(origPak, top.member)) {
+                        std::vector<std::vector<uint8_t>> mods;
+                        for (size_t i : list) mods.push_back(pending[i].data);
+                        size_t changes = 0;
+                        std::string why;
+                        if (auto m = loc::merge(top.member, oe->data, mods, changes, &why)) {
+                            data = std::move(*m);
+                            for (int o : owners) {
+                                auto& mf = mergedFiles[o];
+                                if (mf.first++ < 3) mf.second.push_back(job.path + "/" + top.member);
+                            }
+                        } else {
+                            log::warn("couldn't put the mods' " + top.member + " in " + job.path + " together (" + why + ")");
+                        }
+                    }
+                }
+                std::string err;
+                if (pak::replaceMember(result, top.member, data, &err)) {
+                    for (size_t i : list) {
+                        if (pending[i].input >= 0) consumed.insert(size_t(pending[i].input));
+                        ++merged[pending[i].owner];
+                    }
+                } else {
+                    for (int o : owners) addNote(p, o, top.member + " couldn't be put in " + job.path + ": " + err + ".");
                 }
             }
             for (const auto& [owner, n] : merged)
@@ -544,7 +886,60 @@ std::vector<Input> run(Plan& p, const GameView& game, const fs::path& workDir) {
             for (int o : owners) addNote(p, o, "Couldn't adapt " + job.path + ": " + e.what());
         }
     }
-    return inputs;
+
+    // What each mod got, in its notes.
+    for (const auto& [k, t] : tallies) {
+        const auto [owner, kind] = k;
+        const auto from = languageName(t.from), to = languageName(G);
+        if (kind == loc::Kind::Font) {
+            if (t.fontsLeftOut)
+                addNote(p, owner, "Its font was made for the game in " + from + ", and the game's " + to +
+                                      " font has other letters in places (á, é, ñ…): it isn't used with the game in " + to +
+                                      ", where it would show the wrong letters.");
+            if (t.waiting)
+                addNote(p, owner, waiting + " (its font: until then it isn't used with the game in " + to +
+                                      ", where it could show the wrong letters)");
+            if (t.files)
+                addNote(p, owner, "Its font, made for the game in " + from + ", is used with the game in " + to +
+                                      " too: the game's fonts for both are the same.");
+            continue;
+        }
+        if (t.files) {
+            const char* piece = kind == loc::Kind::Messages ? "dialog"
+                                : kind == loc::Kind::Names  ? "name"
+                                : kind == loc::Kind::Tables ? "entry"
+                                                            : "texture";
+            auto count = [&](size_t n, const char* one, const char* many) {
+                std::string word = piece;
+                if (n != 1) word = word == "entry" ? "entries" : word + "s";
+                return number(n) + " " + word + " " + (n == 1 ? one : many);
+            };
+            std::string n = "In " + to + " (" + loc::what(kind) + "): in its " +
+                            (t.files == 1 ? std::string("file") : number(t.files) + " files") + " made for the game in " + from +
+                            ", " + count(t.fromGame, "is", "are") + " the game's own";
+            if (t.fromMod)
+                n += "; " + number(t.fromMod) + " the mod wrote or changed " + (t.fromMod == 1 ? "stays as it has it" : "stay as it has them");
+            addNote(p, owner, n + ".");
+        }
+        if (t.failed)
+            addNote(p, owner, plural(t.failed, "file", "files") + " couldn't be put in " + to + " and stay in " + from +
+                                  (t.failed == 1 ? ": " : ", such as ") + t.firstFail + ".");
+        if (t.waiting)
+            addNote(p, owner, waiting + " (" + plural(t.waiting, "file", "files") + " to put in " + to + ")");
+    }
+    for (const auto& [owner, m] : mergedFiles) {
+        std::string list;
+        for (size_t i = 0; i < m.second.size(); ++i) list += (i ? ", " : "") + m.second[i];
+        if (m.first > m.second.size()) list += "…";
+        addNote(p, owner, plural(m.first, "file it shares with other mods was", "files it shares with other mods were") +
+                              " put together with theirs, keeping every mod's changes, as Aemulus does (" + list + ").");
+    }
+
+    std::vector<Input> out;
+    out.reserve(inputs.size());
+    for (size_t i = 0; i < inputs.size(); ++i)
+        if (!dead[i]) out.push_back(std::move(inputs[i]));
+    return out;
 }
 
 }  // namespace mm::adapt

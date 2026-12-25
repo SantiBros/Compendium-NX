@@ -41,15 +41,21 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > emuMMC, and [tell us](#help-wanted-testers) how your mods work in the game.
 
 > [!TIP]
-> **New in 0.0.6: mods made for another language, version or tool now work, and the music can come from MEGA.**
-> Most mods that didn't show in the game weren't broken: they were made for the game in English, for Aemulus'
-> merging on a PC, or for an emulator. Compendium now adapts them while it builds `PATCH1.CPK`: a mod's English files
-> are also used with the game in Spanish, French, Italian or German (this is why Persona 5's opening didn't show with
-> the game in Spanish), Aemulus' table and binary patches are applied, files that belong inside the game's `.PAK`
-> containers go into them (and two mods that bring the same container are merged), PC mods' FEmulator PAK files are
-> converted, and emulator patches (`.pchtxt`) become `.ips` files. Each mod's details say what was done. And the
-> background music can come from a folder of yours on MEGA, picked for each section, read-only and kept encrypted
-> on the console ([how](docs/MEGA.md)).
+> **New in 0.0.7: English mods keep your language, and mods that change the same text work together.** With the
+> game in Spanish, French, Italian or German, a mod made for the English game used to bring all of its text in
+> English, even the lines it never touched. Now everything a mod didn't change is the game's own text in your
+> language: dialogs (`.bmd`, and the text inside `.bf` scripts), names of skills, items and Personas (`NAME.TBL`),
+> tables (`.ftd`, `.ctd`), and the parts of sprite sheets (`.spd`) it left alone. Only what the mod itself wrote
+> stays in English. Two mods that change the same text file or sprite sheet are put together dialog by dialog and
+> texture by texture, as Aemulus does on a PC, so both work instead of only the top one; loose textures and sprites
+> for a sprite sheet (Aemulus' and the PC version's SPD emulator's) go into the game's. And a font made for English
+> is no longer used where it would show the wrong letters (á, é, ñ…).
+>
+> **0.0.6: mods made for another language, version or tool work, and the music can come from MEGA.** A mod's English
+> files are also used with the game in other languages (this is why Persona 5's opening didn't show with the game in
+> Spanish), Aemulus' table and binary patches are applied, files that belong inside the game's `.PAK` containers go
+> into them, PC mods' FEmulator PAK files are converted, and emulator patches (`.pchtxt`) become `.ips` files. And
+> the background music can come from a folder of yours on MEGA ([how](docs/MEGA.md)).
 >
 > **0.0.5: a new look, background music, game versions, and updates from the app.** The interface is new,
 > made from scratch with Persona 5's style in mind: each page's name slides in over a city at night next to today's
@@ -129,8 +135,16 @@ pictures and description.</sub></p>
     <td><img src="docs/images/screenshots/mega.jpg" alt="Settings: picking which folder of a MEGA folder plays in Persona 5 Royal's section"></td>
   </tr>
   <tr>
-    <td align="center"><sub>New in 0.0.6: each mod says what was adapted (your language, patches, containers)</sub></td>
-    <td align="center"><sub>New in 0.0.6: songs from a folder of yours on MEGA, picked for each section</sub></td>
+    <td align="center"><sub>0.0.6: each mod says what was adapted (your language, patches, containers)</sub></td>
+    <td align="center"><sub>0.0.6: songs from a folder of yours on MEGA, picked for each section</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/your-language.jpg" alt="My mods: an English mod's details saying its dialogs, names and sprites are the game's own in Spanish where it didn't change them, and that it shares files with another mod that are put together"></td>
+    <td><img src="docs/images/screenshots/merged.jpg" alt="My mods: two mods that change the same text file, put together instead of one replacing the other"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.0.7: what an English mod didn't change stays in your language</sub></td>
+    <td align="center"><sub>New in 0.0.7: two mods that change the same text work together</sub></td>
   </tr>
 </table>
 
@@ -142,20 +156,22 @@ pictures and description.</sub></p>
 - **GameBanana built in.** Browse and search Persona 5 Royal's mods with their pictures, descriptions and
   files, and install one with **A**. The file that fits your game version is highlighted.
 - **PC mods adapted.** Mods made for the PC version with Reloaded-II (P5R Essentials) are turned into Switch
-  mods when you install them: their game files go into the CPK, and their FEmulator PAK files go inside the game's
-  containers.
+  mods when you install them: their game files go into the CPK, their FEmulator PAK files go inside the game's
+  containers, and their FEmulator SPD textures and sprites into the game's sprite sheets.
 - **Mods in your language.** Most mods only bring English files, which the game doesn't read in another language.
   Compendium also puts them where the game looks in yours (Spanish, French, Italian or German; the console's, or
-  chosen in Settings), so they work there too. Their text stays in English.
+  chosen in Settings), so they work there too, and everything they didn't change (dialogs, names, tables, sprites)
+  is the game's own in your language: only what a mod wrote shows in English.
 - **What Aemulus merges on a PC, merged on the Switch:** table patches (`.tbp`, `.tblpatch`) and binary patches
-  (`.bp`) are applied to the game's own tables and files, and files that go inside the game's `.PAK`/`.BIN`
-  containers are put in them. When two mods bring the same container, the files each one changed are put together.
+  (`.bp`) are applied to the game's own tables and files, files that go inside the game's `.PAK`/`.BIN` containers
+  are put in them, and when two mods change the same text (`.bmd`), sprite sheet (`.spd`) or container, their
+  changes are put together so both work.
 - **Emulator patches work on a Switch.** A mod's `.pchtxt` (for Yuzu, Ryujinx) becomes an `.ips` for Atmosphère, and
   program patches made for another game version are pointed out.
 - **Many mod formats:** Aemulus packages (the usual format for Switch mods), ready-made `PATCH1.CPK` files,
   Atmosphère and SimpleModManager folders, p5rcbt folders and loose game files ([details](#which-mods-work)).
 - **Several mods at once, with a load order.** When two mods change the same file, the one higher in My mods
-  wins, and the app tells you which files clash before you install.
+  wins (unless their changes can be put together), and the app tells you which files clash before you install.
 - **On and off without deleting.** A copy of every mod is kept, so turning one off just builds the CPK again
   without it. Hold **L** while starting the game to play once without any mods.
 - **Mods from anywhere:** GameBanana, a mod's number, GitHub projects (their latest release), a link sent
@@ -224,9 +240,10 @@ the one for your mods, let it read them once (and again after a game update):
 3. Open Compendium. It reads the files by itself and tells you when it's done.
 
 It also reads the game's file list, which it uses to place the files of mods that leave out their CPK folder and to
-find the containers mods' files go into, and keeps the game's tables and containers that mods change in parts
-(Aemulus' table patches, files that go inside a `.PAK`). Mods that need one it doesn't have yet say so in their
-details, and are finished the next time you open the app this way.
+find the containers mods' files go into, and keeps the game's own files that mods change in parts: tables (Aemulus'
+table patches), containers (files that go inside a `.PAK`), and the text, names and sprite sheets an English mod
+brings, in English and in your language, to keep your language wherever the mod didn't change them. Mods that need
+one it doesn't have yet say so in their details, and are finished the next time you open the app this way.
 
 <details>
 <summary><b>What the SD card looks like</b></summary>
@@ -241,7 +258,7 @@ sd:/
 │   ├── inbox/               put archives here to install them from Add mods
 │   ├── music/p5r/           your songs for the background music (none come with the app)
 │   ├── music/mega/          songs downloaded from your MEGA folder, if you connect one
-│   ├── original/            the game's own PATCH1.CPK, file list, and the tables and containers mods need
+│   ├── original/            the game's own PATCH1.CPK, file list, and the tables, containers and text mods need
 │   ├── mega.json            your MEGA folder link (encrypted) and the folders picked; secret.bin: its key's salt
 │   ├── backup/              your own files the app set aside (put back when mods are off)
 │   ├── settings.json        the app's settings
@@ -286,7 +303,7 @@ the release, replaces itself and starts again (it also tells you when a new one 
 | **Atmosphère or SimpleModManager folders** (`atmosphere/contents/01005CA01580E000/…`) | The CPK inside is merged; cheats, exefs patches and plugins go to the SD card |
 | **Loose game files** (`BASE/…`, `EN/…`, `PATCH1/…`, Aemulus' `romfs/CPK/PATCH1/…`, CriPakTools' `PATCH1.CPK_unpacked`) | Packed into the CPK |
 | **p5rcbt folders** (`p5r/bind/…`) | Packed into the CPK |
-| **PC mods for Reloaded-II** (`ModConfig.json`, `P5REssentials/CPK/…`, `FEmulator/PAK/…`) | Adapted: their game files are packed into the CPK, and FEmulator PAK files go inside the game's containers. Most PC mods' files work on Switch too, but not all |
+| **PC mods for Reloaded-II** (`ModConfig.json`, `P5REssentials/CPK/…`, `FEmulator/PAK/…`, `FEmulator/SPD/…`) | Adapted: their game files are packed into the CPK, FEmulator PAK files go inside the game's containers, and FEmulator SPD textures and sprites into the game's sprite sheets. Most PC mods' files work on Switch too, but not all |
 | **Emulator patches** (`.pchtxt`) and exefs patches (`<build id>.ips`) | Turned into / copied as `.ips` files for Atmosphère; they work only on the game version they were made for |
 
 ### Adapted while the CPK is built
@@ -295,9 +312,23 @@ Every time it builds your mods, Compendium adapts what needs it, without changin
 in each mod's details (**My mods**) what it did:
 
 - **The game's language.** The game reads a file from its language's folder (`ES/`, `FR/`, `IT/`, `DE/`) before
-  `BASE/`, so a mod that only brings `EN/` didn't show with the game in another language. Its files are now also put
+  `BASE/`, so a mod that only brings `EN/` didn't show with the game in another language. Its files are also put
   in your language's folder. Your language is the console's (the game follows it); change it in **Settings → Game
   language**, or turn the copies off with **Use mods made for other languages**.
+- **Your language's text, wherever the mod didn't change it** (new in 0.0.7). In those copies, everything the mod
+  left as the English game has it is taken from the game's own file in your language, piece by piece: dialogs and
+  choices in `.bmd` files and in the text inside `.bf` scripts (speaker names too), names in `NAME.TBL`, records in
+  `.ftd`/`.ctd`/`.ttd` tables, and textures in `.spd` sprite sheets (each with its sprites). The mod's own changes
+  stay as it made them, in the order it put them, so its scripts still find every line. A text written for French,
+  Italian, German or Spanish that ends up in the English game loses its accents, which the English font doesn't
+  have. A font made for English is only used in your language if the game's own fonts for both are the same.
+- **Files several mods bring, put together** (new in 0.0.7). Two or more mods that change the same `.bmd` are merged
+  dialog by dialog onto the game's own, as Aemulus' BMD merging does, and the same `.spd` texture by texture and
+  sprite by sprite; inside containers too. Only where two mods change the same dialog or texture does the higher one
+  win.
+- **Loose textures and sprites for a sprite sheet** (new in 0.0.7): Aemulus' `<name>[<id>].dds` and `<id>.spdspr` in a
+  folder named after the `.spd`, and the PC SPD emulator's `tex_<id>.dds`, `spr_<ids>.dds` and `spr_<id>.spdspr`, are
+  put into the game's sprite sheet.
 - **Aemulus' table patches** (`tblpatches/*.tbp`, `*.tblpatch`): applied to the game's own tables (skills, Personas,
   items, names…), or to a table another mod brings. Several mods can change the same table.
 - **Aemulus' binary patches** (`binarypatches/*.bp`): bytes written into a game file.
@@ -306,16 +337,24 @@ in each mod's details (**My mods**) what it did:
   changed are put together, so all of them work. A container made for English only brings the files it changed into
   your language's, so the rest stays in your language.
 
-Patches and containers need the game's own tables and containers, which the app reads in the
-[one-time step](#one-time-step-the-games-own-files-recommended) (and keeps): until then those mods wait, and say so.
+Patches, containers, your language's text and merged files need the game's own files, which the app reads in the
+[one-time step](#one-time-step-the-games-own-files-recommended) (and keeps): until then those mods are used as
+they are (in English), wait for the rest, and say so.
 
 **What can't be adapted** (the app says so when you install, and the rest of the mod is still installed):
 
-- **Text in another language isn't translated**: an English mod shows its English text with the game in Spanish.
-- Aemulus' `.flow` and `.msg` files and Reloaded-II's FEmulator BF and BMD: scripts and text that need Atlus' script
-  compiler, a PC program.
-- Sprite patches (Aemulus' `spdpatches`, FEmulator SPD): not yet.
-- FEmulator AWB (sound replacements for the PC version): the Switch version's sound files are encrypted differently.
+- **What a mod wrote isn't translated**: the lines, names and pictures it changed stay in its language (translating
+  them would need a translator, not a mod manager). Words drawn in pictures (`.dds` textures) stay as the mod drew
+  them.
+- Aemulus' `.flow` scripts (and the `.msg` text they bring in): compiling them needs Atlus Script Tools' whole
+  FlowScript compiler and decompiler (about 28,000 lines of C#) and the game's function library, a PC program. No
+  Persona 5 Royal mod for Switch on GameBanana uses them. Reloaded-II's FEmulator BF and BMD (`.flow`, `.msg`) are
+  left out for the same reason.
+- Aemulus' sprite patches (`spdpatches/*.spdp`): Aemulus hands them to a separate, closed PC program (SPD Patcher)
+  whose rules aren't published. Sprite sheets themselves, and loose textures and sprites, are handled (above).
+- Aemulus' sound merging (loose `.adx`/`.hca` in a folder named after a `.acb`/`.awb`): it rewrites CRI's sound
+  tables with PC tools; whole `.acb`/`.awb` files are used as they are. FEmulator AWB (the PC version's sounds) is
+  encrypted differently from the Switch's.
 - PC code mods (`.dll`), which can't run on the Switch.
 - Program patches (`.ips`, `.pchtxt`) for another game version than yours: the code they change moved with the
   update, so Atmosphère only applies them to the version they were made for. My mods warns when that's the case.
@@ -345,10 +384,12 @@ Choose in **Settings → Load mods with**:
 | Aemulus packages, CPKs, Atmosphère / SimpleModManager / p5rcbt folders, loose files | 🧪 Checked by tests; waiting for reports |
 | PC mods (Reloaded-II) | 🧪 Game files adapted; ❌ `.dll` code mods can't run on the Switch |
 | p5rcbt mode and its settings | 🧪 Game version 1.0.2 only |
-| Mods made for English, with the game in Spanish, French, Italian or German | 🧪 New in 0.0.6: checked by tests and on a computer; waiting for reports |
-| Aemulus table and binary patches, files that go inside the game's `.PAK`/`.BIN`, containers several mods bring | 🧪 New in 0.0.6: checked by tests and on a computer; waiting for reports |
-| PC mods' FEmulator PAK files, emulator patches (`.pchtxt`) | 🧪 New in 0.0.6 |
-| Aemulus `.flow`, `.msg` and sprite patches; FEmulator BF, BMD, SPD, AWB | ❌ Not yet: the rest of those mods installs |
+| Mods made for English, with the game in Spanish, French, Italian or German | 🧪 Since 0.0.6: checked by tests and on a computer; waiting for reports |
+| Your language's text, names, tables and sprites wherever an English mod didn't change them | 🧪 New in 0.0.7: checked by tests and on a computer with files laid out like the game's; waiting for reports |
+| Text (`.bmd`) and sprite sheets (`.spd`) several mods change, put together; loose textures and sprites (Aemulus, FEmulator SPD) | 🧪 New in 0.0.7: checked by tests and on a computer; waiting for reports |
+| Aemulus table and binary patches, files that go inside the game's `.PAK`/`.BIN`, containers several mods bring | 🧪 Since 0.0.6: checked by tests and on a computer; waiting for reports |
+| PC mods' FEmulator PAK files, emulator patches (`.pchtxt`) | 🧪 Since 0.0.6 |
+| Aemulus `.flow` and sprite patches (`.spdp`); FEmulator BF, BMD, AWB | ❌ Not possible on the console (above): the rest of those mods installs |
 | Songs from MEGA | 🧪 New in 0.0.6: checked against MEGA's encryption by tests and on a computer; waiting for reports |
 | The new interface | ✅ Since 0.0.5 |
 | Game versions 1.0.0, 1.0.1, 1.0.2 (mods that name them, the game's own files per version) | ✅ Since 0.0.5 (p5rcbt: 1.0.2 only) |
@@ -364,6 +405,8 @@ Choose in **Settings → Load mods with**:
   puts some packages' files in the wrong folder: use the newest version.
 - Mods with table patches installed with 0.0.5 or earlier didn't keep them: their details say so; install them again.
 - Text changes that need Atlus' script compiler (`.flow`, `.msg`) still don't show.
+- An English mod's text in your language needs the game's own files: until the app has read them (the one-time
+  step), those mods show their English text, as before.
 
 See the [changelog](CHANGELOG.md) for what changed in each version.
 
@@ -380,7 +423,7 @@ Reports from real consoles help the most right now, in English or Spanish, with 
 | 🧩 **Mod formats** | A mod the app couldn't read, or that installed but didn't work: send the link to its page. |
 | 🔌 **p5rcbt** (game version 1.0.2) | Install p5rcbt from Settings and switch **Load mods with** to p5rcbt. Do your mods and the 60 FPS option work? |
 | 📱 **Phone link** | Send a mod link from your phone with the QR code. Did it arrive? |
-| 🌍 **Your language** | With the console in Spanish, French, Italian or German: does a mod made for English show? |
+| 🌍 **Your language** | With the console in Spanish, French, Italian or German: does a text mod made for English show your language where it didn't change anything, and its own lines where it did? |
 | 📊 **Table patches** | A mod with `tblpatches` (EXP multipliers, new skill or Persona names): does the change show? |
 | ☁️ **MEGA** | Connect a MEGA folder for the music: did the songs download and play? |
 
@@ -418,9 +461,10 @@ can read the folder, so don't share it. [More on privacy](docs/MEGA.md#privacy-a
 <summary><b>A mod works in English but not with the game in Spanish (or French…). Why?</b></summary>
 
 Persona 5 Royal reads a file from its language's folder first (`ES/…`), and most mods only bring the English one
-(`EN/…`). Since 0.0.6, Compendium also puts the mod's files in your language's folder, so the mod works; its text
-stays in English, because translating it would need the game's script tools, which run on a PC. The language is the
-console's; **Settings → Game language** changes it.
+(`EN/…`). Since 0.0.6, Compendium also puts the mod's files in your language's folder, so the mod works, and since
+0.0.7 everything the mod didn't change in them (dialogs, names, tables, sprites) is the game's own in your language.
+Only what the mod itself wrote shows in English. The language is the console's; **Settings → Game language**
+changes it.
 </details>
 
 <details>
@@ -437,8 +481,9 @@ PATCH1 files, and writes one `PATCH1.CPK` with all of them. On a PC, that's what
 <details>
 <summary><b>Can I use several mods at the same time?</b></summary>
 
-Yes. Every mod that's on goes into the same CPK. If two of them change the same file, only one can win: the one
-higher in **My mods**. The app warns you before installing, and My mods marks the mods that clash. Move a mod
+Yes. Every mod that's on goes into the same CPK. If two of them change the same text (`.bmd`), sprite sheet
+(`.spd`) or container, their changes are put together, so both work. Other files can only come from one mod: the
+one higher in **My mods**. The app warns you before installing, and My mods marks the mods that clash. Move a mod
 up with **L** to let it win.
 </details>
 
@@ -446,10 +491,11 @@ up with **L** to let it win.
 <summary><b>Is this Aemulus or Reloaded-II for Switch?</b></summary>
 
 Not exactly. It does on the Switch what Aemulus does for P5R Switch mods on a PC: puts the mods' files into a
-CPK, in a load order, applies their table and binary patches and puts files into the game's containers. Aemulus'
-scripts and text (`.flow`, `.msg`) need Atlus' script compiler, which runs on a PC, so they aren't there. Reloaded-II
-mods for the PC version are adapted: their game files and FEmulator PAK files are used; code mods (`.dll`) can't run
-on the Switch.
+CPK, in a load order, applies their table and binary patches, puts files into the game's containers, merges text
+(`.bmd`) and sprite sheets (`.spd`) several mods change, and puts loose textures and sprites into the game's sprite
+sheets. Aemulus' scripts (`.flow`) need Atlus' script compiler, which runs on a PC, so they aren't there (no Switch
+mod on GameBanana uses them). Reloaded-II mods for the PC version are adapted: their game files, FEmulator PAK files
+and FEmulator SPD textures are used; code mods (`.dll`) can't run on the Switch.
 </details>
 
 <details>
@@ -504,8 +550,9 @@ your mods: every one you install stays in the library, ready to turn back on.
 2. **Looks inside each archive** and recognizes what the mod is (an Aemulus package, a CPK, an Atmosphère
    folder, a PC mod…), and which of its versions fit your game.
 3. **Keeps a copy** of the mod in its library, with the CPK paths of its files and its patches.
-4. **Adapts** what needs it: copies for the game's language, table and binary patches applied to the game's own
-   files, files put inside the game's containers.
+4. **Adapts** what needs it: copies for the game's language (with the game's own text, names and sprites wherever
+   the mod didn't change them), table and binary patches applied to the game's own files, files put inside the
+   game's containers, and the same text or sprite sheet from several mods put together.
 5. **Builds one CPK** with the files of every mod that's on (the one higher in the list wins) and the game's own
    PATCH1 files, with a CPK reader and writer written for the app from CRI's format (file names, 2 KB alignment,
    CRILAYLA decompression).

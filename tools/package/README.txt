@@ -18,13 +18,15 @@ INSTALL
 RECOMMENDED, ONCE (and again after each game update)
 Close Compendium, hold L and R while starting Persona 5 Royal until the Homebrew Menu opens, then open
 Compendium. It reads the game's own PATCH1.CPK, so its files are kept in the one built for your mods,
-and the game's tables and containers some mods change in parts (Aemulus' table patches, files that go
-inside a .PAK), so those mods are adapted too.
+and the game's own files some mods change in parts (tables for Aemulus' table patches, containers for
+files that go inside a .PAK, text and sprites English mods bring), so those mods are adapted too.
 
 YOUR LANGUAGE
 Most mods only bring English files. Compendium also puts them where the game looks in your language
-(the console's: Spanish, French, Italian or German), so they work there too, with their text in
-English. Settings > Game language changes it; "Use mods made for other languages" turns it off.
+(the console's: Spanish, French, Italian or German), so they work there too, and what they didn't
+change (dialogs, names, tables, sprites) is the game's own in your language: only what a mod wrote
+stays in English. Settings > Game language changes it; "Use mods made for other languages" turns it
+off.
 
 UPDATING
 From the app: Settings > Update Compendium (it also tells you when a new version is out). Or copy the
@@ -82,13 +84,16 @@ INSTALAR
 RECOMENDADO, UNA VEZ (y otra después de cada actualización del juego)
 Cierra Compendium, mantén L y R al abrir Persona 5 Royal hasta que aparezca el Homebrew Menu, y abre
 Compendium. Lee el PATCH1.CPK original del juego, para conservar sus archivos en el que arma con tus mods,
-y las tablas y contenedores del juego que algunos mods cambian por partes (los parches de tablas de
-Aemulus, archivos que van dentro de un .PAK), para adaptar también esos mods.
+y los archivos del propio juego que algunos mods cambian por partes (tablas para los parches de
+tablas de Aemulus, contenedores para los archivos que van dentro de un .PAK, textos y sprites que traen
+los mods en inglés), para adaptar también esos mods.
 
 TU IDIOMA
 La mayoría de los mods solo traen archivos en inglés. Compendium también los pone donde el juego busca
-en tu idioma (el de la consola: español, francés, italiano o alemán), así funcionan también ahí, con sus
-textos en inglés. Settings > Game language lo cambia; "Use mods made for other languages" lo desactiva.
+en tu idioma (el de la consola: español, francés, italiano o alemán), así funcionan también ahí, y lo
+que no cambiaron (diálogos, nombres, tablas, sprites) es lo del propio juego en tu idioma: solo lo que
+escribió un mod sigue en inglés. Settings > Game language lo cambia; "Use mods made for other
+languages" lo desactiva.
 
 ACTUALIZAR
 Desde la app: Settings > Update Compendium (también te avisa cuando sale una versión nueva). O copia la

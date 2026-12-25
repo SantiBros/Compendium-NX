@@ -89,6 +89,28 @@ TEST("layout: PC mods' FEmulator PAK files go to the game's containers") {
     CHECK(none.variants.empty() || cpkPaths(none.variants[0]).empty());
 }
 
+TEST("layout: PC mods' FEmulator SPD textures and sprites go to the game's sprite files") {
+    t::TempDir tmp;
+    th::write(tmp.path / "Mod/ModConfig.json", "{}");
+    th::write(tmp.path / "Mod/FEmulator/SPD/font/chat/chat.spd/spr_15_20.dds", "d");
+    th::write(tmp.path / "Mod/FEmulator/SPD/font/chat/chat.spd/spr_15.spdspr", "s");
+    th::write(tmp.path / "Mod/FEmulator/SPD/font/chat/chat.spd/notes.txt", "n");
+    th::write(tmp.path / "Mod/FEmulator/SPD/battle/gone.spd/tex_1.dds", "d");
+    auto resolve = [](const std::string& p) {
+        if (toLower(p) == "font/chat/chat.spd") return std::string("EN/FONT/CHAT/CHAT.SPD");
+        return std::string();
+    };
+    auto l = detectPersonaLayout(tmp.path, Game::P5R, resolve);
+    CHECK(l.problem.empty());
+    CHECK_EQ(l.variants.size(), size_t(1));
+    auto paths = cpkPaths(l.variants[0]);
+    CHECK_EQ(paths.size(), size_t(2));
+    CHECK_EQ(paths[0], std::string("EN/FONT/CHAT/CHAT.SPD/spr_15.spdspr"));
+    CHECK_EQ(paths[1], std::string("EN/FONT/CHAT/CHAT.SPD/spr_15_20.dds"));
+    CHECK(hasNote(l.variants[0], "FEmulator SPD"));
+    CHECK(hasNote(l.variants[0], "sprite files the Switch version doesn't have"));
+}
+
 TEST("layout: SimpleModManager / Atmosphère folders with a PATCH1.CPK and cheats") {
     t::TempDir tmp;
     th::makeCpk(tmp.path / "mods/Persona 5 Royal/Mod/contents/01005CA01580E000/romfs/CPK/PATCH1.CPK",

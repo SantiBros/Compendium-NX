@@ -10,6 +10,7 @@
 #include "cpk.hpp"
 #include "log.hpp"
 #include "pak.hpp"
+#include "textloc.hpp"
 #include "nlohmann/json.hpp"
 
 namespace mm {
@@ -175,7 +176,9 @@ std::vector<cpk::Source> resolveLayers(std::vector<OwnedSource> all, const std::
 // Changes when the way archives are built changes, so they're built again once.
 // 2: PATCH1/ copies that would hide a mod's EN/ or BASE/ file are left out (0.0.3).
 // 3: the archive laid out like cpkmakec's (0.0.5).
-constexpr int kBuildRules = 4;  // 4: mods adapted to the game's language, patches and containers (0.0.6)
+// 4: mods adapted to the game's language, patches and containers (0.0.6).
+// 5: text, names and sprites in the game's language; files several mods bring put together (0.0.7).
+constexpr int kBuildRules = 5;
 
 // Paths earlier versions filed wrongly. 0.0.2 filed the files of a mod's "PATCH1" folder that held EN/, BASE/…
 // under PATCH1/EN/…; they belong in EN/…. Up to 0.0.3, a package's "BASE.CPK" or "EN.CPK" folder (named after the PC
@@ -399,8 +402,33 @@ void Library::checkOriginalsVersion(Game game) {
 }
 
 std::optional<fs::path> Library::gameOriginal(Game game, const std::string& cpkPath) {
+    auto& l = lookup_[game];
+    if (!l.checked) {
+        // Where the game's own files can come from, checked once per build (a build looks up thousands).
+        std::error_code ec;
+        const auto orig = originalPatchCpk(game);
+        const bool usable = hasOriginalPatch(game) && !originalsStale(game);
+        std::string stamp = std::string(reader_ ? "reader " : "") + std::to_string(reinterpret_cast<uintptr_t>(fileList_.get()));
+        if (usable)
+            stamp += " " + std::to_string(fs::file_size(orig, ec)) + " " +
+                     std::to_string(fs::last_write_time(orig, ec).time_since_epoch().count()) + " " + originalsVersion(game);
+        if (stamp != l.stamp) {
+            l = {};
+            l.stamp = stamp;
+            if (usable) {
+                try {
+                    for (auto& e : cpk::read(orig).entries) l.patch.emplace(cpk::pathKey(e.path()), e);
+                } catch (const std::exception& e) {
+                    log::warn(std::string("reading the game's PATCH1.CPK: ") + e.what());
+                }
+            }
+        }
+        l.checked = true;
+    }
+    const auto k = cpk::pathKey(cpkPath);
+    if (l.missing.count(k)) return std::nullopt;
     auto found = findGameOriginal(game, cpkPath);
-    if (!found) pruneEmptyDirs((originalsDir(game) / storedPath(cpkPath)).parent_path(), originalsDir(game));
+    if (!found) l.missing.insert(k);
     return found;
 }
 
@@ -408,8 +436,9 @@ std::optional<fs::path> Library::findGameOriginal(Game game, const std::string& 
     auto cached = originalsDir(game) / storedPath(cpkPath);
     std::error_code ec;
     if (fs::is_regular_file(cached, ec)) return cached;
-    auto keep = [&](const fs::path& tmp) -> std::optional<fs::path> {
-        fs::create_directories(cached.parent_path(), ec);
+    auto tmp = cached;
+    tmp += ".tmp";
+    auto keep = [&]() -> std::optional<fs::path> {
         fs::remove(cached, ec);
         fs::rename(tmp, cached, ec);
         if (ec) {
@@ -418,21 +447,16 @@ std::optional<fs::path> Library::findGameOriginal(Game game, const std::string& 
         }
         return cached;
     };
-    auto tmp = cached;
-    tmp += ".tmp";
-    fs::create_directories(cached.parent_path(), ec);
+    auto& l = lookup_[game];
     // What the game reads first: its own PATCH1.CPK (the update's files), kept by the app.
-    if (hasOriginalPatch(game) && !originalsStale(game)) {
+    if (!l.patch.empty()) {
         auto [folder, rest] = splitLayer(cpkPath);
         auto want = folder.empty() ? std::string() : folder == "patch1" ? cpk::pathKey(cpkPath) : "patch1/" + rest;
-        if (!want.empty()) {
+        if (auto it = l.patch.find(want); !want.empty() && it != l.patch.end()) {
             try {
-                auto orig = originalPatchCpk(game);
-                for (const auto& e : cpk::read(orig).entries)
-                    if (cpk::pathKey(e.path()) == want) {
-                        cpk::extract(orig, e, tmp);
-                        return keep(tmp);
-                    }
+                fs::create_directories(cached.parent_path(), ec);
+                cpk::extract(originalPatchCpk(game), it->second, tmp);
+                return keep();
             } catch (const std::exception& e) {
                 log::warn(std::string("reading the game's PATCH1.CPK: ") + e.what());
             }
@@ -440,7 +464,7 @@ std::optional<fs::path> Library::findGameOriginal(Game game, const std::string& 
     }
     if (reader_) {
         try {
-            if (reader_(cpkPath, tmp)) return keep(tmp);
+            if (reader_(cpkPath, tmp)) return keep();
         } catch (const std::exception& e) {
             log::warn("reading the game's " + cpkPath + ": " + e.what());
         }
@@ -459,16 +483,21 @@ std::optional<fs::path> Library::findGameOriginal(Game game, const std::string& 
             auto c = gameOriginal(game, container);
             if (!c) return std::nullopt;
             try {
-                auto bytes = readFile(*c);
-                auto pk = pak::read(std::vector<uint8_t>(bytes.begin(), bytes.end()));
+                // The last container read stays read: a mod's files for one container are looked up one after another.
+                if (l.containerPath != *c) {
+                    auto bytes = readFile(*c);
+                    l.container = pak::read(std::vector<uint8_t>(bytes.begin(), bytes.end()));
+                    l.containerPath = *c;
+                }
                 std::string member;
                 for (size_t i = k; i < parts.size(); ++i) member += (i > k ? "/" : "") + parts[i];
-                auto* e = pk.find(member);
+                auto* e = l.container.find(member);
                 for (const char* up : {"../", "../../", "../../../"})
-                    if (!e) e = pk.find(up + member);
+                    if (!e) e = l.container.find(up + member);
                 if (!e) return std::nullopt;
+                fs::create_directories(cached.parent_path(), ec);
                 writeFileAtomic(tmp, std::string_view(reinterpret_cast<const char*>(e->data.data()), e->data.size()));
-                return keep(tmp);
+                return keep();
             } catch (const std::exception&) {
                 return std::nullopt;
             }
@@ -479,6 +508,7 @@ std::optional<fs::path> Library::findGameOriginal(Game game, const std::string& 
 
 size_t Library::keepOriginals(Game game, const std::vector<std::string>& cpkPaths) {
     checkOriginalsVersion(game);
+    recheckOriginals();
     size_t n = 0;
     for (const auto& p : cpkPaths) n += gameOriginal(game, p).has_value();
     return n;
@@ -705,7 +735,12 @@ std::vector<Conflict> Library::conflicts(Game game) const {
     }
     std::vector<Conflict> out;
     for (auto& [k, c] : byKey)
-        if (c.modIds.size() > 1) out.push_back(std::move(c));
+        if (c.modIds.size() > 1) {
+            auto dot = c.path.rfind('.');
+            auto ext = dot == std::string::npos ? std::string() : toLower(c.path.substr(dot));
+            c.combined = c.inCpk && (loc::mergeable(c.path) || pak::isContainerExtension(ext));
+            out.push_back(std::move(c));
+        }
     return out;
 }
 
@@ -793,6 +828,7 @@ void Library::removeOutput(GameState& gs) {
 }
 
 void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
+    recheckOriginals();
     auto& gs = gameState(game);
     const auto target = outputTarget(game, gs.mode);
     if (!gs.output.empty() && toLower(gs.output) != toLower(target)) removeOutput(gs);
@@ -903,6 +939,7 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
     const auto work = dataDir_ / "build" / std::string(gameInfo(game).key);
     removeTree(work);
     auto adapted = adapt::run(plan, view, work);
+    for (auto& [g, l] : lookup_) l.container = {}, l.containerPath.clear();  // memory back
     setNotes(plan.notes);
     struct WorkCleanup {
         fs::path dir, stop;

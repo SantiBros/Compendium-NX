@@ -339,7 +339,8 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         auto* dialog = new p5::Dialog(
             "Which language does Persona 5 Royal run in? It follows the console's language.\n\nMost mods only bring "
             "English files, which the game doesn't read in another language. The app also puts them where the game "
-            "looks in yours, so they work there too (their text stays in the mod's language).",
+            "looks in yours, so they work there too, with the game's own text in your language wherever the mod "
+            "didn't change it.",
             "GAME LANGUAGE");
         for (const char* choice : {"auto", "EN", "ES", "FR", "IT", "DE"}) {
             std::string c = choice;
@@ -377,12 +378,13 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
                on ? "Mods made for other languages are used too" : "Mods are used only in the languages they were made for");
     });
     content->addView(copies);
-    note("Most mods only bring English files. With this on, they also work with the game in your language, but their "
-         "text stays in English (a mod that changes text replaces yours with its own).");
+    note("Most mods only bring English files. With this on, they also work with the game in your language: text, "
+         "names and sprites they didn't change are the game's own in yours, so only what a mod wrote shows in "
+         "English. A font made for English is used only if the game's fonts for both languages are the same.");
     if (build.waitingForGameFiles)
         note(std::string(ui::icon::info) + "  Some of your mods need files of the game the app hasn't read yet to be "
-                                           "adapted (tables, containers). Open the app from the game once and it "
-                                           "finishes them: see \"The game's own files\" below.",
+                                           "adapted (tables, containers, text in your language). Open the app from "
+                                           "the game once and it finishes them: see \"The game's own files\" below.",
              ui::accent());
 
     if (!build.target.empty())

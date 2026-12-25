@@ -143,7 +143,8 @@ void MyModsPage::rebuild() {
 
     std::set<std::string> conflicted;
     for (const auto& c : st.snapshot().conflicts.at(st.game()))
-        for (const auto& id : c.modIds) conflicted.insert(id);
+        if (!c.combined)
+            for (const auto& id : c.modIds) conflicted.insert(id);
 
     brls::View* focusTarget = nullptr;
     int n = 1;
@@ -321,10 +322,15 @@ void MyModsPage::showDetails(const std::string& id) {
         return other ? other->name : modId;
     };
 
-    std::map<std::string, int> overrides, overriddenBy;
+    std::map<std::string, int> overrides, overriddenBy, shared;
     for (const auto& c : st.snapshot().conflicts.at(m->game)) {
         auto pos = std::find(c.modIds.begin(), c.modIds.end(), id);
         if (pos == c.modIds.end()) continue;
+        if (c.combined) {
+            for (const auto& other : c.modIds)
+                if (other != id) shared[other]++;
+            continue;
+        }
         if (pos == c.modIds.begin())
             for (auto it = c.modIds.begin() + 1; it != c.modIds.end(); ++it) overrides[*it]++;
         else
@@ -338,6 +344,11 @@ void MyModsPage::showDetails(const std::string& id) {
     for (auto& [other, n] : overriddenBy)
         addNote(std::string(ui::icon::warning) + "  " + files(n) + " replaced by " + nameOf(other) + ", which is higher in the list.",
                 ui::warn(), ui::warnBg());
+    for (auto& [other, n] : shared)
+        addNote(std::string(ui::icon::info) + "  Shares " + files(n) + " with " + nameOf(other) +
+                    ": they're put together, keeping both mods' changes. Only where both change the same text or "
+                    "picture does the higher one win.",
+                ui::accent(), ui::accentDim());
     if (m->pcMod)
         addNote(std::string(ui::icon::pc) + "  Made for the PC version and adapted. If something looks wrong in the game, turn it off.",
                 ui::accent(), ui::accentDim());

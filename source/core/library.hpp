@@ -5,12 +5,15 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "cpk.hpp"
 #include "gamefiles.hpp"
 #include "games.hpp"
+#include "pak.hpp"
 #include "persona_layout.hpp"
 #include "util.hpp"
 
@@ -60,6 +63,9 @@ struct Conflict {
     std::string path;                 // CPK path, or SD card path for sdFiles
     std::vector<std::string> modIds;  // highest priority (the one used) first
     bool inCpk = true;
+    // A file the build puts together from every mod's changes (text, sprites, containers: adapt.hpp), once the
+    // app has the game's own copy; only where two mods change the same piece does the higher one win.
+    bool combined = false;
 };
 
 // What a mod's chosen options install (see mergeVariants).
@@ -172,7 +178,10 @@ public:
     void setPathResolver(PathResolver r) { resolver_ = std::move(r); }
     const PathResolver& pathResolver() const { return resolver_; }
     // The game's file list: which of the mods' files go inside the game's containers.
-    void setGameFileList(std::shared_ptr<const GameFileList> list) { fileList_ = std::move(list); }
+    void setGameFileList(std::shared_ptr<const GameFileList> list) {
+        fileList_ = std::move(list);
+        lookup_.clear();
+    }
 
     // The folder of the language the game runs in ("EN", "ES", "FR", "IT", "DE"). Mods made only for another
     // language get copies of their files for this one when the archive is built.
@@ -190,7 +199,10 @@ public:
     // runs in place of the game). The app keeps what it reads under original/<game>/files/, so mods that need the
     // game's tables or containers can be adapted later too.
     using OriginalReader = std::function<bool(const std::string& cpkPath, const fs::path& dest)>;
-    void setOriginalReader(OriginalReader r) { reader_ = std::move(r); }
+    void setOriginalReader(OriginalReader r) {
+        reader_ = std::move(r);
+        lookup_.clear();
+    }
     // The game's own file at a CPK path, as the game reads it, if the app has it (or can read it now).
     std::optional<fs::path> gameOriginal(Game game, const std::string& cpkPath);
     // Read these now if possible (tables mods often patch); returns how many the app has.
@@ -240,6 +252,20 @@ private:
     OriginalReader reader_;
     fs::path originalsDir(Game game) const;
     std::optional<fs::path> findGameOriginal(Game game, const std::string& cpkPath);
+    // Looking up the game's own files: what's known, checked again at the start of each build (and when the
+    // game's file list or reader changes).
+    struct OriginalsLookup {
+        bool checked = false;
+        std::string stamp;                          // what was known when it was checked
+        std::map<std::string, cpk::Entry> patch;    // the game's own PATCH1.CPK, by path key
+        std::set<std::string> missing;              // path keys found nowhere
+        fs::path containerPath;                     // the last container read for a file inside it
+        pak::Pak container;
+    };
+    std::map<Game, OriginalsLookup> lookup_;
+    void recheckOriginals() {
+        for (auto& [g, l] : lookup_) l.checked = false;
+    }
     void checkOriginalsVersion(Game game);
     mutable std::map<std::string, std::vector<std::string>> bundleCache_;
 };
