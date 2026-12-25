@@ -28,17 +28,23 @@ public:
     Header();
     void setPage(const std::string& title, const std::string& subtitle);
     void setSubtitle(const std::string& subtitle) { subtitle_ = subtitle; }
-    void setTabs(std::vector<std::string> names, int active);
-    void setGameTag(const std::string& tag) { gameTag_ = tag; }
+    // `badges`: a number on a tab (mods installed, files waiting in the inbox); 0 shows none.
+    void setTabs(std::vector<std::string> names, int active, std::vector<int> badges = {});
+    void setGameTag(const std::string& game, const std::string& version) {
+        gameTag_ = game;
+        gameVersion_ = version;
+    }
     std::function<void(int)> onTab;  // a tab was tapped
 
     void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
               brls::FrameContext* ctx) override;
 
 private:
-    std::string title_, subtitle_, gameTag_;
+    std::string title_, subtitle_, gameTag_, gameVersion_;
     std::vector<std::string> tabs_;
-    int active_ = 0;
+    std::vector<int> badges_;
+    int active_ = 0, previous_ = 0;
+    float tabChangedAt_ = -10;
     float changedAt_ = -10;
     std::vector<std::pair<float, float>> tabSpans_;  // x from, x to (for taps)
 };
@@ -136,6 +142,35 @@ public:
 private:
     brls::Label* label_;
     bool on_ = false;
+};
+
+// A small fact on a slanted slip ("♥ 33", "2 FILES", "ON"), in a row of them.
+class Tag : public brls::Box {
+public:
+    Tag(const std::string& text, NVGcolor fill, NVGcolor ink, float size = 17);
+    void setText(const std::string& text) { label_->setText(text); }
+    void setColors(NVGcolor fill, NVGcolor ink) {
+        fill_ = fill;
+        label_->setTextColor(ink);
+    }
+    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
+              brls::FrameContext* ctx) override;
+
+private:
+    brls::Label* label_;
+    NVGcolor fill_;
+};
+
+// A note about a mod: a dark card with a mark in its color on the left, the icon in that color and the text
+// light, so long notes read easily.
+class Note : public brls::Box {
+public:
+    Note(const std::string& icon, const std::string& text, NVGcolor color);
+    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
+              brls::FrameContext* ctx) override;
+
+private:
+    NVGcolor color_;
 };
 
 // A picture in a tilted white frame with a shadow (wraps one view).

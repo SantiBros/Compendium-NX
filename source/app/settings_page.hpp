@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "mega_music.hpp"
 #include "p5_views.hpp"
 #include "selfupdate.hpp"
 
@@ -39,6 +40,8 @@ private:
     brls::RepeatingTimer songTimer_;
     p5::DetailCell* megaCell_ = nullptr;
     std::vector<std::pair<std::string, p5::DetailCell*>> megaSections_;  // section key, its row
+    p5::DetailCell* megaLaterCell_ = nullptr;  // the games coming later, in one row
+    std::vector<megamusic::Section> megaLater_;
     p5::DetailCell* megaSongsCell_ = nullptr;
     brls::Label* megaStatus_ = nullptr;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);

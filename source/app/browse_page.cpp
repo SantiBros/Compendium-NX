@@ -26,17 +26,20 @@ public:
         ui::tappable(this);
 
         thumb = new brls::Image();
-        thumb->setDimensions(96, 54);
-        thumb->setCornerRadius(4);
+        thumb->setDimensions(104, 58);
+        thumb->setCornerRadius(2);
+        thumb->setBorderColor(p5::white());
+        thumb->setBorderThickness(2);
         thumb->setBackgroundColor(ui::thumbBg());
         thumb->setScalingType(brls::ImageScalingType::FILL);
         addView(thumb);
 
         // Fixed width: labels measured while the pane was re-laying out kept stale ellipses.
         auto* text = ui::vbox();
-        text->setWidth(264);
+        text->setWidth(256);
         text->setMarginLeft(14);
         name = new p5::Text(p5::fontUi(), 22, ui::text());
+        name->setAutoAnimate(false);  // the whole name is in the preview; scrolling cut its first letters
         meta = ui::label("", 14, ui::muted());
         meta->setMarginTop(4);
         text->addView(name);
@@ -258,10 +261,52 @@ void BrowsePage::showEmptyState(const std::string& message, const std::string& a
         return true;
     });
     listEmpty_->addView(row);
+    // Searches made before, to make again with A.
+    if (searchMode_ && query_.empty() && !AppState::get().settings().recentSearches.empty()) {
+        auto* head = new p5::Text(p5::fontLabel(), 20, ui::muted());
+        head->setText("RECENT SEARCHES");
+        head->setMargins(14, 0, 8, 16);
+        listEmpty_->addView(head);
+        for (const auto& q : AppState::get().settings().recentSearches) {
+            auto* r = ui::focusRow();
+            ui::tappable(r, ui::Tap::Act);
+            r->addView(ui::label(ui::icon::search, 20, ui::muted()));
+            auto* ql = ui::label(q, 18, ui::text());
+            ql->setMarginLeft(12);
+            r->addView(ql);
+            r->registerClickAction([this, q](brls::View*) {
+                query_ = q;
+                listEmpty_->setVisibility(brls::Visibility::GONE);
+                reload();
+                return true;
+            });
+            listEmpty_->addView(r);
+        }
+    }
     listEmpty_->setVisibility(brls::Visibility::VISIBLE);
     scroll_->setVisibility(brls::Visibility::GONE);
     clearPane();
-    pane_->addView(ui::label(message, 18, ui::muted(), false));
+    if (searchMode_ && query_.empty()) {
+        // How to search, on cards.
+        auto* tips = ui::vbox();
+        tips->setPadding(4, 22, 0, 6);
+        auto* head = new p5::Heading("HOW TO SEARCH");
+        head->setHeight(44);
+        tips->addView(head);
+        tips->addView(new p5::Note(ui::icon::search, "A word from the mod's name or its description: colorful, outfits, Joker, font…", p5::red()));
+        tips->addView(new p5::Note(ui::icon::info, "An author's name finds their mods.", p5::red()));
+        tips->addView(new p5::Note(ui::icon::file,
+                                   "A mod's number (the end of its GameBanana link, as 408126 in gamebanana.com/mods/408126) "
+                                   "opens that mod.",
+                                   p5::red()));
+        tips->addView(new p5::Note(ui::icon::pc,
+                                   "L and R switch between Switch mods and PC mods, which the app adapts for the Switch when it "
+                                   "installs them.",
+                                   p5::red()));
+        pane_->addView(tips);
+    } else {
+        pane_->addView(ui::label(message, 18, ui::muted(), false));
+    }
     if (ui::focusInside(this) || ui::focusParked()) brls::Application::giveFocus(row);
 }
 
@@ -404,6 +449,13 @@ void BrowsePage::openSearchKeyboard() {
             if (text.empty()) return;
             searchMode_ = true;
             query_ = text;
+            // Kept for the Search page: newest first, each once.
+            auto& recent = AppState::get().settings().recentSearches;
+            recent.erase(std::remove_if(recent.begin(), recent.end(), [&](const std::string& q) { return mm::iequals(q, text); }),
+                         recent.end());
+            recent.insert(recent.begin(), text);
+            if (recent.size() > 6) recent.resize(6);
+            AppState::get().saveSettings();
             listEmpty_->setVisibility(brls::Visibility::GONE);
             reload();
         },
@@ -620,9 +672,17 @@ void BrowsePage::showPreview(int row) {
             if (!installed.empty() && mm::checkCompat(installed, named) == mm::Compat::Mismatch)
                 line(std::string(ui::icon::warning) + "  Mentions game v" + named.front() + ", you have v" + installed, ui::warn());
         }
-        line(std::to_string(d.files.size()) + (d.files.size() == 1 ? " file" : " files") +
-                 (key.rfind("gb:", 0) == 0 ? " · " + formatCount(d.downloads) + " downloads" : std::string()),
-             ui::muted());
+        // The mod's numbers, on slips.
+        auto* stats = ui::hbox();
+        stats->setMarginTop(4);
+        stats->setMarginBottom(10);
+        stats->addView(new p5::Tag(std::to_string(d.files.size()) + (d.files.size() == 1 ? " FILE" : " FILES"), p5::white(),
+                                   p5::black()));
+        if (key.rfind("gb:", 0) == 0)
+            stats->addView(new p5::Tag(formatCount(d.downloads) + " DOWNLOADS", p5::withAlpha(p5::white(), 0.16f), p5::white()));
+        if (auto when = d.summary.dateModified ? d.summary.dateModified : d.summary.dateAdded)
+            stats->addView(new p5::Tag("UPDATED " + mm::toUpper(formatDate(when)), p5::withAlpha(p5::white(), 0.16f), p5::white()));
+        body->addView(stats);
 
         // Full description, one focusable chunk per paragraph so it can be scrolled through.
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));

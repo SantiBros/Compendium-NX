@@ -127,6 +127,9 @@ void AppState::init() {
         settings_.musicLastFirst = j.value("musicLastFirst", std::string());
         settings_.gameLanguage = j.value("gameLanguage", std::string("auto"));
         settings_.languageCopies = j.value("languageCopies", true);
+        if (j.contains("recentSearches") && j["recentSearches"].is_array())
+            for (const auto& q : j["recentSearches"])
+                if (q.is_string() && settings_.recentSearches.size() < 6) settings_.recentSearches.push_back(q.get<std::string>());
     } catch (...) {
         // first run or unreadable: defaults
     }
@@ -337,7 +340,8 @@ void AppState::saveSettings() {
                {"musicVolume", settings_.musicVolume},
                {"musicLastFirst", settings_.musicLastFirst},
                {"gameLanguage", settings_.gameLanguage},
-               {"languageCopies", settings_.languageCopies}};
+               {"languageCopies", settings_.languageCopies},
+               {"recentSearches", settings_.recentSearches}};
         if (settings_.seenCrashReports) j["seenCrashReports"] = *settings_.seenCrashReports;
         mm::writeFileAtomic(dataDir_ / "settings.json", j.dump(1));
     } catch (const std::exception& e) {
@@ -708,6 +712,13 @@ std::string formatDateTime(int64_t unixSeconds, bool inConsoleZone) {
     std::snprintf(buf, sizeof buf, "%s %d, %d %d:%02d %s", months[(tm.tm_mon % 12 + 12) % 12], tm.tm_mday, tm.tm_year + 1900, hour,
                   tm.tm_min, tm.tm_hour < 12 ? "AM" : "PM");
     return buf;
+}
+
+std::string formatDate(int64_t unixSeconds) {
+    auto s = formatDateTime(unixSeconds);
+    auto year = s.find(", ");
+    auto space = year == std::string::npos ? std::string::npos : s.find(' ', year + 2);
+    return space == std::string::npos ? s : s.substr(0, space);
 }
 
 std::string stripHtml(const std::string& html, size_t maxLen) {

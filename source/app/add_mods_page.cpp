@@ -141,10 +141,23 @@ void AddModsPage::rebuild() {
     list_->clearViews();
     clearPane();
 
+    // A section's name in red slanted letters, where it comes from after it in grey.
     auto section = [this](const std::string& text) {
-        auto* l = ui::caption(mm::toUpper(text));
-        l->setMargins(10, 0, 8, 6);
-        list_->addView(l);
+        auto dot = text.find(" · ");
+        auto* line = ui::hbox();
+        line->setMargins(14, 0, 8, 6);
+        line->setAlignItems(brls::AlignItems::FLEX_END);
+        auto* name = new p5::Text(p5::fontLabel(), 21, p5::red());
+        name->setText(mm::toUpper(dot == std::string::npos ? text : text.substr(0, dot)));
+        line->addView(name);
+        if (dot != std::string::npos) {
+            auto* where = new p5::Text(p5::fontLabel(), 16, ui::muted());
+            where->setText(mm::toUpper(text.substr(dot + 3)));
+            where->setMarginLeft(10);
+            where->setShrink(1);
+            line->addView(where);
+        }
+        list_->addView(line);
     };
     section("From SD card · switch/Compendium/inbox");
     brls::View* first = nullptr;

@@ -108,9 +108,14 @@ void Header::setPage(const std::string& title, const std::string& subtitle) {
     subtitle_ = subtitle;
 }
 
-void Header::setTabs(std::vector<std::string> names, int active) {
+void Header::setTabs(std::vector<std::string> names, int active, std::vector<int> badges) {
+    if (active != active_) {
+        previous_ = active_;
+        tabChangedAt_ = now();
+    }
     tabs_ = std::move(names);
     active_ = active;
+    badges_ = std::move(badges);
 }
 
 void Header::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
@@ -152,42 +157,76 @@ void Header::draw(NVGcontext* vg, float x, float y, float width, float height, b
     slant(vg, right - pw - 28, y + 64, pw + 28, 22, 7, red());
     text(vg, fontLabel(), 18, right - 14, y + 81, part, white(), Right, -0.18f);
 
-    // ---- the tabs, on a black band
-    float by = y + 88;
+    // ---- the pages, as slips on a black band: the one shown is a white card on a red burst
+    float by = y + 86;
     nvgBeginPath(vg);
-    nvgMoveTo(vg, x, by + 6);
+    nvgMoveTo(vg, x, by + 8);
     nvgLineTo(vg, x + width, by);
-    nvgLineTo(vg, x + width, by + 34);
-    nvgLineTo(vg, x, by + 34);
+    nvgLineTo(vg, x + width, by + 36);
+    nvgLineTo(vg, x, by + 36);
     nvgClosePath(vg);
-    nvgFillColor(vg, shade(0.86f));
+    nvgFillColor(vg, shade(0.88f));
     nvgFill(vg);
     nvgBeginPath(vg);
-    nvgMoveTo(vg, x, by + 6);
+    nvgMoveTo(vg, x, by + 8);
     nvgLineTo(vg, x + width, by);
     nvgStrokeColor(vg, red());
     nvgStrokeWidth(vg, 2);
     nvgStroke(vg);
 
-    float tx = x + 26;
-    text(vg, fontBody(), 22, tx, by + 26, buttonGlyph(brls::BUTTON_LT), grey());
-    tx += 40;
+    // the shoulder buttons that move between them, on little keys
+    auto key = [&](float kx, brls::ControllerButton b) {
+        slant(vg, kx, by + 9, 34, 22, 5, withAlpha(white(), 0.14f));
+        text(vg, fontBody(), 20, kx + 17, by + 27, buttonGlyph(b), withAlpha(white(), 0.8f), Center);
+    };
+    float tx = x + 22;
+    key(tx, brls::BUTTON_LT);
+    tx += 50;
+    const float tt = easeOut((now() - tabChangedAt_) / 0.22f);
     tabSpans_.clear();
     for (size_t i = 0; i < tabs_.size(); ++i) {
-        bool on = int(i) == active_;
-        float size = on ? 23 : 20;
-        float w = textWidth(vg, fontLabel(), size, tabs_[i]);
+        const bool on = int(i) == active_;
+        const float size = on ? 22 : 19;
+        const float w = textWidth(vg, fontLabel(), size, tabs_[i]);
+        const int badge = i < badges_.size() ? badges_[i] : 0;
+        const std::string count = badge > 99 ? "99+" : std::to_string(badge);
+        const float bw = badge > 0 ? textWidth(vg, fontLabel(), 15, count) + 14 : 0;
+        const float slipW = w + 30 + (badge > 0 ? bw + 6 : 0);
         if (on) {
-            jagged(vg, tx - 10, by + 4, w + 20, 26, 3, 97u + unsigned(i), red());
-            text(vg, fontLabel(), size, tx, by + 26, tabs_[i], white(), Left, -0.2f);
+            // pops up a little as it's picked
+            const float lift = (1 - tt) * 6;
+            jagged(vg, tx - 8, by - 1 + lift, slipW + 16, 36, 3, 97u + unsigned(i), red());
+            slant(vg, tx + 4, by + 8 + lift, slipW, 26, 9, black());
+            slant(vg, tx, by + 4 + lift, slipW, 26, 9, white());
+            text(vg, fontLabel(), size, tx + 15, by + 25 + lift, tabs_[i], black(), Left, -0.2f);
+            if (badge > 0) {
+                float cx = tx + 15 + w + 8;
+                slant(vg, cx, by + 9 + lift, bw, 17, 4, red());
+                text(vg, fontLabel(), 15, cx + bw / 2, by + 23 + lift, count, white(), Center, -0.15f);
+            }
         } else {
-            text(vg, fontLabel(), size, tx, by + 26, tabs_[i], withAlpha(white(), 0.72f), Left, -0.2f);
+            slant(vg, tx, by + 7, slipW, 24, 8, withAlpha(white(), 0.07f));
+            text(vg, fontLabel(), size, tx + 15, by + 26, tabs_[i], withAlpha(white(), 0.78f), Left, -0.2f);
+            if (badge > 0) {
+                float cx = tx + 15 + w + 8;
+                slant(vg, cx, by + 11, bw, 16, 4, withAlpha(red(), 0.85f));
+                text(vg, fontLabel(), 14, cx + bw / 2, by + 24, count, white(), Center, -0.15f);
+            }
         }
-        tabSpans_.push_back({tx - 12 - x, tx + w + 12 - x});
-        tx += w + 34;
+        tabSpans_.push_back({tx - 6 - x, tx + slipW + 6 - x});
+        tx += slipW + 12;
     }
-    text(vg, fontBody(), 22, tx - 8, by + 26, buttonGlyph(brls::BUTTON_RT), grey());
-    if (!gameTag_.empty()) text(vg, fontLabel(), 18, x + width - 26, by + 25, gameTag_, withAlpha(white(), 0.8f), Right, -0.18f);
+    key(tx + 2, brls::BUTTON_RT);
+
+    // the game and its version, on a white slip at the right
+    if (!gameTag_.empty()) {
+        const float vw = gameVersion_.empty() ? 0 : textWidth(vg, fontLabel(), 17, gameVersion_) + 16;
+        const float gw = textWidth(vg, fontLabel(), 19, gameTag_) + 24;
+        float gx = x + width - 24 - vw - gw;
+        slant(vg, gx, by + 8, gw, 24, 8, white());
+        text(vg, fontLabel(), 19, gx + gw / 2, by + 26, gameTag_, black(), Center, -0.2f);
+        if (vw > 0) text(vg, fontLabel(), 17, gx + gw + 10, by + 26, gameVersion_, withAlpha(white(), 0.72f), Left, -0.18f);
+    }
 }
 
 // ================================================================== HintBar
@@ -481,7 +520,8 @@ void Card::recolor(bool focused) {
         for (auto* l : labels) {
             auto c = l->getTextColor();
             // grey and red text don't read on red: show them white while selected
-            if (sameColor(c, grey()) || sameColor(c, red()) || (c.r < 0.8f && c.r > 0.4f && std::abs(c.r - c.g) < 0.1f)) {
+            const bool reddish = c.r > 0.85f && c.g < 0.4f && c.b < 0.4f;  // red icons and accents vanish on red
+            if (sameColor(c, grey()) || reddish || (c.r < 0.8f && c.r > 0.4f && std::abs(c.r - c.g) < 0.1f)) {
                 swapped_.push_back({l, c});
                 l->setTextColor(white());
             }
@@ -517,6 +557,15 @@ void Card::draw(NVGcontext* vg, float x, float y, float width, float height, brl
         nvgFill(vg);
     } else {
         slant(vg, x, y, width, height, skew, shade(0.78f));
+        // a red edge on the left, slanted as the card
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x + skew, y);
+        nvgLineTo(vg, x + skew + 4, y);
+        nvgLineTo(vg, x + 4, y + height);
+        nvgLineTo(vg, x, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, withAlpha(red(), 0.8f));
+        nvgFill(vg);
     }
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
@@ -548,6 +597,48 @@ void Panel::draw(NVGcontext* vg, float x, float y, float width, float height, br
     nvgClosePath(vg);
     nvgFillColor(vg, red());
     nvgFill(vg);
+    brls::Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+Tag::Tag(const std::string& text, NVGcolor fill, NVGcolor ink, float size) : brls::Box(brls::Axis::ROW), fill_(fill) {
+    setAlignItems(brls::AlignItems::CENTER);
+    setHeight(size + 9);
+    setPadding(0, 14, 0, 14);
+    setMarginRight(8);
+    label_ = new Text(fontLabel(), size, ink);
+    label_->setText(text);
+    addView(label_);
+}
+
+void Tag::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    slant(vg, x, y, width, height, 7, fill_);
+    brls::Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+Note::Note(const std::string& icon, const std::string& text, NVGcolor color) : brls::Box(brls::Axis::ROW), color_(color) {
+    setAlignItems(brls::AlignItems::FLEX_START);
+    setPadding(10, 14, 11, 20);
+    setMarginBottom(8);
+    auto* i = new brls::Label();
+    i->setFontSize(17);
+    i->setTextColor(color);
+    i->setText(icon);
+    i->setWidth(26);
+    i->setMarginTop(1);
+    addView(i);
+    auto* l = new brls::Label();
+    l->setFontSize(17);
+    l->setTextColor(paper());
+    l->setText(text);
+    l->setSingleLine(false);
+    l->setGrow(1);
+    l->setShrink(1);
+    addView(l);
+}
+
+void Note::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    slant(vg, x, y, width, height, 6, shade(0.62f));
+    slant(vg, x, y, 6, height, 6, color_);
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
 
@@ -602,6 +693,13 @@ void Heading::draw(NVGcontext* vg, float x, float y, float width, float height, 
     slant(vg, x + 6, y + 6, w, 32, 12, red());
     slant(vg, x, y + 2, w, 32, 12, black());
     text(vg, fontLabel(), 24, x + 22, y + 28, text_, white(), Left, -0.2f);
+    // a rule across the rest of the row, fading out
+    if (width > w + 40) {
+        nvgBeginPath(vg);
+        nvgRect(vg, x + w + 18, y + 18, width - w - 18, 2);
+        nvgFillPaint(vg, nvgLinearGradient(vg, x + w + 18, 0, x + width, 0, withAlpha(red(), 0.75f), withAlpha(red(), 0)));
+        nvgFill(vg);
+    }
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
 

@@ -91,6 +91,7 @@ brls::Label* caption(const std::string& text, NVGcolor color) {
 
 brls::Label* rowTitle(const std::string& text) {
     auto* l = new p5::Text(p5::fontUi(), 21, ui::text());
+    l->setAutoAnimate(false);  // cut with "…": scrolling while selected hid the start of the name
     l->setText(text);
     return l;
 }

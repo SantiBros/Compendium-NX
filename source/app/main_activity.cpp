@@ -113,9 +113,17 @@ void MainActivity::refreshHeader() {
         case Page::Settings: sub = "VERSION " APP_VERSION; break;
     }
     header_->setPage(kTabNames[pageIndex(page_)], sub);
-    header_->setTabs({std::begin(kTabNames), std::end(kTabNames)}, pageIndex(page_));
+    // Numbers on the tabs: files waiting in the inbox, mods installed.
+    int inbox = 0;
+    std::error_code ec;
+    for (auto it = mm::fs::directory_iterator(st.inboxDir(), ec); !ec && it != mm::fs::directory_iterator(); it.increment(ec)) {
+        auto name = it->path().filename().string();
+        if (!name.empty() && name[0] != '.') ++inbox;
+    }
+    header_->setTabs({std::begin(kTabNames), std::end(kTabNames)}, pageIndex(page_),
+                     {0, 0, inbox, int(st.mods(st.game()).size()), 0});
     auto version = st.gameVersion(st.game());
-    header_->setGameTag(std::string("P5R  ·  ") + (version.empty() ? "NOT INSTALLED" : "VER. " + version));
+    header_->setGameTag("P5R", version.empty() ? "NOT INSTALLED" : "VER. " + version);
 }
 
 void MainActivity::onContentAvailable() {

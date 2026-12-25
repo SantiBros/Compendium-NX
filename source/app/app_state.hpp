@@ -84,6 +84,7 @@ struct Settings {
     // The language the game runs in, for mods made for another one: "auto" (the console's) or a folder ("ES").
     std::string gameLanguage = "auto";
     bool languageCopies = true;  // use mods made for another language too (copies of their files)
+    std::vector<std::string> recentSearches;  // newest first, a few
 };
 
 class AppState {
@@ -202,6 +203,8 @@ std::string formatSize(uint64_t bytes);
 std::string formatFileSize(int64_t bytes);  // "size unknown" for 0 / -1
 std::string formatCount(int64_t n);
 std::string formatDateTime(int64_t unixSeconds, bool inConsoleZone = true);
+// "Dec 25, 2026", in the console's time zone.
+std::string formatDate(int64_t unixSeconds);
 std::string stripHtml(const std::string& html, size_t maxLen = 600);
 std::vector<std::string> paragraphs(const std::string& text, size_t maxLen = 360);
 

@@ -268,9 +268,14 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     });
     content->addView(megaCell_);
     megaSections_.clear();
+    std::vector<megamusic::Section> later;
     for (const auto& sec : megamusic::sections()) {
+        if (!sec.supported) {
+            later.push_back(sec);
+            continue;
+        }
         auto* cell = new p5::DetailCell();
-        cell->setText("Songs from MEGA · " + sec.name + (sec.supported ? "" : " (later)"));
+        cell->setText("Songs from MEGA · " + sec.name);
         auto key = sec.key, name = sec.name;
         cell->registerClickAction([this, key, name](brls::View*) {
             if (!megamusic::connected()) askMegaLink();
@@ -279,6 +284,29 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         });
         content->addView(cell);
         megaSections_.push_back({sec.key, cell});
+    }
+    // The games the app will support later, in one row: their folders can be picked already.
+    if (!later.empty()) {
+        megaLaterCell_ = new p5::DetailCell();
+        megaLaterCell_->setText("Songs from MEGA · games coming later");
+        megaLater_ = later;
+        megaLaterCell_->registerClickAction([this](brls::View*) {
+            if (!megamusic::connected()) {
+                askMegaLink();
+                return true;
+            }
+            auto* dialog = new p5::Dialog("Pick a folder now for a game the app will support later: its songs play once it does.",
+                                          "MEGA");
+            for (const auto& sec : megaLater_) {
+                std::string picked = !megamusic::hasAssignment(sec.key) ? "" : " (picked)";
+                auto key = sec.key, name = sec.name;
+                dialog->addButton(sec.name + picked, [this, key, name] { pickMegaFolder(key, name); });
+            }
+            dialog->addButton("Cancel", [] {});
+            dialog->open();
+            return true;
+        });
+        content->addView(megaLaterCell_);
     }
     megaSongsCell_ = new p5::DetailCell();
     megaSongsCell_->setText("Delete the songs downloaded from MEGA");
@@ -651,6 +679,12 @@ void SettingsPage::refreshMega() {
                                                              : mm::toUpper(megamusic::assignment(key));
         if (d.size() > 30) d = "…" + d.substr(d.size() - 28);
         cell->setDetailText(d);
+    }
+    if (megaLaterCell_) {
+        size_t picked = 0;
+        for (const auto& sec : megaLater_) picked += megamusic::hasAssignment(sec.key);
+        megaLaterCell_->setDetailText(picked ? std::to_string(picked) + " OF " + std::to_string(megaLater_.size()) + " PICKED"
+                                             : std::to_string(megaLater_.size()) + " GAMES");
     }
     if (megaSongsCell_) megaSongsCell_->setDetailText(formatSize(megamusic::downloadedBytes()));
     if (megaStatus_) {
