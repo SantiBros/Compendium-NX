@@ -239,6 +239,7 @@ private:
     std::shared_ptr<const GameFileList> fileList_;
     OriginalReader reader_;
     fs::path originalsDir(Game game) const;
+    std::optional<fs::path> findGameOriginal(Game game, const std::string& cpkPath);
     void checkOriginalsVersion(Game game);
     mutable std::map<std::string, std::vector<std::string>> bundleCache_;
 };

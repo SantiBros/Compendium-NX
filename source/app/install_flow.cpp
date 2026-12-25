@@ -541,6 +541,8 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
                     body += "\n\nThe game's mods were packed into " + mm::fs::path(build.target).filename().string() + " (" +
                             std::to_string(build.files) + " files).";
                 if (m && m->pcMod) body += "\n\nThis is a PC mod, adapted for the Switch: if something looks wrong in the game, turn it off in My mods.";
+                if (m)  // what the build did with it (copies for the game's language, patches, containers)
+                    for (const auto& n : m->buildNotes) body += "\n\n" + std::string(ui::icon::info) + " " + n;
                 if (m)
                     for (const auto& n : m->notes) body += "\n\n" + std::string(ui::icon::info) + " " + n;
                 if (build.staleOriginals)

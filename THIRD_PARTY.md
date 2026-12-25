@@ -25,7 +25,7 @@ Compendium is built with the following software, with thanks to its authors. The
 | [miniaudio](https://github.com/mackron/miniaudio) 0.11.26 by David Reid (`source/third_party/miniaudio`) | Background music: reading MP3, FLAC and WAV songs (and the sound output on a desktop) | Public domain (Unlicense) or MIT No Attribution |
 | [stb_vorbis](https://github.com/nothings/stb) by Sean Barrett, as shipped with miniaudio (`source/third_party/miniaudio/stb_vorbis.c`) | Background music: reading OGG Vorbis songs | Public domain or MIT |
 | [curl](https://curl.se) (libcurl) | Downloads | curl license (MIT-style) |
-| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | HTTPS | Apache-2.0 or GPL-2.0-or-later |
+| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | HTTPS; AES for MEGA folders and AES-256-GCM for the MEGA link kept on the SD card | Apache-2.0 or GPL-2.0-or-later |
 | [libarchive](https://libarchive.org) | Unpacking `.zip`, `.7z` and `.rar` | BSD-2-Clause (and others) |
 | [Zstandard](https://github.com/facebook/zstd), [LZ4](https://github.com/lz4/lz4), [XZ Utils](https://tukaani.org/xz/), [bzip2](https://sourceware.org/bzip2/), [zlib](https://zlib.net) | Compression formats inside archives | BSD-3-Clause, BSD-2-Clause, 0BSD, bzip2 license, zlib |
 | [Expat](https://libexpat.github.io) | XML, for libarchive | MIT |
@@ -54,11 +54,23 @@ libnx, curl, Mbed TLS, libarchive and its compression libraries, libwebp, GLFW a
 | Project | For |
 |---|---|
 | [ShrineFox's documentation](https://docs.shrinefox.com) | Persona 5 Royal's files and mod formats |
-| [Aemulus Mod Manager](https://github.com/TekkaGB/AemulusModManager) by TekkaGB | How Aemulus packages are laid out and built |
+| [Aemulus Mod Manager](https://github.com/TekkaGB/AemulusModManager) by TekkaGB (GPL-3.0) | How Aemulus packages are laid out and built. Its table patches (`TblPatch.cs`: `.tblpatch`, `.tbp`, NAME.TBL), binary patches (`.bp`) and merging of loose files into containers are ported to C++ in `tblpatch.cpp` and `adapt.cpp` |
+| [AtlusFileSystemLibrary](https://github.com/tge-was-taken/AtlusFileSystemLibrary) and [Amicitia](https://github.com/tge-was-taken/Amicitia) by TGE | Atlus' PAK container formats (versions 1–3, both byte orders), written anew in `pak.cpp` |
+| [File Emulation Framework](https://github.com/Sewer56/FileEmulationFramework) by Sewer56 | How PC mods lay out their FEmulator files (`FEmulator/PAK/<container>/<file>`, routing by partial paths) |
+| [Need for Speed: Most Wanted port](https://github.com/StevensND/nfsmw-nx) by Steven ND (GPL-3.0) | Playing songs from a MEGA folder link on a Switch: the folder-link requests, keys and decryption that `mega.cpp` follows, and the idea of linking it from a phone |
+| [MEGA's SDK](https://github.com/meganz/sdk) | MEGA's folder links and file encryption, including the chunked MAC that checks downloads |
+| [IPSwitch](https://github.com/3096/ipswitch) by 3096 | The `.pchtxt` patch format that `exefs.cpp` turns into IPS32 |
+| [Atmosphère](https://github.com/Atmosphere-NX/Atmosphere) | `exefs_patches` and the IPS32 format |
 | [PyCriCodecs](https://github.com/Youjose/PyCriCodecs) | CRI's CPK and @UTF formats |
 | [CriFsV2Lib](https://github.com/Sewer56/CriFsV2Lib) by Sewer56 | Reading CPK archives: their tables and CRILAYLA compression |
 | [CRI FileSystem V2 Hook](https://github.com/Sewer56/CriFs.V2.Hook.ReloadedII) by Sewer56 | How PC mods for Reloaded-II lay out their CPK folders (`P5REssentials/CPK/…`) |
 | [Sonic Audio Tools](https://github.com/blueskythlikesclouds/SonicAudioTools) by blueskythlikesclouds | How CRI's own tool lays out a CPK (header, files, TOC, ETOC) |
+
+## Used in tests, not included in the app
+
+| Project | For |
+|---|---|
+| [mega.py](https://github.com/odwyersoftware/mega.py) (Apache-2.0) with [PyCryptodome](https://github.com/Legrandin/pycryptodome) | `tests/fixtures/mega/make_fixture.py` and `tools/mega_mock.py` encrypt a folder the way MEGA's clients upload it, to check the app's decryption against an independent implementation |
 
 ## Artwork in this repository
 

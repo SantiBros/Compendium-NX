@@ -41,7 +41,17 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > emuMMC, and [tell us](#help-wanted-testers) how your mods work in the game.
 
 > [!TIP]
-> **New in 0.0.5: a new look, background music, game versions, and updates from the app.** The interface is new,
+> **New in 0.0.6: mods made for another language, version or tool now work, and the music can come from MEGA.**
+> Most mods that didn't show in the game weren't broken: they were made for the game in English, for Aemulus'
+> merging on a PC, or for an emulator. Compendium now adapts them while it builds `PATCH1.CPK`: a mod's English files
+> are also used with the game in Spanish, French, Italian or German (this is why Persona 5's opening didn't show with
+> the game in Spanish), Aemulus' table and binary patches are applied, files that belong inside the game's `.PAK`
+> containers go into them (and two mods that bring the same container are merged), PC mods' FEmulator PAK files are
+> converted, and emulator patches (`.pchtxt`) become `.ips` files. Each mod's details say what was done. And the
+> background music can come from a folder of yours on MEGA, picked for each section, read-only and kept encrypted
+> on the console ([how](docs/MEGA.md)).
+>
+> **0.0.5: a new look, background music, game versions, and updates from the app.** The interface is new,
 > made from scratch with Persona 5's style in mind: each page's name slides in over a city at night next to today's
 > date, like the game's calendar, and installing a mod is a chat on a red phone. Your own songs play in the
 > background while you browse, install and manage mods, in a new random order every time you open the app (put them
@@ -114,6 +124,14 @@ pictures and description.</sub></p>
     <td align="center"><sub>Found a mod on your phone? Scan the code and send the link to the Switch</sub></td>
     <td align="center"><sub>Your own songs in the background, in a new order every time; Settings has the rest</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/adapted.jpg" alt="My mods: a mod's details saying its files were also used with the game in Spanish and put inside the game's DATMSG.PAK"></td>
+    <td><img src="docs/images/screenshots/mega.jpg" alt="Settings: picking which folder of a MEGA folder plays in Persona 5 Royal's section"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.0.6: each mod says what was adapted (your language, patches, containers)</sub></td>
+    <td align="center"><sub>New in 0.0.6: songs from a folder of yours on MEGA, picked for each section</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -124,7 +142,16 @@ pictures and description.</sub></p>
 - **GameBanana built in.** Browse and search Persona 5 Royal's mods with their pictures, descriptions and
   files, and install one with **A**. The file that fits your game version is highlighted.
 - **PC mods adapted.** Mods made for the PC version with Reloaded-II (P5R Essentials) are turned into Switch
-  mods when you install them: their game files go into the CPK.
+  mods when you install them: their game files go into the CPK, and their FEmulator PAK files go inside the game's
+  containers.
+- **Mods in your language.** Most mods only bring English files, which the game doesn't read in another language.
+  Compendium also puts them where the game looks in yours (Spanish, French, Italian or German; the console's, or
+  chosen in Settings), so they work there too. Their text stays in English.
+- **What Aemulus merges on a PC, merged on the Switch:** table patches (`.tbp`, `.tblpatch`) and binary patches
+  (`.bp`) are applied to the game's own tables and files, and files that go inside the game's `.PAK`/`.BIN`
+  containers are put in them. When two mods bring the same container, the files each one changed are put together.
+- **Emulator patches work on a Switch.** A mod's `.pchtxt` (for Yuzu, Ryujinx) becomes an `.ips` for Atmosphère, and
+  program patches made for another game version are pointed out.
 - **Many mod formats:** Aemulus packages (the usual format for Switch mods), ready-made `PATCH1.CPK` files,
   Atmosphère and SimpleModManager folders, p5rcbt folders and loose game files ([details](#which-mods-work)).
 - **Several mods at once, with a load order.** When two mods change the same file, the one higher in My mods
@@ -147,6 +174,9 @@ pictures and description.</sub></p>
 - **Background music: your songs.** Put MP3, OGG, FLAC or WAV files in `switch/Compendium/music/p5r` and they play
   while you use the app, in a new random order every time you open it, one fading into the next. Change the volume,
   skip a song or turn it off in Settings. No music comes with the app.
+- **Songs from MEGA.** Connect a MEGA folder link and pick one of its folders for each section (Compendium NX, Persona
+  5 Royal, and the Persona games to come): its songs download to the SD card and play too. Read-only, no sign-in or
+  password, the link kept encrypted on the console ([details](docs/MEGA.md)).
 - **A log for bug reports** (`switch/Compendium/log.txt`): what was installed and built, where each mod's files
   went, and any errors.
 
@@ -193,7 +223,10 @@ the one for your mods, let it read them once (and again after a game update):
    (R opens the Homebrew Menu in place of the game; L turns mods off for that launch.)
 3. Open Compendium. It reads the files by itself and tells you when it's done.
 
-It also reads the game's file list, which it uses to place the files of mods that leave out their CPK folder.
+It also reads the game's file list, which it uses to place the files of mods that leave out their CPK folder and to
+find the containers mods' files go into, and keeps the game's tables and containers that mods change in parts
+(Aemulus' table patches, files that go inside a `.PAK`). Mods that need one it doesn't have yet say so in their
+details, and are finished the next time you open the app this way.
 
 <details>
 <summary><b>What the SD card looks like</b></summary>
@@ -207,7 +240,9 @@ sd:/
 │   ├── library/             a copy of every installed mod
 │   ├── inbox/               put archives here to install them from Add mods
 │   ├── music/p5r/           your songs for the background music (none come with the app)
-│   ├── original/            the game's own PATCH1.CPK and file list (the one-time step)
+│   ├── music/mega/          songs downloaded from your MEGA folder, if you connect one
+│   ├── original/            the game's own PATCH1.CPK, file list, and the tables and containers mods need
+│   ├── mega.json            your MEGA folder link (encrypted) and the folders picked; secret.bin: its key's salt
 │   ├── backup/              your own files the app set aside (put back when mods are off)
 │   ├── settings.json        the app's settings
 │   ├── state.json           what's installed and built
@@ -238,7 +273,7 @@ the release, replaces itself and starts again (it also tells you when a new one 
 | **Search** | Search by name or author, or type a mod's number (the end of its GameBanana link) | **X** search · **A** open |
 | **Add mods** | Archives in `switch/Compendium/inbox`, SimpleModManager's mods, a `PATCH1.CPK` copied by hand, a link from your phone, a mod number | **A** install · **X** delete the file |
 | **My mods** | Your load order: the mod at the top wins | **A** on/off · **L / R** move up/down · **X** remove |
-| **Settings** | Updates, music, how mods reach the game, the game's own files, p5rcbt, background add-ons, storage | **A** change · **◀ ▶** volume |
+| **Settings** | Updates, music (and MEGA), how mods reach the game, the game's language, the game's own files, p5rcbt, background add-ons, storage | **A** change · **◀ ▶** volume |
 
 **+** closes the app from any page, and **B** goes back.
 
@@ -246,16 +281,44 @@ the release, replaces itself and starts again (it also tells you when a new one 
 
 | What the mod comes as | What the app does |
 |---|---|
-| **Aemulus package** (a folder with `Package.xml`), the usual format for P5R Switch mods | Its files go into the CPK at the paths they have, as Aemulus does |
+| **Aemulus package** (a folder with `Package.xml`), the usual format for P5R Switch mods | Its files go into the CPK at the paths they have, as Aemulus does; its table and binary patches are applied (below) |
 | **A ready-made `PATCH1.CPK`** or any mod `.cpk` | Its files are used as they are, merged with your other mods |
 | **Atmosphère or SimpleModManager folders** (`atmosphere/contents/01005CA01580E000/…`) | The CPK inside is merged; cheats, exefs patches and plugins go to the SD card |
 | **Loose game files** (`BASE/…`, `EN/…`, `PATCH1/…`, Aemulus' `romfs/CPK/PATCH1/…`, CriPakTools' `PATCH1.CPK_unpacked`) | Packed into the CPK |
 | **p5rcbt folders** (`p5r/bind/…`) | Packed into the CPK |
-| **PC mods for Reloaded-II** (`ModConfig.json`, `P5REssentials/CPK/…`) | Adapted: their game files are packed into the CPK. Most PC mods' files work on Switch too, but not all |
+| **PC mods for Reloaded-II** (`ModConfig.json`, `P5REssentials/CPK/…`, `FEmulator/PAK/…`) | Adapted: their game files are packed into the CPK, and FEmulator PAK files go inside the game's containers. Most PC mods' files work on Switch too, but not all |
+| **Emulator patches** (`.pchtxt`) and exefs patches (`<build id>.ips`) | Turned into / copied as `.ips` files for Atmosphère; they work only on the game version they were made for |
 
-Not supported yet (the app says so when you install): the parts Aemulus merges on a PC (`.flow`, `.msg`,
-`.tblpatch`, sprite and binary patches), Reloaded-II's FEmulator merging, and PC code mods (`.dll`), which
-can't run on the Switch. The rest of such a mod is still installed.
+### Adapted while the CPK is built
+
+Every time it builds your mods, Compendium adapts what needs it, without changing the mods' own files, and writes
+in each mod's details (**My mods**) what it did:
+
+- **The game's language.** The game reads a file from its language's folder (`ES/`, `FR/`, `IT/`, `DE/`) before
+  `BASE/`, so a mod that only brings `EN/` didn't show with the game in another language. Its files are now also put
+  in your language's folder. Your language is the console's (the game follows it); change it in **Settings → Game
+  language**, or turn the copies off with **Use mods made for other languages**.
+- **Aemulus' table patches** (`tblpatches/*.tbp`, `*.tblpatch`): applied to the game's own tables (skills, Personas,
+  items, names…), or to a table another mod brings. Several mods can change the same table.
+- **Aemulus' binary patches** (`binarypatches/*.bp`): bytes written into a game file.
+- **Files that go inside the game's containers** (`EN/INIT/DATMSG/datItemHelp.bmd` goes inside
+  `EN/INIT/DATMSG.PAK`): put in them. When two or more mods bring the same container whole, the files each one
+  changed are put together, so all of them work. A container made for English only brings the files it changed into
+  your language's, so the rest stays in your language.
+
+Patches and containers need the game's own tables and containers, which the app reads in the
+[one-time step](#one-time-step-the-games-own-files-recommended) (and keeps): until then those mods wait, and say so.
+
+**What can't be adapted** (the app says so when you install, and the rest of the mod is still installed):
+
+- **Text in another language isn't translated**: an English mod shows its English text with the game in Spanish.
+- Aemulus' `.flow` and `.msg` files and Reloaded-II's FEmulator BF and BMD: scripts and text that need Atlus' script
+  compiler, a PC program.
+- Sprite patches (Aemulus' `spdpatches`, FEmulator SPD): not yet.
+- FEmulator AWB (sound replacements for the PC version): the Switch version's sound files are encrypted differently.
+- PC code mods (`.dll`), which can't run on the Switch.
+- Program patches (`.ips`, `.pchtxt`) for another game version than yours: the code they change moved with the
+  update, so Atmosphère only applies them to the version they were made for. My mods warns when that's the case.
 
 ### How mods reach the game
 
@@ -282,21 +345,25 @@ Choose in **Settings → Load mods with**:
 | Aemulus packages, CPKs, Atmosphère / SimpleModManager / p5rcbt folders, loose files | 🧪 Checked by tests; waiting for reports |
 | PC mods (Reloaded-II) | 🧪 Game files adapted; ❌ `.dll` code mods can't run on the Switch |
 | p5rcbt mode and its settings | 🧪 Game version 1.0.2 only |
-| Aemulus merging (table patches `.tbp`/`.tblpatch`, files that go inside the game's `.PAK`/`.BIN` archives, `.flow`, `.msg`, sprites, binary patches) | ❌ Not yet: the rest of those mods installs |
+| Mods made for English, with the game in Spanish, French, Italian or German | 🧪 New in 0.0.6: checked by tests and on a computer; waiting for reports |
+| Aemulus table and binary patches, files that go inside the game's `.PAK`/`.BIN`, containers several mods bring | 🧪 New in 0.0.6: checked by tests and on a computer; waiting for reports |
+| PC mods' FEmulator PAK files, emulator patches (`.pchtxt`) | 🧪 New in 0.0.6 |
+| Aemulus `.flow`, `.msg` and sprite patches; FEmulator BF, BMD, SPD, AWB | ❌ Not yet: the rest of those mods installs |
+| Songs from MEGA | 🧪 New in 0.0.6: checked against MEGA's encryption by tests and on a computer; waiting for reports |
 | The new interface | ✅ Since 0.0.5 |
 | Game versions 1.0.0, 1.0.1, 1.0.2 (mods that name them, the game's own files per version) | ✅ Since 0.0.5 (p5rcbt: 1.0.2 only) |
 | Updating the app from Settings | ✅ Since 0.0.5 (for versions after 0.0.5) |
 | Background music (your own songs, shuffled on every visit) | 🧪 New in 0.0.5: checked on a computer, waiting for reports from a Switch |
-| Persona 4 Golden, Persona 3 Portable, Persona 5 Strikers, Persona 5 Tactica, Persona 4 Arena Ultimax | 🔜 Planned for later versions |
+| Persona 4 Golden, Persona 3 Portable, Persona 4 Arena Ultimax, Persona 3 Reload (Switch 2), Persona 5 Strikers, Persona 5 Tactica | 🔜 Planned for later versions |
 
 **Known issues**
-- **Persona 5's opening mod** was reported not to show in the game with 0.0.4. 0.0.5 builds `PATCH1.CPK` laid out
-  exactly like CriWare's own tool makes it, and writes in the log where every mod's files went. If it still
-  doesn't show for you, please send `switch/Compendium/log.txt` and your game version.
+- **Persona 5's opening mod** didn't show with the game in Spanish (or any language but English) up to 0.0.5: its
+  movie is only in `EN/MOVIE/`, and the game reads `ES/MOVIE/`. 0.0.6 puts it in your language's folder too. If it
+  still doesn't show for you, please send `switch/Compendium/log.txt`, your game version and the console's language.
 - 0.0.1 can't install mods on a Switch, 0.0.2 doesn't apply mods made to be packed with `cpkmakec`, and 0.0.3
   puts some packages' files in the wrong folder: use the newest version.
-- Changes that Aemulus merges on a PC don't show yet. In about ten of GameBanana's mods (new names, stats or item
-  descriptions), the models and textures install, but those changes don't.
+- Mods with table patches installed with 0.0.5 or earlier didn't keep them: their details say so; install them again.
+- Text changes that need Atlus' script compiler (`.flow`, `.msg`) still don't show.
 
 See the [changelog](CHANGELOG.md) for what changed in each version.
 
@@ -313,6 +380,9 @@ Reports from real consoles help the most right now, in English or Spanish, with 
 | 🧩 **Mod formats** | A mod the app couldn't read, or that installed but didn't work: send the link to its page. |
 | 🔌 **p5rcbt** (game version 1.0.2) | Install p5rcbt from Settings and switch **Load mods with** to p5rcbt. Do your mods and the 60 FPS option work? |
 | 📱 **Phone link** | Send a mod link from your phone with the QR code. Did it arrive? |
+| 🌍 **Your language** | With the console in Spanish, French, Italian or German: does a mod made for English show? |
+| 📊 **Table patches** | A mod with `tblpatches` (EXP multipliers, new skill or Persona names): does the change show? |
+| ☁️ **MEGA** | Connect a MEGA folder for the music: did the songs download and play? |
 
 Open an [issue](../../issues/new/choose): the form asks for everything needed.
 
@@ -330,8 +400,27 @@ code on the **Add mods** page.
 <summary><b>Does it come with Persona 5's music?</b></summary>
 
 No. The music belongs to ATLUS, so it can't be shared with the app, the same as the game's files. Compendium plays
-songs you put in `switch/Compendium/music/p5r` on the SD card (MP3, OGG, FLAC or WAV), in a new random order every
-time you open it. Songs with tags show their title and artist when they start; others show their file name.
+songs you put in `switch/Compendium/music/p5r` on the SD card (MP3, OGG, FLAC or WAV), or in a folder of yours on
+MEGA ([how](docs/MEGA.md)), in a new random order every time you open it. Songs with tags show their title and artist
+when they start; others show their file name.
+</details>
+
+<details>
+<summary><b>Is it safe to connect my MEGA?</b></summary>
+
+Compendium never asks for your MEGA email or password and never signs in: it uses a folder link, which only opens
+that folder, read-only. It never uploads, changes or deletes anything there. The link is kept on the console,
+encrypted with a key tied to it, never written to the log, and deleted when you disconnect. Anyone who has the link
+can read the folder, so don't share it. [More on privacy](docs/MEGA.md#privacy-and-security).
+</details>
+
+<details>
+<summary><b>A mod works in English but not with the game in Spanish (or French…). Why?</b></summary>
+
+Persona 5 Royal reads a file from its language's folder first (`ES/…`), and most mods only bring the English one
+(`EN/…`). Since 0.0.6, Compendium also puts the mod's files in your language's folder, so the mod works; its text
+stays in English, because translating it would need the game's script tools, which run on a PC. The language is the
+console's; **Settings → Game language** changes it.
 </details>
 
 <details>
@@ -357,9 +446,10 @@ up with **L** to let it win.
 <summary><b>Is this Aemulus or Reloaded-II for Switch?</b></summary>
 
 Not exactly. It does on the Switch what Aemulus does for P5R Switch mods on a PC: puts the mods' files into a
-CPK, in a load order. Aemulus' merging of game scripts and text (`.flow`, `.msg`, `.tblpatch`) isn't there yet.
-Reloaded-II mods for the PC version are adapted: their game files are used; code mods (`.dll`) can't run on
-the Switch.
+CPK, in a load order, applies their table and binary patches and puts files into the game's containers. Aemulus'
+scripts and text (`.flow`, `.msg`) need Atlus' script compiler, which runs on a PC, so they aren't there. Reloaded-II
+mods for the PC version are adapted: their game files and FEmulator PAK files are used; code mods (`.dll`) can't run
+on the Switch.
 </details>
 
 <details>
@@ -413,14 +503,16 @@ your mods: every one you install stays in the library, ready to turn back on.
 1. **Finds and downloads mods** through GameBanana's API, GitHub's releases, or a link from your phone.
 2. **Looks inside each archive** and recognizes what the mod is (an Aemulus package, a CPK, an Atmosphère
    folder, a PC mod…), and which of its versions fit your game.
-3. **Keeps a copy** of the mod in its library, with the CPK paths of its files.
-4. **Builds one CPK** with the files of every mod that's on (the one higher in the list wins) and the game's own
+3. **Keeps a copy** of the mod in its library, with the CPK paths of its files and its patches.
+4. **Adapts** what needs it: copies for the game's language, table and binary patches applied to the game's own
+   files, files put inside the game's containers.
+5. **Builds one CPK** with the files of every mod that's on (the one higher in the list wins) and the game's own
    PATCH1 files, with a CPK reader and writer written for the app from CRI's format (file names, 2 KB alignment,
    CRILAYLA decompression).
-5. **Atmosphère's LayeredFS** gives the game that CPK in place of its own `PATCH1.CPK` (or p5rcbt loads it).
+6. **Atmosphère's LayeredFS** gives the game that CPK in place of its own `PATCH1.CPK` (or p5rcbt loads it).
 
-More in [docs/TECHNICAL.md](docs/TECHNICAL.md): the CPK format, how mod formats are recognized, the library and
-the source layout.
+More in [docs/TECHNICAL.md](docs/TECHNICAL.md): the CPK format, how mod formats are recognized, the adapting, the
+library, MEGA folders and the source layout.
 
 ## Building from source
 
@@ -466,7 +558,15 @@ Compendium is made by [**SantiBros**](https://github.com/SantiBros), standing on
 - [**p5rcbt**](https://github.com/Raytwo/p5rcbt) by Raytwo: the optional plugin.
 - [**ShrineFox**](https://docs.shrinefox.com), [**Aemulus**](https://github.com/TekkaGB/AemulusModManager) by
   TekkaGB and [**PyCriCodecs**](https://github.com/Youjose/PyCriCodecs): documentation of P5R's mod formats and
-  CRI's CPK format.
+  CRI's CPK format. Aemulus' table patches, binary patches and container merging are ported from its rules.
+- [**AtlusFileSystemLibrary**](https://github.com/tge-was-taken/AtlusFileSystemLibrary) and
+  [**Amicitia**](https://github.com/tge-was-taken/Amicitia) by TGE: Atlus' PAK container formats.
+- [**File Emulation Framework**](https://github.com/Sewer56/FileEmulationFramework) by Sewer56: how PC mods lay out
+  their FEmulator files.
+- [**Steven ND**](https://github.com/StevensND)'s [**Need for Speed: Most Wanted port**](https://github.com/StevensND/nfsmw-nx):
+  how to play songs from a MEGA folder on a Switch, which Compendium's MEGA music follows.
+- [**mega.py**](https://github.com/odwyersoftware/mega.py): MEGA's encryption, used to test Compendium's.
+- [**IPSwitch**](https://github.com/3096/ipswitch) by 3096: the `.pchtxt` patch format.
 - [**CriFsV2Lib**](https://github.com/Sewer56/CriFsV2Lib) and
   [**CRI FileSystem V2 Hook**](https://github.com/Sewer56/CriFs.V2.Hook.ReloadedII) by Sewer56, and
   [**Sonic Audio Tools**](https://github.com/blueskythlikesclouds/SonicAudioTools) by blueskythlikesclouds: how CPK

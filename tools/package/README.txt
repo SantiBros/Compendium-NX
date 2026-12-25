@@ -17,7 +17,14 @@ INSTALL
 
 RECOMMENDED, ONCE (and again after each game update)
 Close Compendium, hold L and R while starting Persona 5 Royal until the Homebrew Menu opens, then open
-Compendium. It reads the game's own PATCH1.CPK, so its files are kept in the one built for your mods.
+Compendium. It reads the game's own PATCH1.CPK, so its files are kept in the one built for your mods,
+and the game's tables and containers some mods change in parts (Aemulus' table patches, files that go
+inside a .PAK), so those mods are adapted too.
+
+YOUR LANGUAGE
+Most mods only bring English files. Compendium also puts them where the game looks in your language
+(the console's: Spanish, French, Italian or German), so they work there too, with their text in
+English. Settings > Game language changes it; "Use mods made for other languages" turns it off.
 
 UPDATING
 From the app: Settings > Update Compendium (it also tells you when a new version is out). Or copy the
@@ -29,12 +36,15 @@ ZL / ZR change the page (the tabs at the top). A picks, B goes back, + closes th
 MUSIC
 Put your own songs (MP3, OGG, FLAC or WAV) in switch/Compendium/music/p5r: they play while you use the
 app, in a new random order every time you open it. No music comes with the app. Settings > Music turns
-it on or off, changes the volume and skips songs.
+it on or off, changes the volume and skips songs. Songs can also come from a folder of yours on MEGA
+(Settings > MEGA folder): read-only, no sign-in or password, the link kept encrypted on the console.
+Guide: https://github.com/SantiBros/Compendium-NX/blob/main/docs/MEGA.md
 
 THIS FOLDER
   Compendium.nro   the app
   inbox/           put .zip, .7z, .rar or .cpk mods here to install them from Add mods
   music/p5r/       your songs for the background music
+  music/mega/      songs downloaded from your MEGA folder (made by the app)
   library/         a copy of every installed mod (made by the app)
   log.txt          what the app did and any errors: attach it to bug reports
   README.txt       this file
@@ -71,7 +81,14 @@ INSTALAR
 
 RECOMENDADO, UNA VEZ (y otra después de cada actualización del juego)
 Cierra Compendium, mantén L y R al abrir Persona 5 Royal hasta que aparezca el Homebrew Menu, y abre
-Compendium. Lee el PATCH1.CPK original del juego, para conservar sus archivos en el que arma con tus mods.
+Compendium. Lee el PATCH1.CPK original del juego, para conservar sus archivos en el que arma con tus mods,
+y las tablas y contenedores del juego que algunos mods cambian por partes (los parches de tablas de
+Aemulus, archivos que van dentro de un .PAK), para adaptar también esos mods.
+
+TU IDIOMA
+La mayoría de los mods solo traen archivos en inglés. Compendium también los pone donde el juego busca
+en tu idioma (el de la consola: español, francés, italiano o alemán), así funcionan también ahí, con sus
+textos en inglés. Settings > Game language lo cambia; "Use mods made for other languages" lo desactiva.
 
 ACTUALIZAR
 Desde la app: Settings > Update Compendium (también te avisa cuando sale una versión nueva). O copia la
@@ -83,12 +100,16 @@ ZL / ZR cambian de página (las pestañas de arriba). A elige, B vuelve atrás, 
 MÚSICA
 Pon tus propias canciones (MP3, OGG, FLAC o WAV) en switch/Compendium/music/p5r: suenan mientras usas la
 app, en un orden aleatorio nuevo cada vez que la abres. La app no trae música. En Settings > Music
-puedes activarla o desactivarla, cambiar el volumen y pasar de canción.
+puedes activarla o desactivarla, cambiar el volumen y pasar de canción. Las canciones también pueden
+venir de una carpeta tuya en MEGA (Settings > MEGA folder): solo de lectura, sin iniciar sesión ni
+contraseña, con el enlace guardado cifrado en la consola.
+Guía: https://github.com/SantiBros/Compendium-NX/blob/main/docs/MEGA.es.md
 
 ESTA CARPETA
   Compendium.nro   la app
   inbox/           pon aquí mods .zip, .7z, .rar o .cpk para instalarlos desde Add mods
   music/p5r/       tus canciones para la música de fondo
+  music/mega/      las canciones bajadas de tu carpeta de MEGA (la crea la app)
   library/         una copia de cada mod instalado (la crea la app)
   log.txt          qué hizo la app y cualquier error: adjúntalo a los reportes de errores
   README.txt       este archivo

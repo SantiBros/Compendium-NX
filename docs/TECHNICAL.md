@@ -36,13 +36,17 @@ patches the game's code, so it only works with version 1.0.2.
  archive ──unpack (libarchive: zip, 7z, rar; archives inside archives too)──▶ work folder
         │
         ▼  detectPersonaLayout()                       source/core/persona_layout.cpp
- options (variants), each with: CPK files · CPKs · SD card files · notes
+ options (variants), each with: CPK files · CPKs · SD card files · patches · notes
         │  the player picks options; mergeVariants()   source/core/installer.cpp
         ▼
  Library::add()  copy into library/p5r/<id>/            source/core/library.cpp
         │
         ▼  Library::apply()
- every enabled mod, lowest priority first, then cpk::build()   source/core/cpk.cpp
+ every enabled mod, lowest priority first
+        │  adapt::plan() / adapt::run(): language copies, table and binary patches,
+        │  files put into the game's containers         source/core/adapt.cpp
+        ▼  (the game's own files they need: original/p5r/files/)
+ cpk::build()                                           source/core/cpk.cpp
         ▼
  atmosphere/contents/01005CA01580E000/romfs/CPK/PATCH1.CPK   (or p5r/bind/Compendium.cpk)
 ```
@@ -92,8 +96,10 @@ folder that looks like a mod, what goes where:
 | `Package.xml` or `Mod.xml` | An **Aemulus package**: the files under it are at their CPK paths (`BASE/…`, `EN/…`, `PATCH1/…`). Each package in an archive is an option the player can pick. |
 | A `.cpk` | A **ready-made CPK**: its entries are used as they are (and merged with other mods). |
 | `atmosphere/contents/01005CA01580E000/…` | An **Atmosphère / SimpleModManager folder**: `romfs/CPK/*.CPK` and `romfs/CPK/PATCH1/…` go into the CPK; cheats, `exefs` patches and Skyline plugins are copied to the SD card. |
-| A `<build id>.ips` file on its own | An **exefs patch**: copied to `atmosphere/exefs_patches/<its folder>/`. |
-| `ModConfig.json` with `P5REssentials/CPK/<name>.CPK/…` | A **Reloaded-II PC mod**: the files under the CPK folders are used; `.dll` code and FEmulator folders are left out with a note. |
+| A `<build id>.ips` file on its own | An **exefs patch**: copied to `atmosphere/exefs_patches/<its folder>/`; the game version of known build ids is noted. |
+| A `.pchtxt` (an emulator's patch, often `<mod>/exefs/FPS.pchtxt`) | **Turned into an `.ips`** for Atmosphère (`exefs.cpp`, below) and copied to `atmosphere/exefs_patches/<mod>/<build id>.ips`. |
+| `tblpatches/*.tbp`, `*.tblpatch` and `binarypatches/*.bp` in an Aemulus package | **Patches**, kept under `library/p5r/<id>/patches/` and applied when the archive is built (below). |
+| `ModConfig.json` with `P5REssentials/CPK/<name>.CPK/…` | A **Reloaded-II PC mod**: the files under the CPK folders are used. `FEmulator/PAK/[folders/]<container>/<file>` is converted: the container is looked up in the game's file list by its name (and the folders before it) and the file is filed as `<container without its extension>/<file>`, which the build puts inside it (below). `.dll` code and FEmulator's BF, BMD, SPD and AWB folders are left out with a note saying which and why. |
 | `p5r/bind/…` | A **p5rcbt folder**: packed into the CPK. |
 | The CPK folders (`BASE`, `EN`, `FR`…, `PATCH1`, `SOUND_E`), `romfs/CPK/PATCH1/`, `PATCH1.CPK_unpacked` | **Loose files**: packed at those paths. A folder named after one of the PC version's CPKs (`BASE.CPK`, `EN.CPK`) is the CPK folder of the same name. |
 | The game's folders without their CPK folder (`BATTLE`, `BUSTUP`, `MODEL`, `SOUND`…) | **Loose files**: put where the game has them (see below). |
@@ -106,14 +112,11 @@ if the game has that path, the mod's file goes to the same place (`PATCH1/` firs
 otherwise it's left out with a warning.
 
 Save data (`DATA01/DATA.DAT`…, `SYSTEM/SYSTEM.DAT`) isn't installed: the app says to copy it with a save manager.
-Emulator patches (`.pchtxt`) aren't either. Hidden folders (`.git/`) and source files for pictures and models
-(`.psd`…) are left out.
+Hidden folders (`.git/`) and source files for pictures and models (`.psd`…) are left out.
 
-Parts that need a PC tool to merge (Aemulus' `.flow`, `.msg`, `.tblpatch`/`.tbp`, sprite and binary patches) are
-left out with a note, so the rest of the mod still installs. Files that Aemulus merges into one of the game's own
-`.PAK`/`.BIN`/`.PAC` archives (`EN/INIT/DATMSG/datItemHelp.bmd` goes inside `EN/INIT/DATMSG.PAK`) are packed at
-their paths, where the game doesn't read them yet. An archive with no game files at all (a mod for another game,
-a tool) is refused with what was found.
+Parts that need a PC tool (Aemulus' `.flow` and `.msg`, compiled by Atlus' script compiler, and sprite patches) are
+left out with a note naming them, so the rest of the mod still installs. An archive with no game files at all (a mod
+for another game, a tool) is refused with what was found.
 
 On GameBanana, each mod usually has several files. `source/core/compat.cpp` reads the file names and descriptions
 for game versions ("1.0.2", "v1.0.0", "all versions"), languages and add-on wording, to mark the file that fits the
@@ -127,6 +130,7 @@ installed game (read from the system with `nsGetApplicationControlData`) and pic
 library/p5r/<id>/files/<CPK path>   the mod's loose files
 library/p5r/<id>/cpk/<name>.cpk     CPKs it came with
 library/p5r/<id>/sd/<SD path>       files that go straight to the SD card
+library/p5r/<id>/patches/<path>     Aemulus' table and binary patches (tblpatches/…, binarypatches/…)
 ```
 
 `state.json` holds each mod's record (name, author, source, GameBanana ids, the options installed, notes, on or off,
@@ -138,9 +142,10 @@ again updates the mod in place, keeping its spot in the list.
 1. **SD card files** (cheats, exefs, plugins) are copied for mods that are on and removed for mods that are off.
    A file that was already there and isn't the app's is moved to `backup/` first and put back when no mod needs
    that path any more.
-2. **The CPK** is built from the game's own PATCH1 files (when they were read) and every mod that's on. A hash of
-   what went in (each file's mod, path and size) is stored with it, so nothing is rebuilt when nothing changed.
-   With no mod on, the built CPK is deleted and whatever was there before is put back.
+2. **The CPK** is built from the game's own PATCH1 files (when they were read) and every mod that's on, after the
+   adapting below. A hash of what went in (each file's mod, path and size, the patches, the game's language and the
+   game's own files the adapting used) is stored with it, so nothing is rebuilt when nothing changed. With no mod on,
+   the built CPK is deleted and whatever was there before is put back.
 
 **Where the game looks.** Inside its CPKs, the game looks a file up in `PATCH1/` first, then in the language's
 folder (`EN/`…), then in `BASE/`: `PATCH1/MOVIE/MOV000.USM` (Royal's opening, from the update) hides
@@ -156,6 +161,46 @@ the mods in priority order. The interface shows them in My mods and before insta
 A `PATCH1.CPK` that's on the SD card but wasn't built by the app (mods copied by hand, another tool) is never
 overwritten: it's moved to `backup/`, or the player imports it as a mod at the bottom of the list.
 
+## Adapting mods while building
+
+`adapt.cpp` runs between collecting the files of the mods that are on and writing the archive. It never changes a
+file a mod brings: what it makes goes to `build/p5r/` (deleted once the archive is built), and what it did for each
+mod is written in that mod's record (`buildNotes`, shown in its details). `adapt::plan()` works out the jobs cheaply
+(the patch files and the first bytes of some files are read); the library makes sure it has the game's own files
+the jobs need (below); `adapt::run()` does them. A job whose originals are missing waits: the mod's files go into
+the archive as they are, as before, and the mod says so.
+
+1. **The game's language.** The game reads `<language>/<path>` before `BASE/<path>`, and its language is the
+   console's (Spanish for Spain and Latin America, French for France and Canada, German, Italian; English for the
+   rest). For every mod that brings a file in `EN/` (or another language's folder) but not in the game's, a copy at
+   the game's language's path is added, pointing at the same file. The text in it stays the mod's. `Settings → Game
+   language` can choose another language, and `Use mods made for other languages` turns the copies off.
+2. **Aemulus' table patches** (`tbl::` in `tblpatch.cpp`, ported from Aemulus' `TblPatch.cs`). The tables are
+   `BASE/BATTLE/TABLE/<NAME>.TBL` and `<language>/BATTLE/TABLE/NAME.TBL`: sections of a big-endian size and that many
+   bytes, padded to 16. A `.tblpatch` is a 3-letter table code (`SKL`, `UNT`, `NME`…), a big-endian 64-bit offset into
+   the file and the bytes (for `NAME`, a section byte, a 16-bit index and the name). A `.tbp` is JSON:
+   `{"Version":1,"Patches":[{"tbl","section","offset","data"} or {"tbl":"NAME","section","index","name"}]}`, a name's
+   `[0A 0B]` being raw bytes. Patches go onto the highest table a mod brings, or the game's own, lowest mod first and,
+   in each mod, `.tblpatch` files before `.tbp` (Aemulus' order). A section patch past the end makes the section
+   longer; a changed name moves the names after it; a name past the end is added after `RESERVE` names. Patches that
+   don't fit are skipped and noted.
+3. **Aemulus' binary patches** (`binarypatches/*.bp`, JSON `{"file","offset","data"}`): the bytes are written at
+   the offset (zeros up to it if the file is shorter), onto the highest copy a mod brings or the game's own.
+4. **Containers** (`pak.cpp`). Atlus' PAK format, as TGE's AtlusFileSystemLibrary reads it: version 1 (252-byte names,
+   data aligned to 64, 256 zero bytes at the end), versions 2 and 3 (a count, then 32- or 24-byte names and sizes,
+   either byte order; Persona 5's are big-endian). With the game's file list read, a mod's file the game doesn't have
+   is looked for inside a container: the deepest of its folders that the game has as `<folder>.PAK`, `.BIN`, `.PAC`
+   or `.ARC` (or a folder that already has the container's name, as FEmulator's). The member's name is the rest of
+   the path, matched without case and with Persona 5's event PAKs' `../../../` prefixes; a path through a container
+   inside the container goes into that one. The job starts from the game's own container and applies, lowest mod
+   first, each mod's whole copy of it (only the members that differ from the game's, so two mods' containers add up)
+   and then its loose members. A whole container copied for another language is compared with the game's container
+   of its own language, so only what the mod changed goes over yours. A job is only made when there's something to
+   merge: one mod's container alone goes in as it is.
+
+The copies come first, so a member copied for the game's language goes into that language's container; tables and
+binary patches next, so a patched table that lives inside a container would go into it.
+
 ## The game's own files
 
 To keep the game's PATCH1 files, the app needs the game's `PATCH1.CPK`, which is inside the game's romfs. Homebrew
@@ -164,6 +209,24 @@ game's place, and holding **L** too keeps Atmosphère from layering mods over it
 P5R's program ID, mounts the romfs (`romfsMountFromCurrentProcess`), copies `CPK/PATCH1.CPK` to
 `original/p5r/PATCH1.CPK`, and saves the list of every file in the game's CPKs to `original/p5r/files.txt` for the
 path lookup above.
+
+The adapting above needs single files of the game too (a table, a container). While the app runs as the game, the
+library reads them on demand (`platform::readGameCpkFile`: the game's CPKs other than `PATCH1.CPK` stay open with
+their file tables in memory; CRILAYLA-compressed entries are decompressed) and keeps them in `original/p5r/files/`,
+so they're there afterwards when the app opens from the Album or another game. A file the game's own `PATCH1.CPK`
+has in `PATCH1/` is taken from there (it's what the game reads). A file inside a container is taken from the kept
+container. When the app opens from the game, it also keeps the 16 battle tables Aemulus' patches change. Everything
+in `original/p5r/files/` is dropped when the game's version changes (`version.txt`), and read again.
+
+## Program patches
+
+Atmosphère applies `.ips` files in `atmosphere/exefs_patches/<name>/`, named after the build id of the program they
+change, so a patch only works on the version it was made for. `exefs.cpp` turns emulators' `.pchtxt` (IPSwitch's
+format: `@nsobid-<build id>`, `@flag offset_shift 0x100`, `@enabled`/`@disabled`, `@little-endian`, offset and hex
+bytes or a quoted string, `@stop`) into IPS32 (`IPS32`, records of a 4-byte offset, a 2-byte size and the bytes,
+`EEOF`), with the offset shift added (the NSO header). Known build ids (1.0.0 `708BCACA873EA32B`, 1.0.2
+`D4B150B29A931CD3`, from players' cheat and patch files) let the app say which version a patch is for, and My mods
+warns when it isn't the installed one. A patch can't be moved to another version: the code it changes moved.
 
 ## The Switch side
 
@@ -221,6 +284,40 @@ The player's own songs, from `switch/Compendium/music/<game>` (`p5r`); none ship
 - `app::music` (background_music.*) starts it all, enters a game's section (the app opening, the music turned back
   on, the folder read again) and keeps `songCount()` for Settings.
 
+### Songs from MEGA
+
+`mega.cpp` reads a MEGA folder link the way MEGA's own clients do (the protocol of MEGA's open-source SDK, as Steven
+ND's Need for Speed: Most Wanted port uses it to play songs from a MEGA folder):
+
+- The link `https://mega.nz/folder/<id>#<key>` (or the old `#F!<id>!<key>`) carries a 16-byte key in base64url,
+  which never leaves the console.
+- Listing: `POST https://g.api.mega.co.nz/cs?id=<n>&n=<id>` with `[{"a":"f","c":1,"ca":1,"r":1}]`. Each node's key
+  (`"k"`: `<owner>:<key>`, several when the file was shared more than once) is AES-ECB with the folder key; the one
+  that opens the attributes (`"a"`: AES-CBC with a zero IV, `MEGA{"n":"<name>"}`) is the node's. A file's key is
+  32 bytes: AES key = `k[0..15] ^ k[16..31]`, nonce = `k[16..23]`, MAC = `k[24..31]`.
+- Download: `[{"a":"g","g":1,"ssl":2,"n":<handle>}]` gives an https address (anything else is refused); the file is
+  AES-128-CTR. Before it's kept, MEGA's integrity check is run on it: a CBC-MAC per chunk (128 KB, 256 KB, … up to
+  1 MB, then 1 MB each, from an IV of the nonce twice), the chunks' MACs folded into one, compared with `k[24..31]`.
+  A file that doesn't match is deleted. Errors (`-3` busy, tried again; `-9` gone; `-11` no access; `-16` taken down;
+  `-17` over quota…) become messages; a link that stops working keeps the folders picked, for a new link.
+- Only those two requests are ever made: nothing that changes the folder exists in the app.
+
+The crypto is mbedtls' AES (software on the Switch). `tests/test_mega.cpp` checks it against a folder encrypted by
+mega.py, an independent implementation (`tests/fixtures/mega/make_fixture.py`), including a file whose first key is
+another share's, a damaged download and a wrong key. On a computer, `tools/mega_mock.py` serves a folder of real songs
+the same way, for `MM_MEGA_API=http://127.0.0.1:8765/cs` (desktop builds only).
+
+`app::megamusic` keeps the link in `mega.json`, sealed with AES-256-GCM (`secret.cpp`) under a key made from the
+console's serial number (`setsysGetSerialNumber`) and a random value made once (`secret.bin`), so the file alone,
+on another console or shared, doesn't open. The link is never logged or shown (the phone page's screen shows the
+folder id, not the key). The folders picked are kept by their path (`"p5r": "Persona 5"`), so a new link to the
+same folder keeps them. A worker thread lists the folder when the app opens and downloads, one at a time, the songs
+of the folders picked that aren't on the SD card yet (`music/mega/<folder>/`), removing ones taken out of MEGA, and
+checking first that the SD card has room. `music::enter()` plays a section's own folder and the songs of its MEGA
+folder (or Compendium NX's). Sections are Compendium NX, every game in `kGames` and every one in `kPlannedGames`, so
+adding a game adds its section.
+
+
 ## Game versions
 
 P5R has had versions 1.0.0, 1.0.1 and 1.0.2 (`GameInfo::knownVersions`). Mod pages and file names write them as
@@ -254,7 +351,11 @@ source/core/            no Switch or interface code
   cpk.*                 CPK reading, writing, CRILAYLA
   persona_layout.*      recognizing mod archives
   installer.*           unpacking an archive, merging the chosen options
-  library.*             the mod library, load order, conflicts, building, backups
+  library.*             the mod library, load order, conflicts, building, backups, the game's own files kept
+  adapt.*               adapting while building: language copies, patches, containers
+  tblpatch.*, pak.*     Aemulus' table patches, Atlus' PAK containers
+  exefs.*               emulator patches (.pchtxt) to IPS32, program build ids
+  mega.*, secret.*      MEGA folder links (read-only), sealing the link kept on the SD card
   games.*               the supported (and planned) games
   gamefiles.*           the game's file list (path lookup)
   compat.*              game versions ("1.0.2", "1.02"…), languages and add-ons in file names
@@ -278,11 +379,13 @@ source/app/             the Borealis interface
   app_state.*           settings, the library, background work
   platform.*            the Switch-specific parts (and their desktop stand-ins)
   background_music.*, audio_out.*   the music of a game's section, and the sound output
+  mega_music.*          songs from a MEGA folder for each section
   debug_script.*        scripted runs of the desktop build
 source/third_party/     nlohmann/json, Nayuki's QR Code generator, miniaudio and stb_vorbis
 library/borealis/       the interface library (submodule)
 tests/                  comptests
 tools/compcli.cpp       the core from the command line
+tools/mega_mock.py      a stand-in for MEGA's folder links, for desktop tests
 tools/art/make_art.py   the README's art, the icon and the pictures for announcing a version
 tools/art/make_ui_art.py  the city behind the interface (resources/img/city.jpg)
 tools/make_release.sh   packs a release's zip (switch/Compendium/…)

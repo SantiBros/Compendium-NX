@@ -69,7 +69,15 @@ Repítelo después de cada actualización del juego. Mientras no lo hagas, Setti
 CPK se arma solo con tus mods, lo que funciona para la mayoría de los mods.
 
 La lista de archivos también ayuda con los mods que no traen su carpeta del CPK (un `BTL_UI.PAK` suelto en vez de
-`BASE/BATTLE/GUI/BTL_UI.PAK`): la app busca dónde guarda el juego ese archivo.
+`BASE/BATTLE/GUI/BTL_UI.PAK`): la app busca dónde guarda el juego ese archivo. Y le dice a la app qué archivos de un
+mod van dentro de uno de los contenedores del juego (`EN/INIT/DATMSG/datItemHelp.bmd` dentro de `EN/INIT/DATMSG.PAK`).
+
+Mientras se abre desde el juego, la app también lee las tablas y contenedores del propio juego que los mods cambian
+por partes (los parches de tablas de Aemulus, archivos que van dentro de un contenedor) y los guarda en
+`original/p5r/files/`, así los mods que instales después se adaptan sin volver a abrir la app desde el juego. Un mod
+que necesita uno que la app todavía no tiene lo dice en sus detalles (**Needs some of the game's own files…**): abre
+la app de esta forma una vez más y queda listo. (Para esta parte basta con mantener **R**; **L** importa para leer el
+`PATCH1.CPK`.)
 
 ## Instalar mods
 
@@ -96,8 +104,15 @@ otros mods en lugar de ser reemplazados.
 por ejemplo), la app te deja elegir: **A** marca una, **+** instala las que marcaste.
 
 Antes de instalar, la app te avisa si el mod cambia archivos que también cambia alguno de tus mods, y qué partes
-no pudo usar (por ejemplo, scripts `.flow` que necesitan Aemulus en un PC). Cada mod nuevo va arriba de la lista,
-activado.
+no pudo usar (por ejemplo, scripts `.flow` que necesitan el compilador de scripts de Atlus en un PC). Cada mod nuevo
+va arriba de la lista, activado.
+
+**Lo que la app adapta.** Al armar tus mods, Compendium además: pone los archivos en inglés de un mod donde el juego
+busca en tu idioma (así los mods solo en inglés funcionan con el juego en español, francés, italiano o alemán, con sus
+textos en inglés); aplica los parches de tablas (`tblpatches`) y binarios (`binarypatches`) de Aemulus a los archivos
+del propio juego; mete en los contenedores del juego los archivos que van dentro, combinando los contenedores que
+traen varios mods; y convierte los parches de emulador (`.pchtxt`) en archivos `.ips`. Los detalles de cada mod en
+**My mods** dicen qué se hizo con él.
 
 ## Orden de carga y desactivar mods
 
@@ -118,11 +133,21 @@ trae música. Si agregas canciones con la app abierta, usa **Settings → Read t
 En Settings → Music la activas o desactivas, cambias el volumen (**◀ ▶** en la fila Volume) y pasas a la siguiente
 canción.
 
+**Canciones desde MEGA.** Las canciones también pueden venir de una carpeta tuya en MEGA: **Settings → MEGA folder**,
+conecta el enlace de la carpeta (escrito, o enviado desde el móvil con el código QR de Add mods) y elige una carpeta
+para cada sección debajo. Las canciones se bajan a `switch/Compendium/music/mega/` y suenan junto con las de la
+sección. Solo de lectura, sin iniciar sesión ni contraseña; el enlace se guarda cifrado en la consola. Paso a paso, con
+los detalles de privacidad: [MEGA.es.md](MEGA.es.md).
+
 ## Ajustes
 
-- **Music:** activarla o desactivarla, el volumen, la siguiente canción y volver a leer la carpeta de canciones.
+- **Music:** activarla o desactivarla, el volumen, la siguiente canción, volver a leer la carpeta de canciones, y las
+  canciones desde MEGA (conectar, elegir una carpeta para cada sección, desconectar, borrar las canciones bajadas).
 - **Load mods with:** PATCH1.CPK (el predeterminado, sin plugin) o p5rcbt (el plugin de Skyline, versión 1.0.2
   del juego). Al cambiar, tus mods pasan de uno a otro.
+- **Game language** (idioma del juego): Automatic (el de la consola) o English, Spanish, French, Italian, German: el
+  idioma al que se adaptan los mods hechos para otro. **Use mods made for other languages** desactiva esas copias
+  (para quien prefiere conservar los textos de su idioma antes que ver los textos en inglés de un mod).
 - **Los archivos del propio juego:** si se leyeron, y cómo.
 - **p5rcbt:** instálalo desde GitHub y cambia sus opciones (60 FPS, el menú de ajustes de la versión de PC, el
   registro).
@@ -138,10 +163,13 @@ sd:/switch/Compendium/
 ├── Compendium.nro     la app
 ├── README.txt         una guía corta (del zip)
 ├── LICENSES.txt       la licencia de Compendium y los avisos de terceros (del zip)
-├── library/p5r/<mod>/ una copia de cada mod instalado: files/, cpk/ y sd/
+├── library/p5r/<mod>/ una copia de cada mod instalado: files/, cpk/, sd/ y patches/
 ├── inbox/             archivos para instalar desde Add mods
 ├── music/p5r/         tus canciones para la música de fondo
-├── original/p5r/      el PATCH1.CPK y la lista de archivos del juego
+├── music/mega/        las canciones bajadas de tu carpeta de MEGA
+├── original/p5r/      el PATCH1.CPK y la lista de archivos del juego; files/: tablas y contenedores que necesitan los mods
+├── mega.json          el enlace de la carpeta de MEGA (cifrado) y las carpetas elegidas
+├── secret.bin         el valor aleatorio del que sale la clave de cifrado del enlace
 ├── backup/            archivos que estaban en la SD donde escribe la app (vuelven después)
 ├── settings.json      los ajustes de la app
 ├── state.json         qué está instalado, el orden de carga y qué se armó
@@ -190,6 +218,11 @@ guardado aparte. Luego borra `switch/Compendium/`.
 | **El modo p5rcbt no hace nada** | p5rcbt necesita la versión 1.0.2 del juego; comprueba que esté instalado (Settings) y activado en My mods. |
 | **El móvil no abre la dirección** | El móvil y la Switch deben estar en el mismo Wi-Fi, no en una red de invitados que aísla los dispositivos. La dirección solo funciona mientras esa pantalla está abierta. |
 | **Los archivos del propio juego dicen "Not read yet"** | Haz el [paso único](#los-archivos-del-propio-juego-paso-único-recomendado): mantén **L y R** al abrir el juego, sigue manteniendo hasta que aparezca el Homebrew Menu y abre Compendium. |
+| **Un mod funciona en inglés pero no con el juego en otro idioma** | Desde la 0.0.6 la app lo adapta: comprueba que **Settings → Game language** muestre el idioma en que va el juego y que **Use mods made for other languages** esté activado. |
+| **Un mod dice "Needs some of the game's own files to finish adapting"** | Abre la app desde el juego una vez (mantén **R** al abrir Persona 5 Royal): lee las tablas o contenedores que necesita el mod y lo termina. |
+| **Un mod dice que su parche del programa es para otra versión** | Atmosphère solo aplica un parche del programa (`.ips`) en la versión del juego para la que se hizo. Busca una versión del mod hecha para la tuya. |
+| **Un mod instalado con la 0.0.5 o antes dice que lo vuelvas a instalar** | Las versiones anteriores dejaban fuera los parches de tablas de Aemulus. Vuelve a instalar el mod: ahora sus parches se guardan y se aplican. |
+| **MEGA: el enlace no funciona o las canciones no se bajan** | Mira [MEGA.es.md → Si algo falla](MEGA.es.md#si-algo-falla). |
 
 ## Reportar un error
 

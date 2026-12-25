@@ -3,6 +3,64 @@
 All notable changes to Compendium. Versions 0.0.x are test versions: 0.1.0 will be the first one that works
 without problems on a Switch.
 
+## [0.0.6]
+
+**Mods made for another language, version or tool now work, and the music can come from MEGA.** Most of the mods that
+didn't show in the game weren't broken: they were made for the game in English, for Aemulus' merging on a PC, or for
+an emulator. The app now adapts them while it builds `PATCH1.CPK`, and says in each mod's details what it did.
+
+### Added
+- **Mods in any of the game's languages.** Persona 5 Royal reads a file from its language's folder (`ES/`, `FR/`,
+  `IT/`, `DE/`) before `BASE/`, and most mods only bring `EN/`. A mod's English files are also put in the folder of
+  the language the game runs in, so they work there too (their text stays in English). This is why the mod that
+  brings back Persona 5's opening didn't show with the game in Spanish: its movie was only in `EN/MOVIE/`. The
+  language is the console's (the game follows it), or chosen in **Settings → Game language**; **Use mods made for
+  other languages** turns the copies off for those who'd rather keep their language's text.
+- **Aemulus' table patches** (`tblpatches/*.tbp`, `*.tblpatch`): kept when a mod is installed and applied onto the
+  game's own tables (`SKILL.TBL`, `UNIT.TBL`, `NAME.TBL`…), or onto the table another mod brings, when the app builds
+  your mods, as Aemulus does on a PC. Several mods can change the same table. Ported from Aemulus' rules: sections
+  that grow, names that move the ones after them, new names after `RESERVE`.
+- **Aemulus' binary patches** (`binarypatches/*.bp`): bytes written into a game file at an offset.
+- **Files that go inside the game's containers.** A mod's `EN/INIT/DATMSG/datItemHelp.bmd` goes into the game's
+  `EN/INIT/DATMSG.PAK` (also `.BIN`, `.PAC`, `.ARC`, and containers inside containers), as Aemulus and the PC
+  version's FEmulator do. When two or more mods bring the same container whole, the files each one changed are put
+  together, so all of them work instead of only the top one. A container made for another language only brings the
+  files it changed into yours, so the rest stays in your language.
+- **PC mods: FEmulator PAK files** (`FEmulator/PAK/<container>/<file>`) are converted: they go into the game's
+  container when the app builds your mods. The container is found in the game's file list by its name.
+- **Emulator patches for the game's program** (`.pchtxt`, for Yuzu and Ryujinx) are turned into `.ips` files for
+  Atmosphère, and the game version they're for is shown. Program patches made for another version than yours are
+  pointed out (Atmosphère only applies them to the version they were made for).
+- **The game's own files a mod needs are read and kept.** While the app runs from the game (hold **R** while starting
+  Persona 5 Royal), it reads the tables and containers mods change in parts, and keeps them for later (and its 16
+  battle tables, for mods you install afterwards). Mods that need one the app doesn't have yet wait, say so in their
+  details and in Settings, and are finished the next time the app opens from the game. Read again after a game update.
+- **Each mod's details say what the last build did with it:** copies for your language, patches applied, files put
+  in containers, and anything that's waiting or couldn't be done.
+- **Songs from MEGA for the background music.** Connect a folder link of yours (**Settings → MEGA folder**: type it,
+  or send it from your phone with the Add mods page's QR code), pick one of its folders for each section (Compendium
+  NX for all of them, Persona 5 Royal, and the Persona games the app will support later), and its songs download to
+  the SD card and play with the section's own. The app only reads the folder: no sign-in, no password, nothing
+  uploaded, changed, moved or deleted. Every song is checked with MEGA's own integrity check before it's kept. The
+  link is kept encrypted with a key tied to the console and never written to the log; **Disconnect** deletes it (and,
+  if you choose, the songs); the folders you picked are kept for a new link. The way it reads MEGA follows Steven
+  ND's Need for Speed: Most Wanted port.
+- Persona 3 Reload (Switch 2) joins the games planned for later.
+
+### Changed
+- Archives built by earlier versions are built again once (the new rules above).
+- Install notes say exactly which parts of an Aemulus package or PC mod were left out, and why.
+
+### Known limits
+- **Text in another language isn't translated**: a mod made for English shows its English text with the game in
+  Spanish. Merging only the messages a mod changes into your language's `.bmd`/`.bf` would need Atlus' script
+  compiler, a PC program.
+- Still left out, with a note: Aemulus' `.flow` and `.msg` (scripts and text compiled on a PC) and sprite patches
+  (`spdpatches`); Reloaded-II's FEmulator BF, BMD, SPD and AWB (audio for the PC version is encrypted differently);
+  PC code mods (`.dll`). Program patches for another game version can't be moved to yours (the code they change
+  moved with the update).
+- Mods with table patches installed with 0.0.5 or earlier didn't keep them: their details say so; install them again.
+
 ## [0.0.5]
 
 **A new look, background music, game versions, and updates from the app.** The interface is new, made from scratch

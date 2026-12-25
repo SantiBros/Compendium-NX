@@ -399,6 +399,12 @@ void Library::checkOriginalsVersion(Game game) {
 }
 
 std::optional<fs::path> Library::gameOriginal(Game game, const std::string& cpkPath) {
+    auto found = findGameOriginal(game, cpkPath);
+    if (!found) pruneEmptyDirs((originalsDir(game) / storedPath(cpkPath)).parent_path(), originalsDir(game));
+    return found;
+}
+
+std::optional<fs::path> Library::findGameOriginal(Game game, const std::string& cpkPath) {
     auto cached = originalsDir(game) / storedPath(cpkPath);
     std::error_code ec;
     if (fs::is_regular_file(cached, ec)) return cached;

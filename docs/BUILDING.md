@@ -81,11 +81,21 @@ Environment variables of the test build:
 |---|---|
 | `MM_SD_ROOT` | The folder used as the SD card (default: `./sd`) |
 | `MM_P5R_VERSION` | The game version the app sees, e.g. `1.0.2` (the console reads it from the system) |
-| `MM_GAME_ROMFS_P5R` | A folder with the game's files, to try the one-time step |
 | `MM_FREE_SPACE` | The free space the app sees, in bytes |
 | `MM_APPLET` | Set to act as if opened from the Album (less memory) |
 | `MM_DEBUG_SCRIPT` | Steps to run, for screenshots and checks: `w500` waits, `kdown` / `ka` / `kplus`… press a button, `fText` focuses the item labeled Text (`_` for spaces), `sNAME` saves a screenshot, `q` quits |
 | `MM_SHOT_DIR`, `MM_SHOT_CMD` | Where screenshots go, and a command that takes them from outside (for virtual displays) |
+| `MM_GAME_ROMFS_P5R` | (with a trailing `/`) the app runs "as the game": it reads `CPK/PATCH1.CPK`, the file list and the files mods need from there |
+| `MM_LANGUAGE` | The console's language as the app sees it (`EN`, `ES`, `FR`, `IT`, `DE`) |
+| `MM_MEGA_API` | MEGA's API address, for testing against `tools/mega_mock.py` (`http://127.0.0.1:8765/cs`); desktop builds only |
+| `MM_LINK_TOKEN` | A fixed code for the phone link page, so scripts can send it a link |
+
+On a Linux machine without a screen: run it under `Xvfb` with `LIBGL_ALWAYS_SOFTWARE=1`, inside `dbus-run-session`,
+with `MM_SHOT_CMD="import -window root"`, from a folder whose `resources/` holds both the app's resources and
+Borealis' (`library/borealis/resources`: `font/`, `i18n/`, `material/`, `img/`).
+
+To try songs from MEGA without MEGA: `python3 tools/mega_mock.py <folder of songs>` shares a folder the way a MEGA
+folder link does (it needs `pip install pycryptodome mega.py`) and prints the link to give the app.
 
 The README's screenshots come from this build, with sample listings standing in for GameBanana.
 

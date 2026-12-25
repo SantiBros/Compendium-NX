@@ -199,15 +199,17 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         songCell_->setDetailText(text);
     };
     refreshSong();
-    songTimer_.setCallback([this, refreshSong] {
-        refreshSong();
-        refreshMega();
-    });
-    songTimer_.start(500);
     auto* songs = new p5::DetailCell();
     songs->setText("Read the songs folder again");
     auto countText = [](size_t n) { return n == 1 ? std::string("1 SONG") : std::to_string(n) + " SONGS"; };
     songs->setDetailText(countText(music::songCount()));
+    // The count changes when songs arrive from MEGA too.
+    songTimer_.setCallback([this, refreshSong, songs, countText, last = music::songCount()]() mutable {
+        refreshSong();
+        refreshMega();
+        if (music::songCount() != last) songs->setDetailText(countText(last = music::songCount()));
+    });
+    songTimer_.start(500);
     songs->registerClickAction([songs, countText, game, alive = alive_](brls::View*) {
         songs->setDetailText("READING…");
         music::enter(game, [songs, countText, game, alive](size_t n) {
@@ -577,7 +579,10 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         "Mods belong to their authors. They're only active while running Atmosphère; holding L while starting the game "
         "turns them off for that launch.\n"
         "Based on Patchwork by TheRomeoAlfa and SimpleModManager by nadrino. p5rcbt is by Raytwo. CPK and mod formats as "
-        "documented by ShrineFox, Aemulus and the CriPakTools/PyCriCodecs projects.\n"
+        "documented by ShrineFox, Aemulus (TekkaGB), the CriPakTools/PyCriCodecs projects, CriFsV2Lib and the File "
+        "Emulation Framework (Sewer56), and TGE's AtlusFileSystemLibrary and Amicitia; Aemulus' table patches and "
+        "merging are ported from its rules. Songs from MEGA follow Steven ND's Need for Speed: Most Wanted port. Music "
+        "decoded by miniaudio and stb_vorbis.\n"
         "Free software under the GNU GPL v3. Source code and third-party licenses: github.com/SantiBros/Compendium-NX",
         16, ui::muted(), false);
     about->setMargins(4, 4, 0, 4);
