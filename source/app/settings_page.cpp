@@ -7,6 +7,7 @@
 #include "app_state.hpp"
 #include "background_music.hpp"
 #include "debug_script.hpp"
+#include "log.hpp"
 #include "p5rcbt.hpp"
 #include "platform.hpp"
 #include "sysmodules.hpp"
@@ -69,6 +70,19 @@ private:
         setDetailText(v == 0 ? "MUTED" : std::to_string(v) + "%");
     }
 };
+
+std::string languageName(const std::string& folder) {
+    if (folder == "ES") return "Spanish";
+    if (folder == "FR") return "French";
+    if (folder == "IT") return "Italian";
+    if (folder == "DE") return "German";
+    return "English";
+}
+
+std::string languageChoiceText(const std::string& choice) {
+    if (choice == "auto" || choice.empty()) return "AUTOMATIC · " + mm::toUpper(languageName(platform::consoleGameLanguage()));
+    return mm::toUpper(languageName(choice));
+}
 
 std::string modeName(mm::DeployMode m) {
     return m == mm::DeployMode::P5rcbt ? "p5rcbt (Skyline plugin)" : "PATCH1.CPK (no plugin)";
@@ -237,6 +251,45 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         return true;
     });
     content->addView(modeCell);
+
+    auto* langCell = new p5::DetailCell();
+    langCell->setText("Game language");
+    langCell->setDetailText(languageChoiceText(st.settings().gameLanguage));
+    langCell->registerClickAction([this, langCell](brls::View*) {
+        auto* dialog = new p5::Dialog(
+            "Which language does Persona 5 Royal run in? It follows the console's language.\n\nMost mods only bring "
+            "English files, which the game doesn't read in another language. The app also puts them where the game "
+            "looks in yours, so they work there too (their text stays in the mod's language).",
+            "GAME LANGUAGE");
+        for (const char* choice : {"auto", "EN", "ES", "FR", "IT", "DE"}) {
+            std::string c = choice;
+            std::string label = c == "auto" ? "Automatic (the console's: " + languageName(platform::consoleGameLanguage()) + ")"
+                                            : languageName(c);
+            dialog->addButton(label, [this, langCell, c] {
+                auto& st = AppState::get();
+                st.settings().gameLanguage = c;
+                st.saveSettings();
+                auto lang = st.gameLanguage();
+                mm::log::info("mods are now built for the game in " + lang);
+                runJob(langCell, "Building your mods for the game in " + languageName(lang) + "…",
+                       [lang](mm::Library& lib, auto progress) {
+                           lib.setGameLanguage(mm::Game::P5R, lang);
+                           lib.apply([progress](uint64_t d, uint64_t t, const std::string&) { progress(d, t); });
+                       },
+                       "Mods are built for the game in " + languageName(lang),
+                       [langCell, c] { langCell->setDetailText(languageChoiceText(c)); });
+            });
+        }
+        dialog->open();
+        return true;
+    });
+    content->addView(langCell);
+    if (build.waitingForGameFiles)
+        note(std::string(ui::icon::info) + "  Some of your mods need files of the game the app hasn't read yet to be "
+                                           "adapted (tables, containers). Open the app from the game once and it "
+                                           "finishes them: see \"The game's own files\" below.",
+             ui::accent());
+
     if (!build.target.empty())
         note("Built: " + build.target + " · " + std::to_string(build.files) + " files · " + formatSize(build.bytes));
     else
@@ -258,7 +311,9 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     origCell->registerClickAction([](brls::View*) {
         auto* dialog = new p5::Dialog(
             "When it builds PATCH1.CPK, the app keeps the files the game's own PATCH1.CPK has (like an intro movie), and "
-            "it uses the game's file list to put files of mods that leave out their CPK folder in the right place.\n\n"
+            "it uses the game's file list to put files of mods that leave out their CPK folder in the right place. It "
+            "also reads the game's tables and containers that mods change in parts (Aemulus' table patches, files that "
+            "go inside a container), and keeps them for later.\n\n"
             "To let it read them, once (and again after a game update):\n\n" + AppState::gameFilesSteps());
         dialog->addButton("OK", [] {});
         dialog->open();

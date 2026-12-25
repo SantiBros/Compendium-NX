@@ -10,12 +10,14 @@
 
 #include <webp/decode.h>
 
+#include "adapt.hpp"
 #include "cpk.hpp"
 #include "installer.hpp"
 #include "log.hpp"
 #include "nlohmann/json.hpp"
 #include "p5rcbt.hpp"
 #include "platform.hpp"
+#include "tblpatch.hpp"
 
 namespace app {
 
@@ -123,14 +125,26 @@ void AppState::init() {
         settings_.music = j.value("music", true);
         settings_.musicVolume = std::clamp(j.value("musicVolume", 70), 0, 100);
         settings_.musicLastFirst = j.value("musicLastFirst", std::string());
+        settings_.gameLanguage = j.value("gameLanguage", std::string("auto"));
     } catch (...) {
         // first run or unreadable: defaults
     }
 
     // The game's own file list, if it has been read before.
     auto list = std::make_shared<mm::GameFileList>();
-    if (list->load(dataDir_ / "original" / "p5r" / "files.txt")) fileList_ = list;
+    if (list->load(dataDir_ / "original" / "p5r" / "files.txt")) {
+        fileList_ = list;
+        library_->setGameFileList(list);
+    }
     library_->setPathResolver(pathResolver());
+    library_->setGameLanguage(mm::Game::P5R, gameLanguage());
+    mm::log::info("mods are built for the game in " + gameLanguage() +
+                  (settings_.gameLanguage == "auto" ? " (the console's language)" : " (chosen in Settings)"));
+    // Running in place of the game: the app can read the game's tables and containers that mods need adapted.
+    if (platform::runningAsGame(mm::Game::P5R))
+        library_->setOriginalReader([](const std::string& path, const mm::fs::path& dest) {
+            return platform::readGameCpkFile(mm::Game::P5R, path, dest);
+        });
 
     auto staleWork = workDir();
     runFileJob([this, staleWork](mm::Library& lib) {
@@ -241,6 +255,15 @@ void AppState::captureGameFiles(mm::Library& lib) {
             fileList_ = fresh;
         }
         lib.setPathResolver(pathResolver());
+        lib.setGameFileList(fresh);
+        // The battle tables Aemulus' table patches change, kept so mods installed later can be adapted without
+        // opening the app from the game again.
+        std::vector<std::string> tables;
+        for (const char* t : {"AICALC", "ELSAI", "ENCOUNT", "EXIST", "ITEM", "PERSONA", "PLAYER", "SKILL", "TALKINFO", "UNIT", "VISUAL"})
+            tables.push_back(mm::tbl::tablePath(t, "BASE"));
+        for (const auto& l : mm::adapt::languageFolders()) tables.push_back(mm::tbl::tablePath("NAME", l));
+        auto kept = lib.keepOriginals(game, tables);
+        mm::log::info("kept " + std::to_string(kept) + " of the game's " + std::to_string(tables.size()) + " battle tables");
         lib.rebuild(game);  // now with the game's own PATCH1 files
     } catch (const std::exception& e) {
         status = std::string("Couldn't read them: ") + e.what();
@@ -269,6 +292,11 @@ std::string AppState::originalsStatus() const {
     if (st != snapshot_.originalsStale.end() && !st->second.empty())
         return "Read from version " + st->second + ": read them again";
     return "Kept";
+}
+
+std::string AppState::gameLanguage() const {
+    if (settings_.gameLanguage == "auto" || settings_.gameLanguage.empty()) return platform::consoleGameLanguage();
+    return mm::adapt::languageFolder(settings_.gameLanguage);
 }
 
 std::string AppState::gameFilesSteps() {
@@ -305,7 +333,8 @@ void AppState::saveSettings() {
                {"skippedUpdate", settings_.skippedUpdate},
                {"music", settings_.music},
                {"musicVolume", settings_.musicVolume},
-               {"musicLastFirst", settings_.musicLastFirst}};
+               {"musicLastFirst", settings_.musicLastFirst},
+               {"gameLanguage", settings_.gameLanguage}};
         if (settings_.seenCrashReports) j["seenCrashReports"] = *settings_.seenCrashReports;
         mm::writeFileAtomic(dataDir_ / "settings.json", j.dump(1));
     } catch (const std::exception& e) {

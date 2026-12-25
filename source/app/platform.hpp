@@ -53,6 +53,15 @@ void copyGameFile(mm::Game game, const std::string& romfsPath, const mm::fs::pat
 // Same conditions as copyGameFile. `skipCpk` names an archive to leave out.
 std::vector<std::string> gameCpkFileList(mm::Game game, const std::string& skipCpk = "");
 
+// One file of the game's own CPKs (except PATCH1.CPK), by its path in them ("BASE/BATTLE/TABLE/SKILL.TBL"),
+// extracted to `dest`. Same conditions as copyGameFile; false if the game has no such file. Keeps the game's files
+// open and their file tables in memory until the app closes (it's running as the game then, with all its memory).
+bool readGameCpkFile(mm::Game game, const std::string& cpkPath, const mm::fs::path& dest);
+
+// The folder of the game's language for the console's language: "ES" for Spanish (Spain or Latin America),
+// "FR", "IT", "DE", and "EN" for English and the languages the game doesn't have. On desktop: $MM_LANGUAGE.
+std::string consoleGameLanguage();
+
 // Whether the app has the console's full memory: opened by holding R while starting a game,
 // rather than from the Album. On desktop: unless $MM_APPLET is set.
 bool fullMemory();

@@ -81,6 +81,8 @@ struct Settings {
     bool music = true;
     int musicVolume = 70;        // percent
     std::string musicLastFirst;  // the song the last visit opened with (the next one starts with another)
+    // The language the game runs in, for mods made for another one: "auto" (the console's) or a folder ("ES").
+    std::string gameLanguage = "auto";
 };
 
 class AppState {
@@ -138,6 +140,8 @@ public:
     std::string originalsStatus() const;
     // The steps to let the app read the game's files.
     static std::string gameFilesSteps();
+    // The game's language the mods are built for (a folder: "EN", "ES"…), from the setting or the console's.
+    std::string gameLanguage() const;
 
     // ---- settings
     Settings& settings() { return settings_; }

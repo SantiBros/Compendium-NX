@@ -6,10 +6,14 @@
 #include <cstdlib>
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <random>
 #include <stdexcept>
+#include <unordered_map>
 
+#include "adapt.hpp"
 #include "cpk.hpp"
+#include "log.hpp"
 
 #ifdef __SWITCH__
 #include <switch.h>
@@ -204,6 +208,91 @@ std::vector<std::string> gameCpkFileList(mm::Game game, const std::string& skipC
     }
     if (out.empty()) throw std::runtime_error("Couldn't find the game's CPK files.");
     return out;
+}
+
+namespace {
+
+// The game's CPKs, open while the app runs (as the game): every file's place, by path.
+struct GameCpks {
+    std::mutex mutex;
+    bool mounted = false, indexed = false;
+    std::string root;
+    struct Where {
+        std::string cpk;
+        mm::cpk::Entry entry;
+    };
+    std::unordered_map<std::string, Where> byPath;
+};
+GameCpks& gameCpks() {
+    static GameCpks g;
+    return g;
+}
+
+}  // namespace
+
+bool readGameCpkFile(mm::Game game, const std::string& cpkPath, const mm::fs::path& dest) {
+    if (!runningAsGame(game)) return false;
+    auto& g = gameCpks();
+    std::lock_guard lock(g.mutex);
+    if (!g.mounted) {
+#ifdef __SWITCH__
+        if (R_FAILED(romfsMountFromCurrentProcess("gamecpk"))) return false;
+        g.root = "gamecpk:/";
+#else
+        g.root = std::string(std::getenv("MM_GAME_ROMFS_P5R")) + "/";
+#endif
+        g.mounted = true;
+    }
+    if (!g.indexed) {
+        std::error_code ec;
+        // The update's PATCH1.CPK is read separately (and, opened without L, it's the one the app built).
+        for (const auto& e : mm::fs::directory_iterator(mm::fs::path(g.root + "CPK"), ec)) {
+            auto name = e.path().filename().string();
+            if (!mm::endsWithI(name, ".cpk") || mm::iequals(name, "PATCH1.CPK")) continue;
+            auto file = g.root + "CPK/" + name;
+            try {
+                for (auto& entry : mm::cpk::read(file).entries) {
+                    auto key = mm::cpk::pathKey(entry.path());
+                    g.byPath.emplace(key, GameCpks::Where{file, std::move(entry)});
+                }
+            } catch (const std::exception& ex) {
+                mm::log::warn("reading " + name + "'s file table: " + ex.what());
+            }
+        }
+        g.indexed = true;
+        mm::log::info("the game's CPKs: " + std::to_string(g.byPath.size()) + " files");
+    }
+    auto it = g.byPath.find(mm::cpk::pathKey(cpkPath));
+    if (it == g.byPath.end()) return false;
+    mm::fs::create_directories(dest.parent_path());
+    mm::cpk::extract(it->second.cpk, it->second.entry, dest);
+    return true;
+}
+
+std::string consoleGameLanguage() {
+#ifdef __SWITCH__
+    std::string out = "EN";
+    if (R_SUCCEEDED(setInitialize())) {
+        u64 code = 0;
+        SetLanguage lang{};
+        if (R_SUCCEEDED(setGetSystemLanguage(&code)) && R_SUCCEEDED(setMakeLanguage(code, &lang))) {
+            switch (lang) {
+                case SetLanguage_ES:
+                case SetLanguage_ES419: out = "ES"; break;
+                case SetLanguage_FR:
+                case SetLanguage_FRCA: out = "FR"; break;
+                case SetLanguage_DE: out = "DE"; break;
+                case SetLanguage_IT: out = "IT"; break;
+                default: out = "EN"; break;
+            }
+        }
+        setExit();
+    }
+    return out;
+#else
+    const char* env = std::getenv("MM_LANGUAGE");
+    return mm::adapt::languageFolder(env ? env : "EN");
+#endif
 }
 
 bool fullMemory() {

@@ -1,3 +1,4 @@
+#include <set>
 #include <algorithm>
 
 #include "helpers.hpp"
@@ -36,8 +37,56 @@ TEST("layout: Aemulus package") {
     CHECK_EQ(paths.size(), size_t(2));
     CHECK_EQ(paths[0], std::string("BASE/BATTLE/GUI/x.bin"));
     CHECK_EQ(paths[1], std::string("EN/INIT/y.bmd"));
-    CHECK(hasNote(v, "Aemulus merges on a PC"));
+    CHECK(hasNote(v, "Left out: scripts (.flow)"));
     CHECK(v.name.empty());
+}
+
+TEST("layout: Aemulus table and binary patches are kept") {
+    t::TempDir tmp;
+    th::write(tmp.path / "EXP/Package.xml", "<Metadata/>");
+    th::write(tmp.path / "EXP/tblpatches/exp.tbp", "{}");
+    th::write(tmp.path / "EXP/tblpatches/sub/name.tblpatch", "NME");
+    th::write(tmp.path / "EXP/binarypatches/fix.bp", "{}");
+    th::write(tmp.path / "EXP/tblpatches/readme.txt", "x");
+    th::write(tmp.path / "EXP/spdpatches/a.spdp", "x");
+    auto l = detectPersonaLayout(tmp.path, Game::P5R);
+    CHECK(l.problem.empty());
+    CHECK_EQ(l.variants.size(), size_t(1));
+    const auto& v = l.variants[0];
+    CHECK_EQ(v.patches.size(), size_t(3));
+    std::set<std::string> got;
+    for (const auto& p : v.patches) got.insert(p.path);
+    CHECK(got.count("tblpatches/exp.tbp"));
+    CHECK(got.count("tblpatches/sub/name.tblpatch"));
+    CHECK(got.count("binarypatches/fix.bp"));
+    CHECK(hasNote(v, "applied to the game's files"));
+    CHECK(hasNote(v, "sprite patches"));
+}
+
+TEST("layout: PC mods' FEmulator PAK files go to the game's containers") {
+    t::TempDir tmp;
+    th::write(tmp.path / "Mod/ModConfig.json", "{}");
+    th::write(tmp.path / "Mod/FEmulator/PAK/init_free.bin/field/panel/x.dds", "d");
+    th::write(tmp.path / "Mod/FEmulator/PAK/INIT/DATMSG.PAK/datItemHelp.bmd", "b");
+    th::write(tmp.path / "Mod/FEmulator/BMD/e722_103.msg", "m");
+    auto resolve = [](const std::string& p) {
+        if (toLower(p) == "init_free.bin") return std::string("BASE/INIT/INIT_FREE.BIN");
+        if (toLower(p) == "init/datmsg.pak") return std::string("EN/INIT/DATMSG.PAK");
+        return std::string();
+    };
+    auto l = detectPersonaLayout(tmp.path, Game::P5R, resolve);
+    CHECK(l.problem.empty());
+    CHECK_EQ(l.variants.size(), size_t(1));
+    auto paths = cpkPaths(l.variants[0]);
+    CHECK_EQ(paths.size(), size_t(2));
+    CHECK_EQ(paths[0], std::string("BASE/INIT/INIT_FREE/field/panel/x.dds"));
+    CHECK_EQ(paths[1], std::string("EN/INIT/DATMSG/datItemHelp.bmd"));
+    CHECK(hasNote(l.variants[0], "FEmulator PAK"));
+    CHECK(hasNote(l.variants[0], "script compiler"));
+
+    // Without the game's file list the containers can't be found.
+    auto none = detectPersonaLayout(tmp.path, Game::P5R);
+    CHECK(none.variants.empty() || cpkPaths(none.variants[0]).empty());
 }
 
 TEST("layout: SimpleModManager / Atmosphère folders with a PATCH1.CPK and cheats") {
@@ -273,8 +322,23 @@ TEST("layout: save files, exefs patches and emulator patches") {
     th::write(emu.path / "60fps/exefs/FPS.pchtxt", "@nsobid-…");
     auto le = detectPersonaLayout(emu.path, Game::P5R);
     CHECK(le.variants.empty());
-    CHECK(le.problem.find("emulators") != std::string::npos);
+    CHECK(le.problem.find("emulator patch") != std::string::npos);
     CHECK(le.warnings.empty());
+
+    // A readable one becomes an .ips file for Atmosphère.
+    t::TempDir emu2, scratch;
+    th::write(emu2.path / "60fps/exefs/FPS.pchtxt",
+              "@nsobid-D4B150B29A931CD3AABBCCDDEEFF00112233445566\n@flag offset_shift 0x100\n@enabled\n"
+              "00001000 1F2003D5\n@disabled\n00002000 00000000\n");
+    auto lc = detectPersonaLayout(emu2.path, Game::P5R, {}, scratch.path);
+    CHECK(lc.problem.empty());
+    CHECK_EQ(lc.variants.size(), size_t(1));
+    CHECK_EQ(lc.variants[0].sdFiles.size(), size_t(1));
+    CHECK_EQ(lc.variants[0].sdFiles[0].target,
+             std::string("atmosphere/exefs_patches/60fps/D4B150B29A931CD3AABBCCDDEEFF00112233445566.ips"));
+    CHECK(hasNote(lc.variants[0], "game version 1.0.2"));
+    auto made = readFile(lc.variants[0].sdFiles[0].source);
+    CHECK_EQ(made.substr(0, 5), std::string("IPS32"));
 }
 
 TEST("layout: a file without any folder goes where the game has one with its name") {

@@ -78,4 +78,32 @@ std::string GameFileList::resolve(const std::string& rest) const {
     return it->second.front();
 }
 
+
+std::string GameFileList::exact(const std::string& fullPath) const {
+    auto key = cpk::pathKey(fullPath);
+    auto slash = key.find('/');
+    if (slash == std::string::npos) return {};
+    auto it = byRest_.find(key.substr(slash + 1));
+    if (it == byRest_.end()) return {};
+    for (const auto& full : it->second)
+        if (cpk::pathKey(full) == key) return full;
+    return {};
+}
+
+std::string GameFileList::endingWith(const std::string& tail) const {
+    auto key = cpk::pathKey(tail);
+    while (!key.empty() && key.front() == '/') key.erase(key.begin());
+    if (key.empty()) return {};
+    auto name = key.substr(key.rfind('/') == std::string::npos ? 0 : key.rfind('/') + 1);
+    auto it = byName_.find(name);
+    if (it == byName_.end()) return {};
+    for (const auto& full : it->second) {  // sorted by which the game reads first
+        auto f = cpk::pathKey(full);
+        if (f == key || (f.size() > key.size() && f.compare(f.size() - key.size(), key.size(), key) == 0 &&
+                         f[f.size() - key.size() - 1] == '/'))
+            return full;
+    }
+    return {};
+}
+
 }  // namespace mm

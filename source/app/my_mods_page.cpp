@@ -3,8 +3,10 @@
 
 #include <ctime>
 #include <optional>
+#include <set>
 
 #include "app_state.hpp"
+#include "exefs.hpp"
 #include "platform.hpp"
 #include "compat.hpp"
 #include "install_flow.hpp"
@@ -345,6 +347,28 @@ void MyModsPage::showDetails(const std::string& id) {
             addNote(std::string(ui::icon::info) + "  The plugin that loads CPKs from p5r/bind/ and adds a 60 FPS patch. Its settings are "
                                                   "in Settings.",
                     ui::accent(), ui::accentDim());
+    }
+    // What the last build did with it (copies for the game's language, patches, containers) or is waiting for.
+    for (const auto& n : m->buildNotes) {
+        bool waiting = n.find("Needs some of the game's own files") != std::string::npos ||
+                       n.find("couldn't") != std::string::npos || n.find("Couldn't") != std::string::npos;
+        addNote(std::string(waiting ? ui::icon::warning : ui::icon::info) + "  " + n, waiting ? ui::warn() : ui::accent(),
+                waiting ? ui::warnBg() : ui::accentDim());
+    }
+    // Program patches only work on the game version they were made for.
+    {
+        const auto& installed = st.gameVersion(m->game);
+        std::set<std::string> other;
+        for (const auto& t : m->sdFiles) {
+            if (t.rfind("atmosphere/exefs_patches/", 0) != 0) continue;
+            auto made = mm::exefs::versionOfBuild(m->game, mm::exefs::buildIdFromFileName(mm::fs::path(t).filename().string()));
+            if (!made.empty() && !installed.empty() && made != installed) other.insert(made);
+        }
+        for (const auto& v : other)
+            addNote(std::string(ui::icon::warning) + "  Its patch for the game's program was made for version " + v +
+                        ", and your game is " + installed + ": Atmosphère won't apply it. Look for a version of the mod "
+                        "made for " + installed + ".",
+                    ui::warn(), ui::warnBg());
     }
     for (const auto& n : m->notes) addNote(std::string(ui::icon::info) + "  " + n, ui::muted(), ui::rowBg());
 

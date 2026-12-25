@@ -14,8 +14,9 @@
 //   - Reloaded-II mods for the PC version (ModConfig.json, P5REssentials/CPK/<name>.CPK/…):
 //     adapted, since most of their files are the same as the Switch version's.
 //
-// Parts that need a PC tool to merge (Aemulus' .flow/.msg/.tblpatch, Reloaded's FEmulator,
-// PC code mods) are left out with a note saying so.
+// Aemulus' table and binary patches and Reloaded's FEmulator PAK files are kept and applied when the archive is
+// built (adapt.hpp); emulator patches (.pchtxt) become .ips files. Parts that need a PC tool (Aemulus' .flow/.msg,
+// Reloaded's FEmulator BF/BMD, PC code mods) are left out with a note saying so.
 
 #include <functional>
 #include <string>
@@ -44,6 +45,13 @@ struct SdFile {
     std::string target;  // relative to the SD root
 };
 
+// One of an Aemulus package's patches, applied when the archive is built: table patches (.tbp, .tblpatch) and
+// binary patches (.bp).
+struct ModPatch {
+    fs::path source;
+    std::string path;  // "tblpatches/SKILL.tbp", as the package has it below its own folder
+};
+
 enum class ModFormat { Aemulus, LooseFiles, ReadyCpk, ReloadedPc, P5rcbtFolder, Atmosphere };
 const char* formatName(ModFormat f);
 
@@ -53,8 +61,9 @@ struct PersonaVariant {
     std::vector<CpkFile> files;
     std::vector<CpkBundle> cpks;
     std::vector<SdFile> sdFiles;
+    std::vector<ModPatch> patches;
     std::vector<std::string> notes;  // what was left out or guessed, for the user
-    bool empty() const { return files.empty() && cpks.empty() && sdFiles.empty(); }
+    bool empty() const { return files.empty() && cpks.empty() && sdFiles.empty() && patches.empty(); }
 };
 
 struct PersonaLayout {
@@ -68,7 +77,9 @@ struct PersonaLayout {
 // "BASE/BATTLE/x.bin"), from the game's own file list; "" if it doesn't have it.
 using PathResolver = std::function<std::string(const std::string& path)>;
 
-PersonaLayout detectPersonaLayout(const fs::path& extractedRoot, Game game, const PathResolver& resolve = {});
+// `scratchDir`: where files made while reading the archive go (.ips files made from emulator patches).
+PersonaLayout detectPersonaLayout(const fs::path& extractedRoot, Game game, const PathResolver& resolve = {},
+                                  const fs::path& scratchDir = {});
 
 // Top-level folders of P5R's CPKs ("BASE", "EN", "PATCH1", "SOUND", "MOVIE"…).
 bool isCpkRootFolder(const std::string& name);

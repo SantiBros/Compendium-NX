@@ -7,6 +7,7 @@
 
 #include "archive.hpp"
 #include "cpk.hpp"
+#include "exefs.hpp"
 
 namespace mm {
 
@@ -32,6 +33,9 @@ const std::set<std::string> kGameFolders = {
     "mypalace", "resource", "scheduler", "script", "shop",   "sound",  "system", "texture", "title",
     "tutorial",
 };
+
+// Atlus' containers (PAK files under several names).
+const std::set<std::string> kContainerExt = {".pak", ".bin", ".pac", ".arc"};
 
 // Source files for pictures and models that some mods ship next to the game files; never part of the game.
 const std::set<std::string> kAuthoringExt = {".psd", ".pdn", ".xcf", ".kra", ".blend", ".blend1"};
@@ -153,7 +157,7 @@ const char* formatName(ModFormat f) {
     return "";
 }
 
-PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathResolver& resolve) {
+PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathResolver& resolve, const fs::path& scratchDir) {
     PersonaLayout out;
     const auto tid = toLower(gameInfo(game).titleId);
     const std::string tidUpper(gameInfo(game).titleId);
@@ -193,6 +197,41 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
             f.used = true;
             ++saveFiles;
         }
+    }
+
+    // 0b. Emulator patches for the game's program (.pchtxt): turned into .ips files for Atmosphère.
+    std::map<size_t, std::vector<std::string>> exefsNotes;
+    std::vector<std::string> pchtxtProblems;
+    for (auto& f : files) {
+        if (f.used || ext(f.lower.back()) != ".pchtxt") continue;
+        f.used = true;
+        std::string why;
+        std::optional<exefs::Converted> c;
+        try {
+            c = exefs::pchtxtToIps(readFile(f.abs), &why);
+        } catch (const std::exception& e) {
+            why = e.what();
+        }
+        if (!c || scratchDir.empty()) {
+            pchtxtProblems.push_back(f.parts.back() + (c ? "" : ": " + why));
+            continue;
+        }
+        // <mod>/exefs/FPS.pchtxt (an emulator's layout): the mod's folder names the patch.
+        size_t top = f.parts.size() - 1;
+        if (top > 0 && f.lower[top - 1] == "exefs") --top;
+        auto name = top > 0 ? f.parts[top - 1] : f.parts.back().substr(0, f.parts.back().size() - 7);
+        auto folder = slugify(name.empty() ? std::string("Compendium") : name);
+        auto out = scratchDir / "exefs" / folder / (c->buildId + ".ips");
+        fs::create_directories(out.parent_path());
+        writeFileAtomic(out, std::string_view(reinterpret_cast<const char*>(c->ips.data()), c->ips.size()));
+        auto& v = b.variant("atmo", join(f.parts, 0, top), ModFormat::Atmosphere);
+        v.sdFiles.push_back({out, "atmosphere/exefs_patches/" + folder + "/" + c->buildId + ".ips"});
+        auto version = exefs::versionOfBuild(game, c->buildId);
+        exefsNotes[b.indexOf(v)].push_back(
+            f.parts.back() + ", an emulator patch for the game's program, was turned into an .ips file for Atmosphère (" +
+            std::to_string(c->patches) + (c->patches == 1 ? " change" : " changes") + "). It works only on game version " +
+            (version.empty() ? "it was made for (program " + c->buildId.substr(0, 16) + ")" : version) + ".");
+        for (const auto& w : c->warnings) exefsNotes[b.indexOf(v)].push_back(f.parts.back() + ": " + w + " (left out).");
     }
 
     // 1. Atmosphère layouts: [atmosphere/]contents/<title id>/… and exefs_patches/…
@@ -237,6 +276,8 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
         auto& v = b.variant("atmo", join(f.parts, 0, f.parts.size() - 1), ModFormat::Atmosphere);
         v.sdFiles.push_back({f.abs, "atmosphere/exefs_patches/" + slugify(folder) + "/" + f.parts.back()});
         exefsVariants.insert(b.indexOf(v));
+        if (auto version = exefs::versionOfBuild(game, exefs::buildIdFromFileName(f.parts.back())); !version.empty())
+            exefsNotes[b.indexOf(v)].push_back(f.parts.back().substr(0, 16) + "… is for game version " + version + ".");
         f.used = true;
     }
 
@@ -282,13 +323,31 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
         const auto& name = f.lower.back();
         auto e = ext(name);
         if (name == "prebuild.bat") prebuild.insert(b.indexOf(v));
-        bool inSkippedFolder = false;
+        // Table and binary patches: applied when the archive is built.
+        size_t patchDir = std::string::npos;
         for (size_t i = depth; i + 1 < f.lower.size(); ++i)
-            if (f.lower[i] == "tblpatches" || f.lower[i] == "binarypatches" || f.lower[i] == "spdpatches" ||
-                f.lower[i] == "texture_override")
-                inSkippedFolder = true;
-        if (inSkippedFolder || e == ".flow" || e == ".msg" || e == ".tblpatch" || e == ".tbp" || e == ".bp") {
-            skippedAemulus.insert(inSkippedFolder ? "patch folders" : e);
+            if (f.lower[i] == "tblpatches" || f.lower[i] == "binarypatches") {
+                patchDir = i;
+                break;
+            }
+        if (patchDir != std::string::npos) {
+            bool table = f.lower[patchDir] == "tblpatches";
+            if ((table && (e == ".tbp" || e == ".tblpatch")) || (!table && e == ".bp"))
+                v.patches.push_back({f.abs, f.lower[patchDir] + "/" + join(f.parts, patchDir + 1, f.parts.size())});
+            continue;
+        }
+        bool inSkippedFolder = false;
+        for (size_t i = depth; i + 1 < f.lower.size(); ++i) {
+            if (f.lower[i] == "spdpatches") skippedAemulus.insert("sprite patches (spdpatches)"), inSkippedFolder = true;
+            if (f.lower[i] == "texture_override") skippedAemulus.insert("texture replacements for emulators"), inSkippedFolder = true;
+        }
+        if (inSkippedFolder) continue;
+        if (e == ".flow" || e == ".msg") {
+            skippedAemulus.insert(e == ".flow" ? "scripts (.flow)" : "text (.msg)");
+            continue;
+        }
+        if (e == ".tblpatch" || e == ".tbp" || e == ".bp") {
+            skippedAemulus.insert("patches outside the tblpatches/binarypatches folders");
             continue;
         }
         if (kAemulusSkipExt.count(e) || isDoc(f)) continue;
@@ -296,6 +355,7 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
     }
 
     // 4. Reloaded-II mods for the PC version.
+    std::map<size_t, size_t> femPak;
     std::set<std::string> reloaded;
     for (const auto& f : files)
         if (f.lower.back() == "modconfig.json") reloaded.insert(toLower(join(f.parts, 0, f.parts.size() - 1)));
@@ -332,13 +392,44 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
             }
             continue;
         }
-        bool emulated = false;
-        for (size_t i = depth; i < L.size(); ++i)
-            if (L[i] == "femulator" || L[i] == "bf" || L[i] == "bmd" || L[i] == "spd" || L[i] == "pak") emulated = true;
-        if (emulated)
-            skippedPc.insert("FEmulator");
-        else if (!isDoc(f))
-            skippedPc.insert(f.parts[depth < f.parts.size() - 1 ? depth : f.parts.size() - 1]);
+        // FEmulator/<kind>/…: files Reloaded-II puts in the game's files while the PC game runs.
+        size_t fem = std::string::npos;
+        for (size_t i = depth; i + 1 < L.size(); ++i)
+            if (L[i] == "femulator") {
+                fem = i;
+                break;
+            }
+        if (fem != std::string::npos) {
+            const auto kind = L[fem + 1];
+            if (kind == "pak" && L.size() > fem + 3) {
+                // FEmulator/PAK/[folders/]<container>.<ext>/<file in it>: the container is found in the game's
+                // file list by its name (and any folders before it); the file goes in it when the archive is built.
+                size_t c = std::string::npos;
+                for (size_t i = fem + 2; i + 1 < L.size(); ++i)
+                    if (kContainerExt.count(ext(L[i]))) {
+                        c = i;
+                        break;
+                    }
+                std::string container = c == std::string::npos || !resolve ? std::string() : resolve(join(f.parts, fem + 2, c + 1));
+                if (container.empty()) {
+                    skippedPc.insert(c == std::string::npos ? "FEmulator PAK (no container)" : "FEmulator PAK (container not found)");
+                    continue;
+                }
+                auto stem = container.substr(0, container.size() - ext(container).size());
+                v.files.push_back({f.abs, stem + "/" + join(f.parts, c + 1, L.size())});
+                ++femPak[b.indexOf(v)];
+            } else if (kind == "bmd" || kind == "bf") {
+                skippedPc.insert("FEmulator scripts and text");
+            } else if (kind == "spd") {
+                skippedPc.insert("FEmulator SPD");
+            } else if (kind == "awb" || kind == "acb") {
+                skippedPc.insert("FEmulator audio");
+            } else {
+                skippedPc.insert("FEmulator");
+            }
+            continue;
+        }
+        if (!isDoc(f)) skippedPc.insert(f.parts[depth < f.parts.size() - 1 ? depth : f.parts.size() - 1]);
     }
 
     // 5. Any other CPK: its files are used as they are.
@@ -393,14 +484,8 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
     // 8. Any other file the game has under the same name, in one place: put there ("TWEWY/BGM.ACB" is
     //    BASE/SOUND/BGM.ACB). Needs the game's file list.
     std::map<size_t, size_t> byName;
-    bool emulatorPatch = false;
     for (auto& f : files) {
         if (f.used || isDoc(f)) continue;
-        if (ext(f.lower.back()) == ".pchtxt") {
-            emulatorPatch = true;
-            f.used = true;
-            continue;
-        }
         if (!resolve) continue;
         auto found = resolve(f.parts.back());
         if (found.empty()) continue;
@@ -437,17 +522,39 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
         if (exefsVariants.count(i))
             v.notes.push_back("A patch for the game's program: Atmosphère applies it only to the game version it was made "
                               "for.");
+        if (auto n = exefsNotes.find(i); n != exefsNotes.end())
+            for (const auto& x : n->second) v.notes.push_back(x);
+        if (!v.patches.empty())
+            v.notes.push_back(std::to_string(v.patches.size()) + (v.patches.size() == 1 ? " table or binary patch" : " table and binary patches") +
+                              " (Aemulus): applied to the game's files when the app builds the mods.");
         if (prebuild.count(i))
             v.notes.push_back("This package runs a PC script (Prebuild.bat) to prepare some of its files before Aemulus "
                               "builds it, which can't run on the Switch: part of the mod may not work. If the mod has "
                               "another version, try that one.");
-        if (v.format == ModFormat::Aemulus && !skippedAemulus.empty())
-            v.notes.push_back("Parts that Aemulus merges on a PC (scripts, text, table and sprite patches) were left out; "
-                              "the rest of the package is installed.");
+        if (v.format == ModFormat::Aemulus && !skippedAemulus.empty()) {
+            std::string list;
+            for (const auto& x : skippedAemulus) list += (list.empty() ? "" : ", ") + x;
+            v.notes.push_back("Left out: " + list + ". Aemulus builds these with PC tools (Atlus' script compiler and "
+                              "others) that can't run on the console; the rest of the package is installed.");
+        }
         if (v.format == ModFormat::ReloadedPc) {
             if (pcCode) v.notes.push_back("This PC mod includes code for the PC game, which can't run on the Switch; it was left out.");
-            if (skippedPc.count("FEmulator"))
-                v.notes.push_back("Files Reloaded-II merges while the PC game runs (FEmulator) were left out.");
+            if (auto n = femPak.find(i); n != femPak.end())
+                v.notes.push_back(std::to_string(n->second) + (n->second == 1 ? " file" : " files") +
+                                  " for the game's containers (FEmulator PAK): put inside them when the app builds the mods.");
+            std::vector<std::string> left;
+            if (skippedPc.count("FEmulator scripts and text"))
+                left.push_back("scripts and text (.flow, .msg), which need Atlus' script compiler, a PC program");
+            if (skippedPc.count("FEmulator SPD")) left.push_back("sprite sheet changes (FEmulator SPD)");
+            if (skippedPc.count("FEmulator audio"))
+                left.push_back("sound replacements (FEmulator AWB): the Switch version's sound files are encrypted differently");
+            if (skippedPc.count("FEmulator PAK (container not found)"))
+                left.push_back(resolve ? "files for containers the Switch version doesn't have"
+                                       : "files for the game's containers (install it again once the app has read the game's "
+                                         "own files)");
+            if (skippedPc.count("FEmulator PAK (no container)")) left.push_back("FEmulator PAK files outside a container folder");
+            if (skippedPc.count("FEmulator")) left.push_back("other files Reloaded-II adds while the PC game runs (FEmulator)");
+            for (const auto& l : left) v.notes.push_back("Left out: " + l + ".");
             v.notes.push_back("Made for the PC version: most PC mods' files work on Switch too, but not all of them.");
         }
         std::string name = b.roots[i];
@@ -485,7 +592,11 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
                                (resolve ? std::string()
                                         : ". Once the app has read the game's own files, it can place more files."));
     const char* kSaveHelp = "copy it with a save manager such as JKSV (and back up your own save first).";
-    const char* kEmulator = "made for emulators (Yuzu, Ryujinx): .pchtxt patches don't work on a Switch.";
+    bool emulatorPatch = !pchtxtProblems.empty();
+    std::string kEmulatorText = "an emulator patch (.pchtxt) the app couldn't turn into an .ips file (";
+    for (size_t i = 0; i < pchtxtProblems.size(); ++i) kEmulatorText += (i ? "; " : "") + pchtxtProblems[i];
+    kEmulatorText += ").";
+    const char* kEmulator = kEmulatorText.c_str();
     if (saveFiles && !out.variants.empty())
         out.warnings.push_back(std::string("The archive also has save data, which isn't installed: ") + kSaveHelp);
     if (emulatorPatch && !out.variants.empty())
@@ -500,8 +611,8 @@ PersonaLayout detectPersonaLayout(const fs::path& root, Game game, const PathRes
         else if (pcCode)
             out.problem = "This is a PC code mod (Reloaded-II): it changes the PC game's program, which can't run on the Switch.";
         else if (!skippedAemulus.empty())
-            out.problem = "This Aemulus package only has parts that Aemulus merges on a PC (scripts, text or table "
-                          "patches), which can't be applied on the console yet.";
+            out.problem = "This Aemulus package only has parts that Aemulus builds with PC tools (scripts, text or "
+                          "sprite patches), which can't run on the console.";
         else
             out.problem = "No Persona 5 Royal files were found in this archive.";
     }

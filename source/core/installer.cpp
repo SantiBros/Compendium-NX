@@ -25,7 +25,7 @@ PreparedArchive prepareArchive(const fs::path& archive, const fs::path& workDir,
     } else {
         throw std::runtime_error("this kind of file can't be installed: " + archive.filename().string());
     }
-    out.layout = detectPersonaLayout(out.extractDir, game, resolve);
+    out.layout = detectPersonaLayout(out.extractDir, game, resolve, workDir / "made");
     const auto& l = out.layout;
     log::info("unpacked " + archive.filename().string() + ": " + std::to_string(l.variants.size()) +
               (l.variants.size() == 1 ? " option" : " options") + (l.pcMod ? " (PC mod)" : ""));
@@ -34,7 +34,8 @@ PreparedArchive prepareArchive(const fs::path& archive, const fs::path& workDir,
         for (const auto& c : v.cpks) inCpks += c.files;
         log::info("  " + (v.name.empty() ? std::string("(main)") : v.name) + ": " + formatName(v.format) + ", " +
                   std::to_string(v.files.size()) + " files, " + std::to_string(v.cpks.size()) + " CPKs (" +
-                  std::to_string(inCpks) + " files), " + std::to_string(v.sdFiles.size()) + " SD card files");
+                  std::to_string(inCpks) + " files), " + std::to_string(v.sdFiles.size()) + " SD card files" +
+                  (v.patches.empty() ? std::string() : ", " + std::to_string(v.patches.size()) + " patches"));
         for (const auto& n : v.notes) log::info("    note: " + n);
     }
     for (const auto& w : l.warnings) log::warn("  " + w);
@@ -50,6 +51,7 @@ InstallSet mergeVariants(const PersonaLayout& layout, const std::vector<size_t>&
         set.files.insert(set.files.end(), v.files.begin(), v.files.end());
         set.cpks.insert(set.cpks.end(), v.cpks.begin(), v.cpks.end());
         set.sdFiles.insert(set.sdFiles.end(), v.sdFiles.begin(), v.sdFiles.end());
+        set.patches.insert(set.patches.end(), v.patches.begin(), v.patches.end());
     }
     return set;
 }

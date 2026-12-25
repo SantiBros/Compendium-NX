@@ -3,10 +3,13 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "gamefiles.hpp"
 #include "games.hpp"
 #include "persona_layout.hpp"
 #include "util.hpp"
@@ -45,6 +48,12 @@ struct ModRecord {
     std::vector<std::string> cpkFiles;  // archive paths of its loose files (kept under files/)
     std::vector<std::string> bundles;   // CPKs it came with (kept under cpk/, by file name)
     std::vector<std::string> sdFiles;   // files copied to the SD card, relative to its root (kept under sd/)
+    // Aemulus' table and binary patches ("tblpatches/SKILL.tbp", "binarypatches/x.bp"; kept under patches/),
+    // applied when the archive is built.
+    std::vector<std::string> patchFiles;
+    // What the last build did with the mod's files (copies for the game's language, patches applied, files put
+    // in containers) and what's waiting for the game's own files.
+    std::vector<std::string> buildNotes;
 };
 
 struct Conflict {
@@ -58,6 +67,7 @@ struct InstallSet {
     std::vector<CpkFile> files;
     std::vector<CpkBundle> cpks;
     std::vector<SdFile> sdFiles;
+    std::vector<ModPatch> patches;
 };
 
 // The CPK the library built for a game, as last applied.
@@ -71,6 +81,9 @@ struct BuildStatus {
     // updated since): it's left out, so files of two versions aren't mixed.
     bool staleOriginals = false;
     std::string originalsVersion;  // the version the kept files came from ("" if unknown)
+    std::string language;          // the game language it was built for ("ES")
+    // Some mods need files of the game the app hasn't read yet to be adapted (see Library::setOriginalReader).
+    bool waitingForGameFiles = false;
 };
 
 using ProgressFn = std::function<void(uint64_t done, uint64_t total, const std::string& current)>;
@@ -87,7 +100,10 @@ struct NotEnoughSpaceError : std::runtime_error {
 //   library/<game>/<id>/files/<path>    a mod's loose files, at their CPK paths
 //   library/<game>/<id>/cpk/<name>      CPKs a mod came with
 //   library/<game>/<id>/sd/<target>     a mod's files for the SD card
+//   library/<game>/<id>/patches/<path>  a mod's Aemulus table and binary patches
 //   original/<game>/PATCH1.CPK          the game's own PATCH1.CPK (PATCH1 mode keeps its files)
+//   original/<game>/files/<path>        other files of the game, read when a mod needs them adapted
+//   build/<game>/                       files made while building the archive (deleted afterwards)
 //   backup/<target>                     files that were on the SD card before (restored later)
 class Library {
 public:
@@ -155,6 +171,23 @@ public:
     // Finds a file's CPK folder from the game's file list (for mods missing it).
     void setPathResolver(PathResolver r) { resolver_ = std::move(r); }
     const PathResolver& pathResolver() const { return resolver_; }
+    // The game's file list: which of the mods' files go inside the game's containers.
+    void setGameFileList(std::shared_ptr<const GameFileList> list) { fileList_ = std::move(list); }
+
+    // The folder of the language the game runs in ("EN", "ES", "FR", "IT", "DE"). Mods made only for another
+    // language get copies of their files for this one when the archive is built.
+    void setGameLanguage(Game game, const std::string& folder);
+    std::string gameLanguage(Game game) const;
+
+    // Reads one of the game's own files, by its path in the game's CPKs, into `dest` (only possible while the app
+    // runs in place of the game). The app keeps what it reads under original/<game>/files/, so mods that need the
+    // game's tables or containers can be adapted later too.
+    using OriginalReader = std::function<bool(const std::string& cpkPath, const fs::path& dest)>;
+    void setOriginalReader(OriginalReader r) { reader_ = std::move(r); }
+    // The game's own file at a CPK path, as the game reads it, if the app has it (or can read it now).
+    std::optional<fs::path> gameOriginal(Game game, const std::string& cpkPath);
+    // Read these now if possible (tables mods often patch); returns how many the app has.
+    size_t keepOriginals(Game game, const std::vector<std::string>& cpkPaths);
 
     fs::path modDir(const ModRecord& m) const;
     const fs::path& sdRoot() const { return sdRoot_; }
@@ -193,7 +226,12 @@ private:
     std::map<std::string, std::string> backedUp_;  // lower-case target -> target as stored
     FreeSpaceFn freeSpace_;
     std::map<Game, std::string> gameVersions_;
+    std::map<Game, std::string> languages_;
     PathResolver resolver_;
+    std::shared_ptr<const GameFileList> fileList_;
+    OriginalReader reader_;
+    fs::path originalsDir(Game game) const;
+    void checkOriginalsVersion(Game game);
     mutable std::map<std::string, std::vector<std::string>> bundleCache_;
 };
 

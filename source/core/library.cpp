@@ -6,8 +6,10 @@
 #include <map>
 #include <set>
 
+#include "adapt.hpp"
 #include "cpk.hpp"
 #include "log.hpp"
+#include "pak.hpp"
 #include "nlohmann/json.hpp"
 
 namespace mm {
@@ -47,6 +49,8 @@ json toJson(const ModRecord& m) {
         {"cpkFiles", m.cpkFiles},
         {"bundles", m.bundles},
         {"sdFiles", m.sdFiles},
+        {"patchFiles", m.patchFiles},
+        {"buildNotes", m.buildNotes},
     };
 }
 
@@ -83,6 +87,8 @@ ModRecord fromJson(const json& j) {
     m.cpkFiles = get<std::vector<std::string>>(j, "cpkFiles", {});
     m.bundles = get<std::vector<std::string>>(j, "bundles", {});
     m.sdFiles = get<std::vector<std::string>>(j, "sdFiles", {});
+    m.patchFiles = get<std::vector<std::string>>(j, "patchFiles", {});
+    m.buildNotes = get<std::vector<std::string>>(j, "buildNotes", {});
     return m;
 }
 
@@ -104,16 +110,8 @@ void moveFile(const fs::path& from, const fs::path& to) {
 }
 
 // The game looks a file up in the PATCH1 folder of its CPKs first, then in the language's folder, then in
-// BASE, so PATCH1/MOVIE/MOV000.USM hides EN/MOVIE/MOV000.USM. "patch1/movie/mov000.usm" -> {"patch1",
-// "movie/mov000.usm"}; "" as the folder for paths outside those folders.
-std::pair<std::string, std::string> splitLayer(const std::string& path) {
-    static const std::set<std::string> kFolders = {"patch1", "base", "en", "fr", "it", "de", "es"};
-    std::string l = toLower(path);
-    std::replace(l.begin(), l.end(), '\\', '/');
-    auto slash = l.find('/');
-    if (slash == std::string::npos || !kFolders.count(l.substr(0, slash))) return {"", l};
-    return {l.substr(0, slash), l.substr(slash + 1)};
-}
+// BASE, so PATCH1/MOVIE/MOV000.USM hides EN/MOVIE/MOV000.USM.
+using adapt::splitLayer;
 
 // A source of the archive and who brings it: -1 the game's own PATCH1.CPK, then the enabled mods from the lowest.
 struct OwnedSource {
@@ -128,7 +126,10 @@ struct OwnedSource {
 // opening. So those PATCH1/ copies are left out; and where the game's own PATCH1.CPK stays in place (p5rcbt),
 // the mod's file is also put in PATCH1/. `names` gives each owner's name, for the log.
 std::vector<cpk::Source> resolveLayers(std::vector<OwnedSource> all, const std::set<std::string>& gamePatchFiles,
-                                       bool gamePatchStays, const std::function<std::string(int)>& names) {
+                                       bool gamePatchStays, const std::string& language,
+                                       const std::function<std::string(int)>& names) {
+    const auto lang = toLower(language);
+    auto rank = [&](const std::string& folder) { return folder == lang ? 0 : folder == "en" ? 1 : 2; };
     struct Winner {
         int owner = -2;
         bool hasPatch = false;
@@ -142,7 +143,7 @@ std::vector<cpk::Source> resolveLayers(std::vector<OwnedSource> all, const std::
         if (s.owner != w.owner) continue;
         if (s.folder == "patch1")
             w.hasPatch = true;
-        else if (!w.lower || (s.folder == "en" && w.lower->folder != "en"))
+        else if (!w.lower || rank(s.folder) < rank(w.lower->folder))
             w.lower = &s;
     }
     std::vector<cpk::Source> out;
@@ -173,7 +174,8 @@ std::vector<cpk::Source> resolveLayers(std::vector<OwnedSource> all, const std::
 
 // Changes when the way archives are built changes, so they're built again once.
 // 2: PATCH1/ copies that would hide a mod's EN/ or BASE/ file are left out (0.0.3).
-constexpr int kBuildRules = 3;  // 3: the archive laid out like cpkmakec's (0.0.5)
+// 3: the archive laid out like cpkmakec's (0.0.5).
+constexpr int kBuildRules = 4;  // 4: mods adapted to the game's language, patches and containers (0.0.6)
 
 // Paths earlier versions filed wrongly. 0.0.2 filed the files of a mod's "PATCH1" folder that held EN/, BASE/…
 // under PATCH1/EN/…; they belong in EN/…. Up to 0.0.3, a package's "BASE.CPK" or "EN.CPK" folder (named after the PC
@@ -284,6 +286,8 @@ bool Library::load() {
         gs.status.bytes = gs.outputSize;
         gs.status.withOriginals = get<bool>(g, "withOriginals", false);
         gs.status.missingOriginals = get<bool>(g, "missingOriginals", false);
+        gs.status.language = get<std::string>(g, "language", "");
+        gs.status.waitingForGameFiles = get<bool>(g, "waitingForGameFiles", false);
         games_[*game] = gs;
     }
     for (const auto& [k, v] : deployed.items())
@@ -302,6 +306,7 @@ void Library::save() const {
             {"mode", deployModeKey(gs.mode)}, {"output", gs.output}, {"outputKey", gs.outputKey},
             {"outputSize", gs.outputSize}, {"rules", gs.rules}, {"outputFiles", gs.status.files},
             {"withOriginals", gs.status.withOriginals}, {"missingOriginals", gs.status.missingOriginals},
+            {"language", gs.status.language}, {"waitingForGameFiles", gs.status.waitingForGameFiles},
         };
     json j = {{"version", 1}, {"mods", mods}, {"games", games}, {"deployed", deployed_}, {"backups", backedUp_}};
     fs::create_directories(dataDir_);
@@ -362,6 +367,117 @@ bool Library::originalsStale(Game game) const {
     return hasOriginalPatch(game) && !installed.empty() && !kept.empty() && installed != kept;
 }
 
+void Library::setGameLanguage(Game game, const std::string& folder) { languages_[game] = adapt::languageFolder(folder); }
+
+std::string Library::gameLanguage(Game game) const {
+    auto it = languages_.find(game);
+    return it == languages_.end() ? std::string("EN") : it->second;
+}
+
+fs::path Library::originalsDir(Game game) const { return dataDir_ / "original" / std::string(gameInfo(game).key) / "files"; }
+
+// Files read from another version of the game aren't used: read again when the game has been updated.
+void Library::checkOriginalsVersion(Game game) {
+    auto installed = gameVersion(game);
+    if (installed.empty()) return;
+    auto dir = originalsDir(game);
+    auto file = dir / "version.txt";
+    std::string kept;
+    try {
+        kept = readFile(file);
+        while (!kept.empty() && std::isspace(static_cast<unsigned char>(kept.back()))) kept.pop_back();
+    } catch (const std::exception&) {
+    }
+    if (kept == installed) return;
+    std::error_code ec;
+    if (fs::exists(dir, ec) && !kept.empty()) {
+        log::info("the game's files kept for adapting mods came from version " + kept + "; read again for " + installed);
+        removeTree(dir);
+    }
+    fs::create_directories(dir, ec);
+    writeFileAtomic(file, installed + "\n");
+}
+
+std::optional<fs::path> Library::gameOriginal(Game game, const std::string& cpkPath) {
+    auto cached = originalsDir(game) / storedPath(cpkPath);
+    std::error_code ec;
+    if (fs::is_regular_file(cached, ec)) return cached;
+    auto keep = [&](const fs::path& tmp) -> std::optional<fs::path> {
+        fs::create_directories(cached.parent_path(), ec);
+        fs::remove(cached, ec);
+        fs::rename(tmp, cached, ec);
+        if (ec) {
+            fs::remove(tmp, ec);
+            return std::nullopt;
+        }
+        return cached;
+    };
+    auto tmp = cached;
+    tmp += ".tmp";
+    fs::create_directories(cached.parent_path(), ec);
+    // What the game reads first: its own PATCH1.CPK (the update's files), kept by the app.
+    if (hasOriginalPatch(game) && !originalsStale(game)) {
+        auto [folder, rest] = splitLayer(cpkPath);
+        auto want = folder.empty() ? std::string() : folder == "patch1" ? cpk::pathKey(cpkPath) : "patch1/" + rest;
+        if (!want.empty()) {
+            try {
+                auto orig = originalPatchCpk(game);
+                for (const auto& e : cpk::read(orig).entries)
+                    if (cpk::pathKey(e.path()) == want) {
+                        cpk::extract(orig, e, tmp);
+                        return keep(tmp);
+                    }
+            } catch (const std::exception& e) {
+                log::warn(std::string("reading the game's PATCH1.CPK: ") + e.what());
+            }
+        }
+    }
+    if (reader_) {
+        try {
+            if (reader_(cpkPath, tmp)) return keep(tmp);
+        } catch (const std::exception& e) {
+            log::warn("reading the game's " + cpkPath + ": " + e.what());
+        }
+        fs::remove(tmp, ec);
+    }
+    // Inside one of the game's containers.
+    if (fileList_ && fileList_->exact(cpkPath).empty()) {
+        auto parts = pathParts(fs::path(cpkPath));
+        for (size_t k = parts.size() >= 3 ? parts.size() - 1 : 0; k >= 2; --k) {
+            std::string prefix;
+            for (size_t i = 0; i < k; ++i) prefix += (i ? "/" : "") + parts[i];
+            std::string container;
+            for (const char* x : {".PAK", ".BIN", ".PAC", ".ARC"})
+                if (container.empty()) container = fileList_->exact(prefix + x);
+            if (container.empty()) continue;
+            auto c = gameOriginal(game, container);
+            if (!c) return std::nullopt;
+            try {
+                auto bytes = readFile(*c);
+                auto pk = pak::read(std::vector<uint8_t>(bytes.begin(), bytes.end()));
+                std::string member;
+                for (size_t i = k; i < parts.size(); ++i) member += (i > k ? "/" : "") + parts[i];
+                auto* e = pk.find(member);
+                for (const char* up : {"../", "../../", "../../../"})
+                    if (!e) e = pk.find(up + member);
+                if (!e) return std::nullopt;
+                writeFileAtomic(tmp, std::string_view(reinterpret_cast<const char*>(e->data.data()), e->data.size()));
+                return keep(tmp);
+            } catch (const std::exception&) {
+                return std::nullopt;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+size_t Library::keepOriginals(Game game, const std::vector<std::string>& cpkPaths) {
+    checkOriginalsVersion(game);
+    size_t n = 0;
+    for (const auto& p : cpkPaths) n += gameOriginal(game, p).has_value();
+    return n;
+}
+
 std::string Library::outputTarget(Game game, DeployMode mode) {
     if (mode == DeployMode::P5rcbt) return "p5r/bind/Compendium.cpk";
     return contentsDir(game) + "/romfs/" + std::string(gameInfo(game).patchCpk);
@@ -397,12 +513,15 @@ const ModRecord& Library::add(ModRecord record, const InstallSet& files, bool en
     record.cpkFiles.clear();
     record.bundles.clear();
     record.sdFiles.clear();
+    record.patchFiles.clear();
+    record.buildNotes.clear();
 
     uint64_t total = 0, done = 0;
     std::error_code ec;
     for (const auto& f : files.files) total += fs::file_size(f.source, ec);
     for (const auto& c : files.cpks) total += fs::file_size(c.cpk, ec);
     for (const auto& s : files.sdFiles) total += fs::file_size(s.source, ec);
+    for (const auto& p : files.patches) total += fs::file_size(p.source, ec);
     checkSpace(total);
 
     // Stage the files next to the library, then swap them in, so a failed copy leaves the
@@ -440,6 +559,13 @@ const ModRecord& Library::add(ModRecord record, const InstallSet& files, bool en
         copyFileCreatingDirs(s.source, staging / "sd" / fs::path(s.target));
         record.sdFiles.push_back(s.target);
     }
+    std::set<std::string> patchSeen;
+    for (const auto& p : files.patches) {
+        if (!isSafeRelativePath(p.path) || !patchSeen.insert(toLower(p.path)).second) continue;
+        step(p.source, p.path);
+        copyFileCreatingDirs(p.source, staging / "patches" / storedPath(p.path));
+        record.patchFiles.push_back(p.path);
+    }
 
     auto* existing = findMut(record.id);
     if (existing) {
@@ -473,7 +599,9 @@ const ModRecord& Library::add(ModRecord record, const InstallSet& files, bool en
     record.enabled = enable;
     log::info("install " + record.id + " \"" + record.name + "\" (" + record.format + "): " +
               std::to_string(record.cpkFiles.size()) + " files, " + std::to_string(record.bundles.size()) + " CPKs, " +
-              std::to_string(record.sdFiles.size()) + " SD card files" + (existing ? ", replacing the installed one" : ""));
+              std::to_string(record.sdFiles.size()) + " SD card files" +
+              (record.patchFiles.empty() ? std::string() : ", " + std::to_string(record.patchFiles.size()) + " patches") +
+              (existing ? ", replacing the installed one" : ""));
     for (const auto& n : record.notes) log::info("  note: " + n);
     if (existing) {
         *existing = record;
@@ -663,10 +791,12 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
     const auto target = outputTarget(game, gs.mode);
     if (!gs.output.empty() && toLower(gs.output) != toLower(target)) removeOutput(gs);
 
-    std::vector<OwnedSource> owned;
+    std::vector<adapt::Input> inputs;
     auto addSource = [&](cpk::Source s, int owner) {
-        auto [folder, rest] = splitLayer(s.path);
-        owned.push_back({std::move(s), owner, std::move(folder), std::move(rest)});
+        adapt::Input in;
+        in.source = std::move(s);
+        in.owner = owner;
+        inputs.push_back(std::move(in));
     };
     std::string key = std::string(deployModeKey(gs.mode)) + "\n";
     std::error_code ec;
@@ -695,6 +825,7 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
     }
     key += "game " + gameVersion(game) + "\n";
     auto enabled = enabledAscending(game);
+    std::vector<adapt::PatchFile> patches;
     for (size_t i = 0; i < enabled.size(); ++i) {
         const auto* m = enabled[i];
         const int owner = int(i);
@@ -713,10 +844,69 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
                    std::to_string(fs::file_size(file, ec)) + "\n";
             any = true;
         }
+        for (const auto& p : m->patchFiles) {
+            auto file = dir / "patches" / storedPath(p);
+            patches.push_back({owner, file, p});
+            key += m->id + " " + std::to_string(m->installedAt) + " patch " + p + " " +
+                   std::to_string(fs::file_size(file, ec)) + "\n";
+            any = true;
+        }
     }
+    auto setNotes = [&](const std::map<int, std::vector<std::string>>& notes) {
+        for (const auto* m : mods(game))
+            if (auto* r = findMut(m->id)) r->buildNotes.clear();
+        for (const auto& [owner, list] : notes)
+            if (owner >= 0 && size_t(owner) < enabled.size())
+                if (auto* r = findMut(enabled[size_t(owner)]->id)) r->buildNotes = list;
+    };
     if (!any) {
+        setNotes({});
         removeOutput(gs);
         return;
+    }
+
+    // Adapt the mods' files to the game (language, patches, containers): see adapt.hpp.
+    checkOriginalsVersion(game);
+    const std::string language = gameLanguage(game);
+    status.language = language;
+    adapt::GameView view;
+    view.language = language;
+    if (fileList_ && !fileList_->empty()) {
+        auto list = fileList_;
+        view.find = [list](const std::string& p) { return list->exact(p); };
+    }
+    view.original = [this, game](const std::string& p) { return gameOriginal(game, p); };
+    auto plan = adapt::plan(std::move(inputs), patches, view);
+    key += "language " + language + " files " + (view.find ? "known" : "unknown") + "\n";
+    for (const auto& n : plan.needed) {
+        auto o = gameOriginal(game, n);
+        key += "needs " + n + " " + (o ? std::to_string(fs::file_size(*o, ec)) : std::string("missing")) + "\n";
+        if (!o) status.waitingForGameFiles = true;
+    }
+    auto keyHash = std::to_string(stableId(key));
+    auto dst = sdRoot_ / fs::path(target);
+    if (!force && keyHash == gs.outputKey && gs.rules == kBuildRules && gs.output == target && fs::exists(dst, ec) &&
+        fs::file_size(dst, ec) == gs.outputSize)
+        return;
+
+    // Something we didn't build is where the archive goes (mods copied by hand): keep it.
+    if (gs.output != target && fs::exists(dst, ec)) backupFile(target);
+
+    const auto work = dataDir_ / "build" / std::string(gameInfo(game).key);
+    removeTree(work);
+    auto adapted = adapt::run(plan, view, work);
+    setNotes(plan.notes);
+    struct WorkCleanup {
+        fs::path dir, stop;
+        ~WorkCleanup() {
+            removeTree(dir);
+            pruneEmptyDirs(dir.parent_path(), stop);
+        }
+    } cleanup{work, dataDir_};
+    std::vector<OwnedSource> owned;
+    for (auto& in : adapted) {
+        auto [folder, rest] = splitLayer(in.source.path);
+        owned.push_back({std::move(in.source), in.owner, std::move(folder), std::move(rest)});
     }
     // What each mod puts in the archive (a few paths each), for the log once it's built.
     std::vector<std::string> pathsInLog;
@@ -730,18 +920,13 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
             if (paths.size() > 4) list += ", … (" + std::to_string(paths.size()) + " in all)";
             pathsInLog.push_back("  \"" + enabled[size_t(owner)]->name + "\": " + list);
         }
+        for (const auto& [owner, notes] : plan.notes)
+            if (owner >= 0 && size_t(owner) < enabled.size())
+                for (const auto& n : notes) pathsInLog.push_back("  \"" + enabled[size_t(owner)]->name + "\": " + n);
     }
-    auto sources = resolveLayers(std::move(owned), gamePatchFiles, gs.mode != DeployMode::Patch1,
+    auto sources = resolveLayers(std::move(owned), gamePatchFiles, gs.mode != DeployMode::Patch1, language,
                                  [&](int owner) { return owner < 0 ? std::string("the game's PATCH1.CPK")
                                                                    : "\"" + enabled[size_t(owner)]->name + "\""; });
-    auto keyHash = std::to_string(stableId(key));
-    auto dst = sdRoot_ / fs::path(target);
-    if (!force && keyHash == gs.outputKey && gs.rules == kBuildRules && gs.output == target && fs::exists(dst, ec) &&
-        fs::file_size(dst, ec) == gs.outputSize)
-        return;
-
-    // Something we didn't build is where the archive goes (mods copied by hand): keep it.
-    if (gs.output != target && fs::exists(dst, ec)) backupFile(target);
 
     uint64_t size = cpk::predictSize(sources);
     if (freeSpace_) {
