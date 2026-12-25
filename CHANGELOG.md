@@ -31,6 +31,37 @@ builds `PATCH1.CPK`, and each mod's details say what was done.
   `spr_<id>.spdspr`, are put into the game's `.spd` when the app builds your mods.
 - **PC mods: FEmulator SPD** (`FEmulator/SPD/<sheet>.spd/…`) is converted: its textures and sprites go into the game's
   sprite sheet.
+- **Flow scripts (`.bf`) several mods change are put together** when at most one of them changed the script's code
+  (the rest only its text), as Aemulus does: that code is kept, with every mod's changes to the text. Two mods that
+  changed the code itself still need Atlus' script compiler, and the higher one is used, as before.
+- **Text a mod puts in `PATCH1/`** (which every language reads) is used for English and put in your language too, like
+  its other files; a file a mod already wrote in your language is used as it is, wherever it put it.
+- **A redesigned interface, in the same style**: the pages are slips on the header's black band, with the number of
+  files in the inbox and of mods installed on their tabs; mod lists with framed pictures and names that no longer scroll
+  out of view; a mod's numbers (files, downloads, last update) and My mods' details (on or off, kind, files) on slips;
+  notes on dark cards in larger, lighter type; Search shows how to search and your last searches; the games coming
+  later share one "Songs from MEGA" row in Settings.
+
+### Fixed (tested with 29 real mods from GameBanana)
+- `.tbp` table patches saved as UTF-16 by Windows editors (EXP Multiplier [Switch]), or with comments or trailing
+  commas, were refused as "not valid JSON".
+- Empty placeholder files that PC mods bring for Reloaded-II (Restored Outfit Dialogue) would have replaced the game's
+  own scripts with nothing: they're left out, and the mod says so.
+- Files in a PC mod's `P5REssentials/CPK/EN.CPK/` folder went to `BASE/` when the app hadn't read the game's files yet;
+  they go to `EN/`.
+- A PC mod whose files all go inside the game's own files said "No Persona 5 Royal files were found" before the app had
+  read them; it now says to open the app from the game first.
+- Entries compressed with a method of newer CRI tools (found in a p5rcbt CPK) could be taken for their contents when
+  adapted; they're used as they are, and other mods' changes to the same files aren't lost silently.
+- One note per mod for files that wait for the game's own, couldn't be adapted or put together, or went into containers,
+  instead of one per file.
+- The question before installing said a mod "changes files" another installed mod changes even when those files are
+  put together: it now counts only the files one mod's copy covers, and says how many more are put together (and
+  doesn't ask at all when every shared file is put together, just says so).
+- With a MEGA folder connected but no folder picked yet, picking one said "Nothing found in the MEGA folder yet": the
+  app now looks at the folder when it opens, and again when you pick.
+- A mod's notes counted a file it brings unchanged as "1 dialog" (or name, or entry) of the game's own: they count its
+  dialogs, names or entries.
 
 ### Changed
 - **A font made for the English game is only used in another language if the game's own fonts for both are the
@@ -44,6 +75,8 @@ builds `PATCH1.CPK`, and each mod's details say what was done.
 ### Known limits
 - What a mod itself wrote or drew stays in its language: lines, names and pictures it changed, and words in its
   textures (`.dds`).
+- Pictures in PC mods can be larger than the Switch version's (the Colorful Pack's PC sprite sheets are four times the
+  size of its Switch Edition's): they work, but use more memory. If a mod has a Switch version, prefer it.
 - Aemulus' `.flow` scripts (and the `.msg` text they bring in) still can't be compiled on the console: that needs
   Atlus Script Tools' whole FlowScript compiler and decompiler (about 28,000 lines of C#) and the game's function
   library. None of the 82 Persona 5 Royal mods for Switch on GameBanana uses them. The same goes for Reloaded-II's

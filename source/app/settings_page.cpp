@@ -737,7 +737,8 @@ void SettingsPage::askMegaLink() {
 void SettingsPage::pickMegaFolder(const std::string& key, const std::string& name) {
     auto list = megamusic::folders();
     if (list.empty()) {
-        p5::notify(megamusic::status().working ? "Still looking at the MEGA folder…" : "Nothing found in the MEGA folder yet");
+        if (!megamusic::status().working) megamusic::refresh();  // not looked at yet, or it failed: look again
+        p5::notify("Looking at the MEGA folder… Try again in a moment.");
         return;
     }
     auto* dialog = new p5::Dialog("Which folder's songs should play in " + name + "?", "MEGA");

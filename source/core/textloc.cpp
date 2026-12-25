@@ -187,14 +187,21 @@ std::optional<std::vector<uint8_t>> localize(Kind kind, const std::vector<uint8_
             return out;
         }
         case Kind::Names:
-            if (mod == ml) {
-                ++stats.fromGame;
+            if (mod == ml) {  // the game's own table, unchanged: its names, in the player's language
+                std::vector<tbl::NameSection> secs;
+                size_t n = 0;
+                if (tbl::readNames(gl, secs))
+                    for (const auto& s : secs) n += s.names.size();
+                stats.fromGame += std::max<size_t>(1, n);
                 return gl;
             }
             return localizeNames(mod, ml, gl, from, to, stats, why);
         case Kind::Tables:
-            if (mod == ml) {
-                ++stats.fromGame;
+            if (mod == ml) {  // the game's own table, unchanged: its records, in the player's language
+                size_t n = 0;
+                if (auto f = readFtd(gl))
+                    for (const auto& e : f->entries) n += e.count;
+                stats.fromGame += std::max<size_t>(1, n);
                 return gl;
             }
             return localizeFtd(mod, ml, gl, stats, why);

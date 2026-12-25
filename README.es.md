@@ -52,7 +52,10 @@ Sin PC, sin CriPakTools, sin copiar carpetas a mano.
 > de sprites se juntan diálogo por diálogo y textura por textura, como hace Aemulus en un PC, así funcionan los dos en
 > lugar de solo el de arriba; las texturas y sprites sueltos para una hoja de sprites (los de Aemulus y los del
 > emulador de SPD de la versión de PC) entran en la del juego. Y una fuente hecha para inglés ya no se usa donde
-> mostraría letras equivocadas (á, é, ñ…).
+> mostraría letras equivocadas (á, é, ñ…). Los scripts (`.bf`) que cambian varios mods también funcionan juntos
+> cuando solo uno cambió el código. La interfaz está rediseñada con el mismo estilo, y esta versión se probó con 29
+> mods reales de GameBanana, de Switch y de PC, lo que encontró y arregló varios problemas
+> ([registro de cambios](CHANGELOG.md)).
 >
 > **0.0.6: funcionan los mods hechos para otro idioma, otra versión u otra herramienta, y la música puede venir de
 > MEGA.** Los archivos en inglés de un mod también se usan con el juego en otros idiomas (por eso la intro de Persona 5
@@ -118,7 +121,7 @@ sus propias imágenes y su descripción.</sub></p>
     <td><img src="docs/images/screenshots/my-mods.jpg" alt="Mis mods: el orden de carga con avisos de conflictos e interruptores"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Antes de instalar, te dice cuáles de tus mods cambian los mismos archivos</sub></td>
+    <td align="center"><sub>Antes de instalar, te dice cuáles de tus mods cambian los mismos archivos (y cuáles se juntan)</sub></td>
     <td align="center"><sub>Mis mods: orden de carga, conflictos, y activar o desactivar sin borrar nada</sub></td>
   </tr>
   <tr>
@@ -153,6 +156,14 @@ sus propias imágenes y su descripción.</sub></p>
     <td align="center"><sub>Nuevo en la 0.0.7: lo que un mod en inglés no cambió sigue en tu idioma</sub></td>
     <td align="center"><sub>Nuevo en la 0.0.7: dos mods que cambian el mismo texto funcionan juntos</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/search.jpg" alt="La página Search: cómo buscar, y las últimas búsquedas para repetirlas"></td>
+    <td><img src="docs/images/screenshots/notes.jpg" alt="Mis mods: los avisos de un mod en tarjetas oscuras, con su lugar en el orden de carga, su tipo y sus archivos en etiquetas"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.0.7: las páginas rediseñadas con el mismo estilo; Search muestra cómo buscar y tus últimas búsquedas</sub></td>
+    <td align="center"><sub>Nuevo en la 0.0.7: los avisos de cada mod se leen mejor</sub></td>
+  </tr>
 </table>
 
 <sub>La interfaz de la app está en inglés por ahora.</sub>
@@ -173,15 +184,17 @@ sus propias imágenes y su descripción.</sub></p>
   sprites) es lo del propio juego en tu idioma: solo lo que escribió el mod se ve en inglés.
 - **Lo que Aemulus combina en un PC, combinado en la Switch:** los parches de tablas (`.tbp`, `.tblpatch`) y los
   binarios (`.bp`) se aplican a las tablas y archivos del propio juego, los archivos que van dentro de los
-  contenedores `.PAK`/`.BIN` del juego se meten en ellos, y cuando dos mods cambian el mismo texto (`.bmd`), la misma
-  hoja de sprites (`.spd`) o el mismo contenedor, sus cambios se juntan para que funcionen los dos.
+  contenedores `.PAK`/`.BIN` del juego se meten en ellos, y cuando dos mods cambian el mismo texto (`.bmd`), el mismo
+  script (`.bf`, si solo uno cambió su código), la misma hoja de sprites (`.spd`) o el mismo contenedor, sus cambios
+  se juntan para que funcionen los dos.
 - **Los parches de emulador funcionan en una Switch.** El `.pchtxt` de un mod (para Yuzu o Ryujinx) pasa a ser un
   `.ips` para Atmosphère, y se avisa de los parches del programa hechos para otra versión del juego.
 - **Muchos formatos de mods:** paquetes de Aemulus (el formato habitual de los mods de Switch), archivos
   `PATCH1.CPK` ya hechos, carpetas de Atmosphère y de SimpleModManager, carpetas de p5rcbt y archivos sueltos
   del juego ([detalles](#qué-mods-funcionan)).
 - **Varios mods a la vez, con orden de carga.** Cuando dos mods cambian el mismo archivo, gana el que está más
-  arriba en Mis mods (salvo que sus cambios se puedan juntar), y la app te dice qué archivos chocan antes de instalar.
+  arriba en Mis mods (salvo que sus cambios se puedan juntar), y la app te dice qué archivos chocan, y cuáles se
+  juntan, antes de instalar.
 - **Activar y desactivar sin borrar.** Se guarda una copia de cada mod, así que desactivar uno solo vuelve a
   armar el CPK sin él. Mantén **L** al abrir el juego para jugar una vez sin ningún mod.
 - **Mods desde cualquier lado:** GameBanana, el número de un mod, proyectos de GitHub (su última versión), un
@@ -197,8 +210,10 @@ sus propias imágenes y su descripción.</sub></p>
   mod hecha para tu versión, y no mezcla los archivos propios del juego leídos antes de una actualización con los
   nuevos.
 - **Se actualiza sola.** Settings → Update Compendium descarga la versión nueva desde GitHub, la comprueba y la abre.
-- **Un diseño propio**, inspirado en Persona 5: una ciudad de noche, letras rojas y negras inclinadas, la fecha de
-  hoy como el calendario del juego, y un móvil que trae las instalaciones, las preguntas y los mensajes.
+- **Un diseño propio**, inspirado en Persona 5: una ciudad de noche, letras rojas y negras inclinadas, las páginas
+  como tiras en una banda negra (con tus mods y los archivos de tu bandeja contados), la fecha de hoy como el
+  calendario del juego, y un móvil que trae las instalaciones, las preguntas y los mensajes. Search recuerda tus
+  últimas búsquedas.
 - **Música de fondo: tus canciones.** Pon archivos MP3, OGG, FLAC o WAV en `switch/Compendium/music/p5r` y suenan
   mientras usas la app, en un orden aleatorio nuevo cada vez que la abres, una entrando sobre la otra. En Settings
   cambias el volumen, pasas de canción o la desactivas. La app no trae música.

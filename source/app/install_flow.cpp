@@ -11,7 +11,9 @@
 #include "log.hpp"
 #include "md5.hpp"
 #include "p5_views.hpp"
+#include "pak.hpp"
 #include "platform.hpp"
+#include "textloc.hpp"
 
 namespace app {
 
@@ -566,26 +568,46 @@ void InstallFlow::finish(const ModDetails& d, const ModFile& file, std::shared_p
                 for (const auto& e : mm::cpk::read(c.cpk).entries) paths.insert(mm::cpk::pathKey(e.path()));
             } catch (...) {
             }
-        std::vector<std::string> clashing;
+        // Files another mod has too: text, scripts, sprite sheets and containers are put together when the archive is
+        // built (as Conflict::combined); for the rest, one mod's copy covers the other's.
+        auto together = [](const std::string& path) {
+            auto dot = path.rfind('.');
+            auto ext = dot == std::string::npos ? std::string() : mm::toLower(path.substr(dot));
+            return mm::loc::mergeable(path) || mm::pak::isContainerExtension(ext);
+        };
+        std::vector<std::string> clashing, sharing;
+        size_t covered = 0, joined = 0;
         for (const auto* m : st.mods(st.game())) {
             bool replaced = std::find(replace.begin(), replace.end(), m->id) != replace.end();
             if (!m->enabled || replaced || m->id == newId) continue;
+            size_t c = 0, j = 0;
             for (const auto& p : m->cpkFiles)
-                if (paths.count(mm::cpk::pathKey(p))) {
-                    clashing.push_back(m->name);
-                    break;
-                }
+                if (paths.count(mm::cpk::pathKey(p))) ++(together(p) ? j : c);
+            if (c) clashing.push_back(m->name);
+            else if (j) sharing.push_back(m->name);
+            covered += c;
+            joined += j;
         }
+        auto list = [](const std::vector<std::string>& v) {  // "A", "A and B", "A, B and C"
+            std::string s;
+            for (size_t i = 0; i < v.size(); ++i) s += (i == 0 ? "" : i + 1 == v.size() ? " and " : ", ") + v[i];
+            return s;
+        };
         if (clashing.empty()) {
+            if (joined)
+                p5::notify("Shares " + std::to_string(joined) + (joined == 1 ? " file" : " files") + " with " + list(sharing) +
+                           ": put together, keeping every mod's changes");
             run(replace);
             return;
         }
-        std::string names;  // "A", "A and B", "A, B and C"
-        for (size_t i = 0; i < clashing.size(); ++i)
-            names += (i == 0 ? "" : i + 1 == clashing.size() ? " and " : ", ") + clashing[i];
-        auto* dialog = new p5::Dialog("Before you install " + d.summary.name + ":\n\nIt changes files that " + names +
-                                        (clashing.size() == 1 ? " also changes." : " also change.") +
-                                        " The mod higher in My mods wins; new installs go to the top.");
+        std::string text = "Before you install " + d.summary.name + ":\n\nIt changes " + std::to_string(covered) +
+                           (covered == 1 ? " file that " : " files that ") + list(clashing) +
+                           (clashing.size() == 1 ? " also changes" : " also change") +
+                           ": the mod higher in My mods wins; new installs go to the top.";
+        if (joined)
+            text += "\n\n" + std::to_string(joined) + (joined == 1 ? " more is" : " more are") +
+                    " text, scripts or pictures the app puts together, keeping every mod's changes.";
+        auto* dialog = new p5::Dialog(text);
         dialog->addButton("Install", [run, replace] { run(replace); });
         dialog->addButton("Cancel", [this, work] {
             mm::removeTree(work);

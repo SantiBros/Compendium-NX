@@ -193,6 +193,11 @@ the archive as they are, as before, and the mod says so.
    - Fonts (`.fnt`) can't be mixed: P5R's English text is written with Persona 5's charset and the other languages
      with an "EFIGS" one that keeps á, é, ñ… where the English font has other characters, so a font made for English
      is only copied if the game's two fonts are byte for byte the same (and not until the app has read them).
+   Before that, a file that has more dialogs (or names) the same as the game's in the player's language than in its
+   own folder's is taken as already written for the player's language and used as it is. Text, names, tables and
+   sprites a mod put in `PATCH1/` (read before any language folder) are taken as the English game's when the game has
+   them per language, moved to `EN/` (where the English game reads them all the same) and copied for the player's
+   language like the rest; not when the game's own update has the file in `PATCH1/`.
    What stays the mod's and was written in an EFIGS language is rewritten for the English game's charset
    (`transcode`: the characters it lacks become plain letters, "¿Qué?" → "Que?"; the table comes from Atlus Script
    Tools' `P5.tsv` and `P5R_EFIGS.tsv`, `tools/charsets.py`). English text needs nothing: every character English uses
@@ -213,7 +218,16 @@ the archive as they are, as before, and the mod says so.
    differs from the game's replaces it or is added, so a dialog only one mod changed keeps that change and the
    higher mod wins where both changed it (Aemulus compares each mod with the merged result; comparing with the game's
    own does the same without its corner cases). `.spd` sheets the same way, texture by texture and sprite by sprite.
-   Copies still in another language (their localizing waits for the game's files) aren't merged: the highest wins.
+   `.bf` flow scripts too (Aemulus' `BfMerger` decompiles and recompiles them; without the compiler on the console the
+   app merges what it can at the binary level): a script's code is everything but its message section, compared with
+   the game's after taking that section out. When at most one mod changed the code (mods with the same changed code
+   count as one), that code is kept and the mods' message sections are merged as `.bmd` files; the code shows messages
+   by number, so the code-changing mod may only have added dialogs at the end (merged last, so its new ones keep their
+   numbers) and the others none, or nothing is merged. Two different changes to the code need the compiler: the
+   highest mod's copy is used, and noted.
+   Copies still in another language (their localizing waits for the game's files) aren't merged: the highest wins. A
+   mod's copy that can't be read (a CPK entry compressed with a method of newer CRI tools) is left as it is: on top, it
+   stays over the others'; below, the others' are used.
 6. **Loose textures and sprites for a sprite sheet** (`spd::patch`). A file next to the game's `<folder>/X.SPD`, in
    `<folder>/X/` or `<folder>/X.SPD/`: Aemulus' `<description>[<texture id>].dds` replaces that texture's data and
    `<sprite id>.spdspr` that sprite's 160-byte entry; the PC SPD emulator's `tex_<id>.dds` replaces a texture (its

@@ -546,8 +546,13 @@ std::optional<std::vector<uint8_t>> localizeFile(const std::vector<uint8_t>& mod
         return std::nullopt;
     };
     if (mod == modLanguage) {
-        // The mod brings the game's own file unchanged: the player's language's file is the same thing.
-        stats.fromGame += 1;
+        // The mod brings the game's own file unchanged: the player's language's file is the same thing (counted in
+        // dialogs, as the others are).
+        size_t n = 1;
+        auto text = isBf(gameLanguage) ? bfMessages(gameLanguage) : std::optional<std::vector<uint8_t>>(gameLanguage);
+        if (text && !text->empty())
+            if (auto b = read(*text)) n = std::max<size_t>(1, b->dialogs.size());
+        stats.fromGame += n;
         return gameLanguage;
     }
     const bool bf = isBf(mod);

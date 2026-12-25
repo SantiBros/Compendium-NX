@@ -314,7 +314,8 @@ void init() {
     }
     if (connected()) {
         mm::log::info("MEGA: a folder is connected (" + std::to_string(s.assigned.size()) + " sections with a folder)");
-        if (!s.assigned.empty()) startWorker(true);
+        // Looked at even with no folder picked yet, so Settings can offer its folders.
+        startWorker(true);
     }
 }
 

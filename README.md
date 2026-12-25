@@ -49,7 +49,10 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > stays in English. Two mods that change the same text file or sprite sheet are put together dialog by dialog and
 > texture by texture, as Aemulus does on a PC, so both work instead of only the top one; loose textures and sprites
 > for a sprite sheet (Aemulus' and the PC version's SPD emulator's) go into the game's. And a font made for English
-> is no longer used where it would show the wrong letters (á, é, ñ…).
+> is no longer used where it would show the wrong letters (á, é, ñ…). Scripts (`.bf`) several mods change work
+> together too when only one changed the code. The interface is redesigned in the same style, and this version was
+> tested with 29 real mods from GameBanana, Switch and PC, which found and fixed several problems
+> ([changelog](CHANGELOG.md)).
 >
 > **0.0.6: mods made for another language, version or tool work, and the music can come from MEGA.** A mod's English
 > files are also used with the game in other languages (this is why Persona 5's opening didn't show with the game in
@@ -111,7 +114,7 @@ pictures and description.</sub></p>
     <td><img src="docs/images/screenshots/my-mods.jpg" alt="My mods: the load order with conflict warnings and on/off switches"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Before installing, it tells you which of your mods change the same files</sub></td>
+    <td align="center"><sub>Before installing, it tells you which of your mods change the same files (and which are put together)</sub></td>
     <td align="center"><sub>My mods: load order, conflicts, and on/off without deleting anything</sub></td>
   </tr>
   <tr>
@@ -146,6 +149,14 @@ pictures and description.</sub></p>
     <td align="center"><sub>New in 0.0.7: what an English mod didn't change stays in your language</sub></td>
     <td align="center"><sub>New in 0.0.7: two mods that change the same text work together</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/search.jpg" alt="The Search page: how to search, and the last searches to make again"></td>
+    <td><img src="docs/images/screenshots/notes.jpg" alt="My mods: a mod's notes on dark cards, with its place in the load order, kind and files on slips"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.0.7: the pages redesigned in the same style; Search shows how, and your last searches</sub></td>
+    <td align="center"><sub>New in 0.0.7: each mod's notes are easier to read</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -164,14 +175,15 @@ pictures and description.</sub></p>
   is the game's own in your language: only what a mod wrote shows in English.
 - **What Aemulus merges on a PC, merged on the Switch:** table patches (`.tbp`, `.tblpatch`) and binary patches
   (`.bp`) are applied to the game's own tables and files, files that go inside the game's `.PAK`/`.BIN` containers
-  are put in them, and when two mods change the same text (`.bmd`), sprite sheet (`.spd`) or container, their
-  changes are put together so both work.
+  are put in them, and when two mods change the same text (`.bmd`), script (`.bf`, when only one of them changed its
+  code), sprite sheet (`.spd`) or container, their changes are put together so both work.
 - **Emulator patches work on a Switch.** A mod's `.pchtxt` (for Yuzu, Ryujinx) becomes an `.ips` for Atmosphère, and
   program patches made for another game version are pointed out.
 - **Many mod formats:** Aemulus packages (the usual format for Switch mods), ready-made `PATCH1.CPK` files,
   Atmosphère and SimpleModManager folders, p5rcbt folders and loose game files ([details](#which-mods-work)).
 - **Several mods at once, with a load order.** When two mods change the same file, the one higher in My mods
-  wins (unless their changes can be put together), and the app tells you which files clash before you install.
+  wins (unless their changes can be put together), and the app tells you which files clash, and which are put
+  together, before you install.
 - **On and off without deleting.** A copy of every mod is kept, so turning one off just builds the CPK again
   without it. Hold **L** while starting the game to play once without any mods.
 - **Mods from anywhere:** GameBanana, a mod's number, GitHub projects (their latest release), a link sent
@@ -185,8 +197,9 @@ pictures and description.</sub></p>
 - **Knows the game's versions.** Mods written for "1.01", "1.02" or "v1.0.2" are recognized, the part of a mod
   made for your version is picked, and the game's own files read before an update aren't mixed with the new ones.
 - **Updates itself.** Settings → Update Compendium downloads the new version from GitHub, checks it, and starts it.
-- **A look of its own**, inspired by Persona 5: a city at night, slanted red and black type, today's date like the
-  game's calendar, and a phone that carries installs, questions and messages.
+- **A look of its own**, inspired by Persona 5: a city at night, slanted red and black type, the pages as slips on a
+  black band (with your mods and inbox files counted), today's date like the game's calendar, and a phone that
+  carries installs, questions and messages. Search remembers your last searches.
 - **Background music: your songs.** Put MP3, OGG, FLAC or WAV files in `switch/Compendium/music/p5r` and they play
   while you use the app, in a new random order every time you open it, one fading into the next. Change the volume,
   skip a song or turn it off in Settings. No music comes with the app.
