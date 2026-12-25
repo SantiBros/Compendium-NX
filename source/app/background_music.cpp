@@ -10,6 +10,7 @@
 #include "app_state.hpp"
 #include "audio_out.hpp"
 #include "log.hpp"
+#include "mega_music.hpp"
 #include "platform.hpp"
 
 #ifdef __SWITCH__
@@ -68,10 +69,15 @@ void enter(mm::Game game, std::function<void(size_t)> done) {
     if (!on) g_player->stop();
     // Reading the songs' tags touches the SD card: not on the UI thread.
     auto dir = folder(game);
-    AppState::get().runNetwork([dir, game, visit, on, done] {
+    auto fromMega = megamusic::songsFolderFor(game);  // the songs of the MEGA folder picked for the section
+    AppState::get().runNetwork([dir, fromMega, game, visit, on, done] {
         std::error_code ec;
         mm::fs::create_directories(dir, ec);
         auto tracks = mm::music::findTracks(dir);
+        if (fromMega) {
+            auto more = mm::music::findTracks(*fromMega);
+            tracks.insert(tracks.end(), more.begin(), more.end());
+        }
         brls::sync([tracks = std::move(tracks), game, visit, on, done]() mutable {
             if (!g_player || visit != g_visit) return;
             g_songs = tracks.size();

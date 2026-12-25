@@ -42,6 +42,7 @@ struct PatchFile {
 
 struct GameView {
     std::string language = "EN";  // the folder of the game's language: EN, ES, FR, IT, DE
+    bool copyLanguages = true;    // copy mods' files made for another language (false: only patches and containers)
     // The game's spelling of a path in its CPKs, or "" if it doesn't have it. Unset when the game's file list
     // hasn't been read: files inside containers can't be found then.
     std::function<std::string(const std::string& path)> find;

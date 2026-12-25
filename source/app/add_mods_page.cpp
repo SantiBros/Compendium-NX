@@ -7,6 +7,8 @@
 #include "app_state.hpp"
 #include "archive.hpp"
 #include "install_flow.hpp"
+#include "mega.hpp"
+#include "mega_music.hpp"
 #include "qrcodegen/qrcodegen.hpp"
 
 namespace app {
@@ -499,7 +501,9 @@ void AddModsPage::showLinkScreen() {
         card->addView(linkStatus_);
     } else {
         card->addView(ui::label("Link received", 18, ui::text()));
-        auto* url = ui::label(receivedLink_, 14, ui::muted(), false);
+        std::string shown = receivedLink_;
+        if (auto m = mm::mega::parseLink(receivedLink_)) shown = "MEGA folder " + m->folderId + " (its key isn't shown)";
+        auto* url = ui::label(shown, 14, ui::muted(), false);
         url->setMargins(4, 0, 4, 0);
         card->addView(url);
         card->addView(ui::label("Press A to look at it", 15, ui::accent()));
@@ -550,6 +554,29 @@ void AddModsPage::closeLinkScreen() {
 }
 
 void AddModsPage::openLink(const std::string& url) {
+    // A MEGA folder link: for the background music (Settings), not a mod.
+    if (mm::mega::parseLink(url)) {
+        auto alive = alive_;
+        auto* dialog = new p5::Dialog(
+            "That's a link to a MEGA folder. Play its songs as the background music?\n\nThe app only reads the folder: "
+            "it never signs in to your account, never asks for your password, and never uploads, changes or deletes "
+            "anything there. The link is kept on this console, encrypted, and you can disconnect it in Settings.",
+            "MEGA");
+        dialog->addButton("Use it for the music", [this, alive, url] {
+            p5::notify("Looking at the MEGA folder…");
+            megamusic::connect(url, [this, alive](const std::string& error) {
+                if (!error.empty()) {
+                    p5::notify(error);
+                    return;
+                }
+                p5::notify("MEGA folder connected. Pick its folders for the music in Settings.");
+                if (*alive && server_.running()) closeLinkScreen();
+            });
+        });
+        dialog->addButton("Cancel", [] {});
+        dialog->open();
+        return;
+    }
     flow_->showLoading("Looking at the link…");
     auto alive = alive_;
     auto game = AppState::get().game();

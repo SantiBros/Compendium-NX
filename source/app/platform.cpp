@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <chrono>
 #include <memory>
 #include <mutex>
@@ -267,6 +268,20 @@ bool readGameCpkFile(mm::Game game, const std::string& cpkPath, const mm::fs::pa
     mm::fs::create_directories(dest.parent_path());
     mm::cpk::extract(it->second.cpk, it->second.entry, dest);
     return true;
+}
+
+std::string consoleSerial() {
+#ifdef __SWITCH__
+    std::string out;
+    if (R_SUCCEEDED(setsysInitialize())) {
+        SetSysSerialNumber sn{};
+        if (R_SUCCEEDED(setsysGetSerialNumber(&sn))) out.assign(sn.number, strnlen(sn.number, sizeof sn.number));
+        setsysExit();
+    }
+    return out;
+#else
+    return "";
+#endif
 }
 
 std::string consoleGameLanguage() {

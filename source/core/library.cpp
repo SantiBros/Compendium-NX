@@ -871,13 +871,15 @@ void Library::applyCpk(Game game, bool force, const ProgressFn& progress) {
     status.language = language;
     adapt::GameView view;
     view.language = language;
+    view.copyLanguages = languageCopies(game);
     if (fileList_ && !fileList_->empty()) {
         auto list = fileList_;
         view.find = [list](const std::string& p) { return list->exact(p); };
     }
     view.original = [this, game](const std::string& p) { return gameOriginal(game, p); };
     auto plan = adapt::plan(std::move(inputs), patches, view);
-    key += "language " + language + " files " + (view.find ? "known" : "unknown") + "\n";
+    key += "language " + language + (view.copyLanguages ? " copies" : " no-copies") + " files " +
+           (view.find ? "known" : "unknown") + "\n";
     for (const auto& n : plan.needed) {
         auto o = gameOriginal(game, n);
         key += "needs " + n + " " + (o ? std::to_string(fs::file_size(*o, ec)) : std::string("missing")) + "\n";

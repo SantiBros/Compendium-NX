@@ -60,7 +60,12 @@ else()
     find_package(CURL REQUIRED)
     find_package(ZLIB REQUIRED)
     find_package(Threads REQUIRED)
-    target_link_libraries(mmcore PUBLIC PkgConfig::LIBARCHIVE CURL::libcurl ZLIB::ZLIB Threads::Threads ${CMAKE_DL_LIBS} m)
+    # mbedtls' crypto (AES for MEGA's folders, AES-GCM for the link kept on the SD card), as on the Switch.
+    find_path(MBEDTLS_INCLUDE_DIR mbedtls/aes.h REQUIRED)
+    find_library(MBEDCRYPTO_LIBRARY mbedcrypto REQUIRED)
+    target_include_directories(mmcore PUBLIC ${MBEDTLS_INCLUDE_DIR})
+    target_link_libraries(mmcore PUBLIC PkgConfig::LIBARCHIVE CURL::libcurl ZLIB::ZLIB Threads::Threads ${MBEDCRYPTO_LIBRARY}
+                          ${CMAKE_DL_LIBS} m)
 endif()
 
 # ---------------------------------------------------------------- host tools

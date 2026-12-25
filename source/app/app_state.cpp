@@ -126,6 +126,7 @@ void AppState::init() {
         settings_.musicVolume = std::clamp(j.value("musicVolume", 70), 0, 100);
         settings_.musicLastFirst = j.value("musicLastFirst", std::string());
         settings_.gameLanguage = j.value("gameLanguage", std::string("auto"));
+        settings_.languageCopies = j.value("languageCopies", true);
     } catch (...) {
         // first run or unreadable: defaults
     }
@@ -138,6 +139,7 @@ void AppState::init() {
     }
     library_->setPathResolver(pathResolver());
     library_->setGameLanguage(mm::Game::P5R, gameLanguage());
+    library_->setLanguageCopies(mm::Game::P5R, settings_.languageCopies);
     mm::log::info("mods are built for the game in " + gameLanguage() +
                   (settings_.gameLanguage == "auto" ? " (the console's language)" : " (chosen in Settings)"));
     // Running in place of the game: the app can read the game's tables and containers that mods need adapted.
@@ -334,7 +336,8 @@ void AppState::saveSettings() {
                {"music", settings_.music},
                {"musicVolume", settings_.musicVolume},
                {"musicLastFirst", settings_.musicLastFirst},
-               {"gameLanguage", settings_.gameLanguage}};
+               {"gameLanguage", settings_.gameLanguage},
+               {"languageCopies", settings_.languageCopies}};
         if (settings_.seenCrashReports) j["seenCrashReports"] = *settings_.seenCrashReports;
         mm::writeFileAtomic(dataDir_ / "settings.json", j.dump(1));
     } catch (const std::exception& e) {

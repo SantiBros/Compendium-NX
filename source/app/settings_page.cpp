@@ -6,6 +6,7 @@
 
 #include "app_state.hpp"
 #include "background_music.hpp"
+#include "mega_music.hpp"
 #include "debug_script.hpp"
 #include "log.hpp"
 #include "p5rcbt.hpp"
@@ -198,7 +199,10 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         songCell_->setDetailText(text);
     };
     refreshSong();
-    songTimer_.setCallback(refreshSong);
+    songTimer_.setCallback([this, refreshSong] {
+        refreshSong();
+        refreshMega();
+    });
     songTimer_.start(500);
     auto* songs = new p5::DetailCell();
     songs->setText("Read the songs folder again");
@@ -220,7 +224,81 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     songs->updateActionHint(brls::BUTTON_A, "Read again");
     content->addView(songs);
     note("Your own songs play while you use the app, in a new random order every time you open it. Put MP3, OGG, FLAC "
-         "or WAV files in " + music::folderName(game) + " on the SD card. No music comes with the app.");
+         "or WAV files in " + music::folderName(game) + " on the SD card, or pick a folder of yours on MEGA below. No "
+         "music comes with the app.");
+
+    // ---------------------------------------------------------------- songs from MEGA
+    megaCell_ = new p5::DetailCell();
+    megaCell_->setText("MEGA folder");
+    megaCell_->registerClickAction([this](brls::View*) {
+        if (!megamusic::connected()) {
+            askMegaLink();
+            return true;
+        }
+        auto* dialog = new p5::Dialog("Connected to the MEGA folder \"" + megamusic::folderName() +
+                                          "\". The app only reads it: it never uploads, changes or deletes anything there.",
+                                      "MEGA");
+        dialog->addButton("Look for new songs", [this] {
+            megamusic::refresh();
+            refreshMega();
+        });
+        dialog->addButton("Disconnect", [this] {
+            auto* confirm = new p5::Dialog("Disconnect the MEGA folder? The link is deleted from this console. The folders "
+                                           "you picked are kept, for when you connect it again.",
+                                           "MEGA");
+            confirm->addButton("Disconnect, keep the songs", [this] {
+                megamusic::disconnect(false);
+                refreshMega();
+                p5::notify("MEGA folder disconnected");
+            });
+            confirm->addButton("Disconnect and delete the songs", [this] {
+                megamusic::disconnect(true);
+                refreshMega();
+                music::enter(AppState::get().game());
+                p5::notify("MEGA folder disconnected, its songs deleted");
+            });
+            confirm->addButton("Cancel", [] {});
+            confirm->open();
+        });
+        dialog->addButton("Cancel", [] {});
+        dialog->open();
+        return true;
+    });
+    content->addView(megaCell_);
+    megaSections_.clear();
+    for (const auto& sec : megamusic::sections()) {
+        auto* cell = new p5::DetailCell();
+        cell->setText("Songs from MEGA · " + sec.name + (sec.supported ? "" : " (later)"));
+        auto key = sec.key, name = sec.name;
+        cell->registerClickAction([this, key, name](brls::View*) {
+            if (!megamusic::connected()) askMegaLink();
+            else pickMegaFolder(key, name);
+            return true;
+        });
+        content->addView(cell);
+        megaSections_.push_back({sec.key, cell});
+    }
+    megaSongsCell_ = new p5::DetailCell();
+    megaSongsCell_->setText("Delete the songs downloaded from MEGA");
+    megaSongsCell_->registerClickAction([this](brls::View*) {
+        auto* dialog = new p5::Dialog("Delete the songs downloaded from MEGA (" + formatSize(megamusic::downloadedBytes()) +
+                                          ")? They stay in your MEGA folder; the app downloads them again while a folder "
+                                          "is picked.",
+                                      "MEGA");
+        dialog->addButton("Delete", [this] {
+            megamusic::deleteDownloaded();
+            refreshMega();
+            music::enter(AppState::get().game());
+        });
+        dialog->addButton("Cancel", [] {});
+        dialog->open();
+        return true;
+    });
+    content->addView(megaSongsCell_);
+    megaStatus_ = note("");
+    note("Compendium NX's folder plays in every section that has no folder of its own; a section's songs on the SD card "
+         "play too. The folders of games the app doesn't support yet are kept for when it does.");
+    refreshMega();
 
     // ---------------------------------------------------------------- how mods are loaded
     section("How mods reach the game · " + std::string(gameName));
@@ -284,6 +362,21 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         return true;
     });
     content->addView(langCell);
+    auto* copies = new p5::BoolCell();
+    copies->init("Use mods made for other languages", st.settings().languageCopies, [this, copies](bool on) {
+        auto& st = AppState::get();
+        st.settings().languageCopies = on;
+        st.saveSettings();
+        runJob(copies, on ? "Adding mods made for other languages…" : "Taking out the copies of mods made for other languages…",
+               [on](mm::Library& lib, auto progress) {
+                   lib.setLanguageCopies(mm::Game::P5R, on);
+                   lib.apply([progress](uint64_t d, uint64_t t, const std::string&) { progress(d, t); });
+               },
+               on ? "Mods made for other languages are used too" : "Mods are used only in the languages they were made for");
+    });
+    content->addView(copies);
+    note("Most mods only bring English files. With this on, they also work with the game in your language, but their "
+         "text stays in English (a mod that changes text replaces yours with its own).");
     if (build.waitingForGameFiles)
         note(std::string(ui::icon::info) + "  Some of your mods need files of the game the app hasn't read yet to be "
                                            "adapted (tables, containers). Open the app from the game once and it "
@@ -535,6 +628,100 @@ void SettingsPage::installUpdate(const mm::selfupdate::Release& r) {
                dialog->setCancelable(false);
                dialog->open();
            });
+}
+
+void SettingsPage::refreshMega() {
+    if (!megaCell_) return;
+    bool on = megamusic::connected();
+    auto status = megamusic::status();
+    auto name = megamusic::folderName();
+    std::string top = on ? (name.empty() ? std::string("CONNECTED") : mm::toUpper(name)) : status.linkGone ? "CONNECT AGAIN" : "NOT CONNECTED";
+    if (top.size() > 30) top = top.substr(0, 28) + "…";
+    megaCell_->setDetailText(top);
+    for (auto& [key, cell] : megaSections_) {
+        std::string d = !megamusic::hasAssignment(key) ? "NONE"
+                        : megamusic::assignment(key).empty() ? "THE WHOLE FOLDER"
+                                                             : mm::toUpper(megamusic::assignment(key));
+        if (d.size() > 30) d = "…" + d.substr(d.size() - 28);
+        cell->setDetailText(d);
+    }
+    if (megaSongsCell_) megaSongsCell_->setDetailText(formatSize(megamusic::downloadedBytes()));
+    if (megaStatus_) {
+        std::string text = status.text;
+        if (text.empty())
+            text = on ? "Pick a folder for each section below." : "Not connected. Press A on \"MEGA folder\" to connect one.";
+        megaStatus_->setText((status.problem ? std::string(ui::icon::warning) + "  " : std::string()) + text);
+        megaStatus_->setTextColor(status.problem ? ui::warn() : ui::muted());
+    }
+}
+
+void SettingsPage::askMegaLink() {
+    auto* dialog = new p5::Dialog(
+        "Play songs from a folder of yours on MEGA?\n\n"
+        "Compendium uses the folder's link (in MEGA: the folder's menu, Share or Get link, then Copy link, which includes "
+        "the key after #). With it the app can only see and download what's in that folder. It never signs in to your "
+        "account, never asks for your password, and never uploads, changes, moves or deletes anything.\n\n"
+        "The link is kept on this console, encrypted so it only opens here, and it's never written to the log. You can "
+        "disconnect it here at any time, which deletes it.",
+        "MEGA");
+    dialog->addButton("Type the link here", [this] {
+        auto alive = alive_;
+        brls::Application::getImeManager()->openForText(
+            [this, alive](std::string text) {
+                if (!*alive) return;
+                while (!text.empty() && text.back() == ' ') text.pop_back();
+                if (text.empty()) return;
+                megamusic::connect(text, [this, alive](const std::string& error) {
+                    if (!*alive) return;
+                    refreshMega();
+                    if (!error.empty()) p5::notify(error);
+                    else p5::notify("Connected. Now pick a folder for each section.");
+                });
+                refreshMega();
+            },
+            "MEGA folder link", "https://mega.nz/folder/…#…", 300);
+    });
+    dialog->addButton("Send it from my phone", [] {
+        auto* how = new p5::Dialog(
+            "On the Add mods page, choose \"Send a link from your phone\" and paste the MEGA folder link there, on a phone "
+            "on the same Wi-Fi. Compendium sees it's a MEGA folder and asks if it's for the music.",
+            "MEGA");
+        how->addButton("OK", [] {});
+        how->open();
+    });
+    dialog->addButton("Cancel", [] {});
+    dialog->open();
+}
+
+void SettingsPage::pickMegaFolder(const std::string& key, const std::string& name) {
+    auto list = megamusic::folders();
+    if (list.empty()) {
+        p5::notify(megamusic::status().working ? "Still looking at the MEGA folder…" : "Nothing found in the MEGA folder yet");
+        return;
+    }
+    auto* dialog = new p5::Dialog("Which folder's songs should play in " + name + "?", "MEGA");
+    dialog->addButton("No MEGA folder", [this, key] {
+        megamusic::assign(key, std::nullopt);
+        refreshMega();
+        music::enter(AppState::get().game());
+    });
+    const auto root = megamusic::folderName();
+    for (const auto& f : list) {
+        std::string label = (f.path.empty() ? "The whole folder (" + root + ")" : f.path) + " · " +
+                            (f.songs == 1 ? std::string("1 song") : std::to_string(f.songs) + " songs") +
+                            (f.songs ? ", " + formatSize(f.bytes) : std::string());
+        auto path = f.path;
+        auto songs = f.songs;
+        auto bytes = f.bytes;
+        dialog->addButton(label, [this, key, path, songs, bytes] {
+            megamusic::assign(key, path);
+            refreshMega();
+            if (!songs) p5::notify("That folder has no songs (MP3, OGG, FLAC or WAV) yet");
+            else p5::notify("Downloading " + std::to_string(songs) + (songs == 1 ? " song" : " songs") + " (" +
+                            formatSize(bytes) + ") to the SD card…");
+        });
+    }
+    dialog->open();
 }
 
 void SettingsPage::runJob(brls::View* cell, const std::string& status,

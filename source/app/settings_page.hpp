@@ -23,6 +23,10 @@ public:
 
 private:
     void revealNsfwSetting();
+    // The MEGA rows of the music section: their texts follow what megamusic says.
+    void refreshMega();
+    void askMegaLink();
+    void pickMegaFolder(const std::string& sectionKey, const std::string& sectionName);
     void offerUpdate(const mm::selfupdate::Release& r);
     void installUpdate(const mm::selfupdate::Release& r);
     // Run a library job behind a "please wait" screen; `doneText` is notified on success.
@@ -33,6 +37,10 @@ private:
     p5::DetailCell* updateCell_ = nullptr;
     p5::DetailCell* songCell_ = nullptr;  // "Next song", with the one playing
     brls::RepeatingTimer songTimer_;
+    p5::DetailCell* megaCell_ = nullptr;
+    std::vector<std::pair<std::string, p5::DetailCell*>> megaSections_;  // section key, its row
+    p5::DetailCell* megaSongsCell_ = nullptr;
+    brls::Label* megaStatus_ = nullptr;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
     std::vector<brls::View*> nsfwViews_;  // hidden until L + R + minus is held
     brls::RepeatingTimer holdTimer_;

@@ -155,6 +155,13 @@ TEST("adapt: an English-only mod is used with the game in Spanish") {
     env.lib.add(env.rec("es"), env.files({{"EN/MENU.BMD", "english"}, {"ES/MENU.BMD", "spanish"}}), true);
     CHECK_EQ(env.inCpk("ES/MENU.BMD"), std::string("spanish"));
 
+    // Turned off, nothing is copied either.
+    env.lib.setLanguageCopies(Game::P5R, false);
+    env.lib.apply();
+    CHECK(!env.has("ES/MOVIE/MOV000.USM"));
+    CHECK(env.mod("og").buildNotes.empty());
+    env.lib.setLanguageCopies(Game::P5R, true);
+
     // In English, nothing is copied.
     env.lib.setGameLanguage(Game::P5R, "EN");
     env.lib.apply();

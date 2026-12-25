@@ -294,6 +294,10 @@ void MyModsPage::showDetails(const std::string& id) {
     std::string what = m->bundles.empty() ? std::to_string(count) + (count == 1 ? " file" : " files")
                                           : std::to_string(m->bundles.size()) + (m->bundles.size() == 1 ? " CPK" : " CPKs") +
                                                 (count ? " + " + std::to_string(count) + " files" : "");
+    if (!m->patchFiles.empty()) {
+        auto p = m->patchFiles.size();
+        what = (count || !m->bundles.empty() ? what + " + " : std::string()) + std::to_string(p) + (p == 1 ? " patch" : " patches");
+    }
     std::string meta = (m->author.empty() ? "" : "by " + m->author + " · ") + (m->format.empty() ? "" : m->format + " · ") + what +
                        " · " + (m->enabled ? "on" : "off");
     auto* metaL = ui::label(meta, 16, ui::muted(), false);
@@ -370,6 +374,16 @@ void MyModsPage::showDetails(const std::string& id) {
                         "made for " + installed + ".",
                     ui::warn(), ui::warnBg());
     }
+    // Installed by 0.0.5 or earlier, which left out Aemulus' table and binary patches: they apply now, once installed again.
+    if (m->patchFiles.empty())
+        for (const auto& n : m->notes)
+            if (n.find("table and sprite patches) were left out") != std::string::npos) {
+                addNote(std::string(ui::icon::warning) + "  Installed with an older version of the app, which left out the "
+                                                         "parts Aemulus merges. Table and binary patches work now: install "
+                                                         "the mod again to get them.",
+                        ui::warn(), ui::warnBg());
+                break;
+            }
     for (const auto& n : m->notes) addNote(std::string(ui::icon::info) + "  " + n, ui::muted(), ui::rowBg());
 
     char date[32] = "";

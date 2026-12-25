@@ -205,6 +205,31 @@ std::string CurlHttpClient::get(const std::string& url) {
     return body;
 }
 
+std::string CurlHttpClient::post(const std::string& url, const std::string& body, const std::string& contentType) {
+    Progress prog{&cancelled_};
+    std::string answer;
+    Lease lease;
+    CURL* h = nullptr;
+    curl_slist* headers = curl_slist_append(nullptr, ("Content-Type: " + contentType).c_str());
+    struct Free {
+        curl_slist* l;
+        ~Free() { curl_slist_free_all(l); }
+    } freeHeaders{headers};
+    auto rc = withRetry(cancelled_, [&](int) {
+        h = makeHandle(lease, url, userAgent_, caBundle_, prog);
+        answer.clear();
+        curl_easy_setopt(h, CURLOPT_HTTPHEADER, headers);
+        curl_easy_setopt(h, CURLOPT_POSTFIELDS, body.c_str());
+        curl_easy_setopt(h, CURLOPT_POSTFIELDSIZE, long(body.size()));
+        curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, appendToString);
+        curl_easy_setopt(h, CURLOPT_WRITEDATA, &answer);
+        curl_easy_setopt(h, CURLOPT_TIMEOUT, 60L);
+        return curl_easy_perform(h);
+    });
+    check(h, rc);
+    return answer;
+}
+
 void CurlHttpClient::download(const std::string& url, const fs::path& dest, const DownloadProgressFn& progress) {
     fs::create_directories(dest.parent_path());
     auto part = dest;

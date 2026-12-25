@@ -165,7 +165,7 @@ Plan plan(std::vector<Input> inputs, const std::vector<PatchFile>& patches, cons
     const std::string g = toLower(G);
 
     // 1. Copies for the game's language.
-    {
+    if (game.copyLanguages) {
         // owner -> rest -> language folder -> input
         std::map<int, std::map<std::string, std::map<std::string, size_t>>> have;
         for (size_t i = 0; i < inputs.size(); ++i) {

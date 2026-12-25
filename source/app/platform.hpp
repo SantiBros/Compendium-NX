@@ -58,6 +58,10 @@ std::vector<std::string> gameCpkFileList(mm::Game game, const std::string& skipC
 // open and their file tables in memory until the app closes (it's running as the game then, with all its memory).
 bool readGameCpkFile(mm::Game game, const std::string& cpkPath, const mm::fs::path& dest);
 
+// The console's serial number ("XAW1…"), to make keys that only work on this console; "" if it can't be read (and
+// on desktop).
+std::string consoleSerial();
+
 // The folder of the game's language for the console's language: "ES" for Spanish (Spain or Latin America),
 // "FR", "IT", "DE", and "EN" for English and the languages the game doesn't have. On desktop: $MM_LANGUAGE.
 std::string consoleGameLanguage();

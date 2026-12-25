@@ -31,6 +31,11 @@ public:
     virtual ~HttpClient() = default;
     // GET a URL and return the body. Throws on network error or non-2xx status.
     virtual std::string get(const std::string& url) = 0;
+    // POST `body` and return the answer. Same errors as get().
+    virtual std::string post(const std::string& url, const std::string& body, const std::string& contentType) {
+        (void)url, (void)body, (void)contentType;
+        throw std::runtime_error("this connection can't send requests");
+    }
     // Stream a URL to a file (following redirects). Throws on error.
     virtual void download(const std::string& url, const fs::path& dest, const DownloadProgressFn& progress = {}) = 0;
     // Size of the file at a URL (HEAD request, following redirects); -1 if unknown.
@@ -50,6 +55,7 @@ public:
     CurlHttpClient(std::string userAgent, std::string caBundle = {});
     ~CurlHttpClient() override;
     std::string get(const std::string& url) override;
+    std::string post(const std::string& url, const std::string& body, const std::string& contentType) override;
     void download(const std::string& url, const fs::path& dest, const DownloadProgressFn& progress = {}) override;
     int64_t contentLength(const std::string& url) override;
     std::string getRange(const std::string& url, uint64_t from, uint64_t to, std::string* finalUrl = nullptr) override;

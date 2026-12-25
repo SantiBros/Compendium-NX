@@ -86,6 +86,9 @@ int main(int argc, char** argv) {
             std::cout << "built: " << (s.target.empty() ? "nothing" : s.target) << ", " << s.files << " files, "
                       << formatSize(s.bytes) << (s.missingOriginals ? " (without the game's own PATCH1 files)" : "") << "\n";
             for (const auto& c : lib.conflicts(Game::P5R)) std::cout << "conflict: " << c.path << " (" << c.modIds[0] << " wins)\n";
+            for (const auto* m : lib.mods(Game::P5R))
+                for (const auto& n : m->buildNotes) std::cout << "build note (" << m->name << "): " << n << "\n";
+            if (s.waitingForGameFiles) std::cout << "waiting for some of the game's own files\n";
         } else {
             return usage();
         }

@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install libraries
-        run: sudo apt-get update && sudo apt-get install -y libarchive-dev libcurl4-openssl-dev ninja-build
+        run: sudo apt-get update && sudo apt-get install -y libarchive-dev libcurl4-openssl-dev libmbedtls-dev ninja-build
       # These ask the filesystem for canonical paths, which the Switch's SD card driver refuses
       # (0.0.1 couldn't install mods because of fs::relative). Use mm::relativeTo and friends instead.
       - name: No filesystem calls the Switch can't do

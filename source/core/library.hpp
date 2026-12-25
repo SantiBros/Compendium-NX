@@ -178,6 +178,13 @@ public:
     // language get copies of their files for this one when the archive is built.
     void setGameLanguage(Game game, const std::string& folder);
     std::string gameLanguage(Game game) const;
+    // Whether those copies are made (on unless the player turns it off: some prefer a mod's text not to replace
+    // their language's).
+    void setLanguageCopies(Game game, bool on) { languageCopies_[game] = on; }
+    bool languageCopies(Game game) const {
+        auto it = languageCopies_.find(game);
+        return it == languageCopies_.end() || it->second;
+    }
 
     // Reads one of the game's own files, by its path in the game's CPKs, into `dest` (only possible while the app
     // runs in place of the game). The app keeps what it reads under original/<game>/files/, so mods that need the
@@ -227,6 +234,7 @@ private:
     FreeSpaceFn freeSpace_;
     std::map<Game, std::string> gameVersions_;
     std::map<Game, std::string> languages_;
+    std::map<Game, bool> languageCopies_;
     PathResolver resolver_;
     std::shared_ptr<const GameFileList> fileList_;
     OriginalReader reader_;

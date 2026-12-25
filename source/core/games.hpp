@@ -34,16 +34,19 @@ inline constexpr std::array<GameInfo, 1> kGames = {{
      {"1.0.0", "1.0.1", "1.0.2"}},
 }};
 
-// Persona games on Switch that aren't supported yet (shown as "coming later").
+// Persona games on Switch (and Switch 2) that aren't supported yet (shown as "coming later"). The key names their
+// folders, as GameInfo::key does, so settings for them (the music's MEGA folder) can be made already.
 struct PlannedGame {
+    std::string_view key;
     std::string_view displayName;
 };
-inline constexpr std::array<PlannedGame, 5> kPlannedGames = {{
-    {"Persona 4 Golden"},
-    {"Persona 3 Portable"},
-    {"Persona 5 Strikers"},
-    {"Persona 5 Tactica"},
-    {"Persona 4 Arena Ultimax"},
+inline constexpr std::array<PlannedGame, 6> kPlannedGames = {{
+    {"p4g", "Persona 4 Golden"},
+    {"p3p", "Persona 3 Portable"},
+    {"p4au", "Persona 4 Arena Ultimax"},
+    {"p3r", "Persona 3 Reload"},
+    {"p5s", "Persona 5 Strikers"},
+    {"p5t", "Persona 5 Tactica"},
 }};
 
 const GameInfo& gameInfo(Game g);

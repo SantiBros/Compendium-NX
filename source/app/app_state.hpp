@@ -83,6 +83,7 @@ struct Settings {
     std::string musicLastFirst;  // the song the last visit opened with (the next one starts with another)
     // The language the game runs in, for mods made for another one: "auto" (the console's) or a folder ("ES").
     std::string gameLanguage = "auto";
+    bool languageCopies = true;  // use mods made for another language too (copies of their files)
 };
 
 class AppState {
