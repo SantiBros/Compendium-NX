@@ -176,8 +176,8 @@ std::vector<cpk::Source> resolveLayers(std::vector<OwnedSource> all, const std::
 // Changes when the way archives are built changes, so they're built again once.
 // 2: PATCH1/ copies that would hide a mod's EN/ or BASE/ file are left out (0.0.3).
 // 3: the archive laid out like cpkmakec's (0.0.5).
-// 4: mods adapted to the game's language, patches and containers (0.0.6).
-// 5: text, names and sprites in the game's language; files several mods bring put together (0.0.7).
+// 4: mods adapted to the game's language, patches and containers (0.0.6, first build).
+// 5: text, names and sprites in the game's language; files several mods bring put together (0.0.6, second build).
 constexpr int kBuildRules = 5;
 
 // Paths earlier versions filed wrongly. 0.0.2 filed the files of a mod's "PATCH1" folder that held EN/, BASE/…

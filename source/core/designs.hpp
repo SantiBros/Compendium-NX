@@ -49,7 +49,7 @@ inline constexpr Look kP5ClassicLook{};
 // A game's first design is the one it starts with.
 inline constexpr std::array<Design, 2> kDesigns = {{
     {Game::P5R, "new", "New Design", "the redesigned menu", kP5NewLook},
-    {Game::P5R, "classic", "Classic Design", "the menu as it was up to 0.0.6", kP5ClassicLook},
+    {Game::P5R, "classic", "Classic Design", "the menu as it was before the redesign", kP5ClassicLook},
 }};
 
 constexpr bool everyGameHasADesign() {

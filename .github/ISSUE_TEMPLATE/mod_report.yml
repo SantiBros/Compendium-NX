@@ -30,7 +30,7 @@ body:
     id: versions
     attributes:
       label: Compendium and game versions
-      placeholder: "Compendium 0.0.7, Persona 5 Royal 1.0.2"
+      placeholder: "Compendium 0.0.6, Persona 5 Royal 1.0.2"
     validations:
       required: true
   - type: textarea

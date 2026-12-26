@@ -41,7 +41,7 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > emuMMC, and [tell us](#help-wanted-testers) how your mods work in the game.
 
 > [!TIP]
-> **New in 0.0.7: English mods keep your language, and mods that change the same text work together.** With the
+> **New in 0.0.6: English mods keep your language, and mods that change the same text work together.** With the
 > game in Spanish, French, Italian or German, a mod made for the English game used to bring all of its text in
 > English, even the lines it never touched. Now everything a mod didn't change is the game's own text in your
 > language: dialogs (`.bmd`, and the text inside `.bf` scripts), names of skills, items and Personas (`NAME.TBL`),
@@ -52,9 +52,10 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > is no longer used where it would show the wrong letters (á, é, ñ…). Scripts (`.bf`) several mods change work
 > together too when only one changed the code. The interface is redesigned in the same style, and this version was
 > tested with 29 real mods from GameBanana, Switch and PC, which found and fixed several problems
-> ([changelog](CHANGELOG.md)).
+> ([changelog](CHANGELOG.md)). **Settings → Menu design** picks between the New Design and the Classic Design. If
+> your 0.0.6 doesn't have that option, it's the first build: download it again.
 >
-> **0.0.6: mods made for another language, version or tool work, and the music can come from MEGA.** A mod's English
+> **Also in 0.0.6: mods made for another language, version or tool work, and the music can come from MEGA.** A mod's English
 > files are also used with the game in other languages (this is why Persona 5's opening didn't show with the game in
 > Spanish), Aemulus' table and binary patches are applied, files that belong inside the game's `.PAK` containers go
 > into them, PC mods' FEmulator PAK files are converted, and emulator patches (`.pchtxt`) become `.ips` files. And
@@ -146,24 +147,24 @@ pictures and description.</sub></p>
     <td><img src="docs/images/screenshots/merged.jpg" alt="My mods: two mods that change the same text file, put together instead of one replacing the other"></td>
   </tr>
   <tr>
-    <td align="center"><sub>New in 0.0.7: what an English mod didn't change stays in your language</sub></td>
-    <td align="center"><sub>New in 0.0.7: two mods that change the same text work together</sub></td>
+    <td align="center"><sub>New in 0.0.6: what an English mod didn't change stays in your language</sub></td>
+    <td align="center"><sub>New in 0.0.6: two mods that change the same text work together</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/search.jpg" alt="The Search page: how to search, and the last searches to make again"></td>
     <td><img src="docs/images/screenshots/notes.jpg" alt="My mods: a mod's notes on dark cards, with its place in the load order, kind and files on slips"></td>
   </tr>
   <tr>
-    <td align="center"><sub>New in 0.0.7: the pages redesigned in the same style; Search shows how, and your last searches</sub></td>
-    <td align="center"><sub>New in 0.0.7: each mod's notes are easier to read</sub></td>
+    <td align="center"><sub>New in 0.0.6: the pages redesigned in the same style; Search shows how, and your last searches</sub></td>
+    <td align="center"><sub>New in 0.0.6: each mod's notes are easier to read</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/designs.jpg" alt="Settings asking which design the menu should have: New Design, Classic Design"></td>
     <td><img src="docs/images/screenshots/classic.jpg" alt="Browse in the Classic Design"></td>
   </tr>
   <tr>
-    <td align="center"><sub>New in 0.0.7: pick the menu's design in Settings, whenever you want</sub></td>
-    <td align="center"><sub>The Classic Design: the menu as it was up to 0.0.6</sub></td>
+    <td align="center"><sub>New in 0.0.6: pick the menu's design in Settings, whenever you want</sub></td>
+    <td align="center"><sub>The Classic Design: the menu as it was before the redesign</sub></td>
   </tr>
 </table>
 
@@ -209,7 +210,7 @@ pictures and description.</sub></p>
   black band (with your mods and inbox files counted), today's date like the game's calendar, and a phone that
   carries installs, questions and messages. Search remembers your last searches.
 - **Two menu designs.** **Settings → Menu design** changes between New Design and Classic Design (the menu as it was
-  up to 0.0.6) at once, with the same pages and features in both. The app remembers it for each game.
+  before the redesign) at once, with the same pages and features in both. The app remembers it for each game.
 - **Background music: your songs.** Put MP3, OGG, FLAC or WAV files in `switch/Compendium/music/p5r` and they play
   while you use the app, in a new random order every time you open it, one fading into the next. Change the volume,
   skip a song or turn it off in Settings. No music comes with the app.
@@ -338,18 +339,18 @@ in each mod's details (**My mods**) what it did:
   `BASE/`, so a mod that only brings `EN/` didn't show with the game in another language. Its files are also put
   in your language's folder. Your language is the console's (the game follows it); change it in **Settings → Game
   language**, or turn the copies off with **Use mods made for other languages**.
-- **Your language's text, wherever the mod didn't change it** (new in 0.0.7). In those copies, everything the mod
+- **Your language's text, wherever the mod didn't change it** (new in 0.0.6). In those copies, everything the mod
   left as the English game has it is taken from the game's own file in your language, piece by piece: dialogs and
   choices in `.bmd` files and in the text inside `.bf` scripts (speaker names too), names in `NAME.TBL`, records in
   `.ftd`/`.ctd`/`.ttd` tables, and textures in `.spd` sprite sheets (each with its sprites). The mod's own changes
   stay as it made them, in the order it put them, so its scripts still find every line. A text written for French,
   Italian, German or Spanish that ends up in the English game loses its accents, which the English font doesn't
   have. A font made for English is only used in your language if the game's own fonts for both are the same.
-- **Files several mods bring, put together** (new in 0.0.7). Two or more mods that change the same `.bmd` are merged
+- **Files several mods bring, put together** (new in 0.0.6). Two or more mods that change the same `.bmd` are merged
   dialog by dialog onto the game's own, as Aemulus' BMD merging does, and the same `.spd` texture by texture and
   sprite by sprite; inside containers too. Only where two mods change the same dialog or texture does the higher one
   win.
-- **Loose textures and sprites for a sprite sheet** (new in 0.0.7): Aemulus' `<name>[<id>].dds` and `<id>.spdspr` in a
+- **Loose textures and sprites for a sprite sheet** (new in 0.0.6): Aemulus' `<name>[<id>].dds` and `<id>.spdspr` in a
   folder named after the `.spd`, and the PC SPD emulator's `tex_<id>.dds`, `spr_<ids>.dds` and `spr_<id>.spdspr`, are
   put into the game's sprite sheet.
 - **Aemulus' table patches** (`tblpatches/*.tbp`, `*.tblpatch`): applied to the game's own tables (skills, Personas,
@@ -408,8 +409,8 @@ Choose in **Settings → Load mods with**:
 | PC mods (Reloaded-II) | 🧪 Game files adapted; ❌ `.dll` code mods can't run on the Switch |
 | p5rcbt mode and its settings | 🧪 Game version 1.0.2 only |
 | Mods made for English, with the game in Spanish, French, Italian or German | 🧪 Since 0.0.6: checked by tests and on a computer; waiting for reports |
-| Your language's text, names, tables and sprites wherever an English mod didn't change them | 🧪 New in 0.0.7: checked by tests and on a computer with files laid out like the game's; waiting for reports |
-| Text (`.bmd`) and sprite sheets (`.spd`) several mods change, put together; loose textures and sprites (Aemulus, FEmulator SPD) | 🧪 New in 0.0.7: checked by tests and on a computer; waiting for reports |
+| Your language's text, names, tables and sprites wherever an English mod didn't change them | 🧪 New in 0.0.6: checked by tests and on a computer with files laid out like the game's; waiting for reports |
+| Text (`.bmd`) and sprite sheets (`.spd`) several mods change, put together; loose textures and sprites (Aemulus, FEmulator SPD) | 🧪 New in 0.0.6: checked by tests and on a computer; waiting for reports |
 | Aemulus table and binary patches, files that go inside the game's `.PAK`/`.BIN`, containers several mods bring | 🧪 Since 0.0.6: checked by tests and on a computer; waiting for reports |
 | PC mods' FEmulator PAK files, emulator patches (`.pchtxt`) | 🧪 Since 0.0.6 |
 | Aemulus `.flow` and sprite patches (`.spdp`); FEmulator BF, BMD, AWB | ❌ Not possible on the console (above): the rest of those mods installs |
@@ -484,8 +485,8 @@ can read the folder, so don't share it. [More on privacy](docs/MEGA.md#privacy-a
 <summary><b>A mod works in English but not with the game in Spanish (or French…). Why?</b></summary>
 
 Persona 5 Royal reads a file from its language's folder first (`ES/…`), and most mods only bring the English one
-(`EN/…`). Since 0.0.6, Compendium also puts the mod's files in your language's folder, so the mod works, and since
-0.0.7 everything the mod didn't change in them (dialogs, names, tables, sprites) is the game's own in your language.
+(`EN/…`). Since 0.0.6, Compendium also puts the mod's files in your language's folder, so the mod works, and
+everything the mod didn't change in them (dialogs, names, tables, sprites) is the game's own in your language.
 Only what the mod itself wrote shows in English. The language is the console's; **Settings → Game language**
 changes it.
 </details>
