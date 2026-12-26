@@ -26,6 +26,7 @@ private:
     void revealNsfwSetting();
     // The MEGA rows of the music section: their texts follow what megamusic says.
     void refreshMega();
+    void pickDesign();
     void askMegaLink();
     void pickMegaFolder(const std::string& sectionKey, const std::string& sectionName);
     void offerUpdate(const mm::selfupdate::Release& r);

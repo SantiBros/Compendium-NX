@@ -143,6 +143,12 @@ void AddModsPage::rebuild() {
 
     // A section's name in red slanted letters, where it comes from after it in grey.
     auto section = [this](const std::string& text) {
+        if (!AppState::get().look().redSections) {
+            auto* l = ui::caption(mm::toUpper(text));
+            l->setMargins(10, 0, 8, 6);
+            list_->addView(l);
+            return;
+        }
         auto dot = text.find(" · ");
         auto* line = ui::hbox();
         line->setMargins(14, 0, 8, 6);

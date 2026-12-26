@@ -5,6 +5,7 @@
 #include <ctime>
 #include <set>
 
+#include "app_state.hpp"
 #include "platform.hpp"
 
 namespace app::p5 {
@@ -157,6 +158,13 @@ void Header::draw(NVGcontext* vg, float x, float y, float width, float height, b
     slant(vg, right - pw - 28, y + 64, pw + 28, 22, 7, red());
     text(vg, fontLabel(), 18, right - 14, y + 81, part, white(), Right, -0.18f);
 
+    switch (AppState::get().look().header) {
+        case mm::HeaderStyle::Slips: drawSlipTabs(vg, x, y, width); break;
+        case mm::HeaderStyle::Classic: drawClassicTabs(vg, x, y, width); break;
+    }
+}
+
+void Header::drawSlipTabs(NVGcontext* vg, float x, float y, float width) {
     // ---- the pages, as slips on a black band: the one shown is a white card on a red burst
     float by = y + 86;
     nvgBeginPath(vg);
@@ -227,6 +235,46 @@ void Header::draw(NVGcontext* vg, float x, float y, float width, float height, b
         text(vg, fontLabel(), 19, gx + gw / 2, by + 26, gameTag_, black(), Center, -0.2f);
         if (vw > 0) text(vg, fontLabel(), 17, gx + gw + 10, by + 26, gameVersion_, withAlpha(white(), 0.72f), Left, -0.18f);
     }
+}
+
+void Header::drawClassicTabs(NVGcontext* vg, float x, float y, float width) {
+    // ---- the tabs, on a black band
+    float by = y + 88;
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, x, by + 6);
+    nvgLineTo(vg, x + width, by);
+    nvgLineTo(vg, x + width, by + 34);
+    nvgLineTo(vg, x, by + 34);
+    nvgClosePath(vg);
+    nvgFillColor(vg, shade(0.86f));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgMoveTo(vg, x, by + 6);
+    nvgLineTo(vg, x + width, by);
+    nvgStrokeColor(vg, red());
+    nvgStrokeWidth(vg, 2);
+    nvgStroke(vg);
+
+    float tx = x + 26;
+    text(vg, fontBody(), 22, tx, by + 26, buttonGlyph(brls::BUTTON_LT), grey());
+    tx += 40;
+    tabSpans_.clear();
+    for (size_t i = 0; i < tabs_.size(); ++i) {
+        bool on = int(i) == active_;
+        float size = on ? 23 : 20;
+        float w = textWidth(vg, fontLabel(), size, tabs_[i]);
+        if (on) {
+            jagged(vg, tx - 10, by + 4, w + 20, 26, 3, 97u + unsigned(i), red());
+            text(vg, fontLabel(), size, tx, by + 26, tabs_[i], white(), Left, -0.2f);
+        } else {
+            text(vg, fontLabel(), size, tx, by + 26, tabs_[i], withAlpha(white(), 0.72f), Left, -0.2f);
+        }
+        tabSpans_.push_back({tx - 12 - x, tx + w + 12 - x});
+        tx += w + 34;
+    }
+    text(vg, fontBody(), 22, tx - 8, by + 26, buttonGlyph(brls::BUTTON_RT), grey());
+    if (!gameTag_.empty())
+        text(vg, fontLabel(), 18, x + width - 26, by + 25, gameTag_ + "  ·  " + gameVersion_, withAlpha(white(), 0.8f), Right, -0.18f);
 }
 
 // ================================================================== HintBar
@@ -557,15 +605,16 @@ void Card::draw(NVGcontext* vg, float x, float y, float width, float height, brl
         nvgFill(vg);
     } else {
         slant(vg, x, y, width, height, skew, shade(0.78f));
-        // a red edge on the left, slanted as the card
-        nvgBeginPath(vg);
-        nvgMoveTo(vg, x + skew, y);
-        nvgLineTo(vg, x + skew + 4, y);
-        nvgLineTo(vg, x + 4, y + height);
-        nvgLineTo(vg, x, y + height);
-        nvgClosePath(vg);
-        nvgFillColor(vg, withAlpha(red(), 0.8f));
-        nvgFill(vg);
+        if (AppState::get().look().redEdges) {  // on the left, slanted as the card
+            nvgBeginPath(vg);
+            nvgMoveTo(vg, x + skew, y);
+            nvgLineTo(vg, x + skew + 4, y);
+            nvgLineTo(vg, x + 4, y + height);
+            nvgLineTo(vg, x, y + height);
+            nvgClosePath(vg);
+            nvgFillColor(vg, withAlpha(red(), 0.8f));
+            nvgFill(vg);
+        }
     }
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
@@ -694,7 +743,7 @@ void Heading::draw(NVGcontext* vg, float x, float y, float width, float height, 
     slant(vg, x, y + 2, w, 32, 12, black());
     text(vg, fontLabel(), 24, x + 22, y + 28, text_, white(), Left, -0.2f);
     // a rule across the rest of the row, fading out
-    if (width > w + 40) {
+    if (AppState::get().look().headingRules && width > w + 40) {
         nvgBeginPath(vg);
         nvgRect(vg, x + w + 18, y + 18, width - w - 18, 2);
         nvgFillPaint(vg, nvgLinearGradient(vg, x + w + 18, 0, x + width, 0, withAlpha(red(), 0.75f), withAlpha(red(), 0)));

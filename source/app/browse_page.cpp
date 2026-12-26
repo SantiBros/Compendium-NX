@@ -26,20 +26,26 @@ public:
         ui::tappable(this);
 
         thumb = new brls::Image();
-        thumb->setDimensions(104, 58);
-        thumb->setCornerRadius(2);
-        thumb->setBorderColor(p5::white());
-        thumb->setBorderThickness(2);
+        const auto& look = AppState::get().look();
+        if (look.framedPictures) {
+            thumb->setDimensions(104, 58);
+            thumb->setCornerRadius(2);
+            thumb->setBorderColor(p5::white());
+            thumb->setBorderThickness(2);
+        } else {
+            thumb->setDimensions(96, 54);
+            thumb->setCornerRadius(4);
+        }
         thumb->setBackgroundColor(ui::thumbBg());
         thumb->setScalingType(brls::ImageScalingType::FILL);
         addView(thumb);
 
         // Fixed width: labels measured while the pane was re-laying out kept stale ellipses.
         auto* text = ui::vbox();
-        text->setWidth(256);
+        text->setWidth(look.framedPictures ? 256 : 264);
         text->setMarginLeft(14);
         name = new p5::Text(p5::fontUi(), 22, ui::text());
-        name->setAutoAnimate(false);  // the whole name is in the preview; scrolling cut its first letters
+        if (look.cutLongNames) name->setAutoAnimate(false);  // the whole name is in the preview; scrolling cut its first letters
         meta = ui::label("", 14, ui::muted());
         meta->setMarginTop(4);
         text->addView(name);
@@ -262,7 +268,8 @@ void BrowsePage::showEmptyState(const std::string& message, const std::string& a
     });
     listEmpty_->addView(row);
     // Searches made before, to make again with A.
-    if (searchMode_ && query_.empty() && !AppState::get().settings().recentSearches.empty()) {
+    const bool guide = searchMode_ && query_.empty() && AppState::get().look().searchGuide;
+    if (guide && !AppState::get().settings().recentSearches.empty()) {
         auto* head = new p5::Text(p5::fontLabel(), 20, ui::muted());
         head->setText("RECENT SEARCHES");
         head->setMargins(14, 0, 8, 16);
@@ -286,7 +293,7 @@ void BrowsePage::showEmptyState(const std::string& message, const std::string& a
     listEmpty_->setVisibility(brls::Visibility::VISIBLE);
     scroll_->setVisibility(brls::Visibility::GONE);
     clearPane();
-    if (searchMode_ && query_.empty()) {
+    if (guide) {
         // How to search, on cards.
         auto* tips = ui::vbox();
         tips->setPadding(4, 22, 0, 6);
@@ -672,17 +679,23 @@ void BrowsePage::showPreview(int row) {
             if (!installed.empty() && mm::checkCompat(installed, named) == mm::Compat::Mismatch)
                 line(std::string(ui::icon::warning) + "  Mentions game v" + named.front() + ", you have v" + installed, ui::warn());
         }
-        // The mod's numbers, on slips.
-        auto* stats = ui::hbox();
-        stats->setMarginTop(4);
-        stats->setMarginBottom(10);
-        stats->addView(new p5::Tag(std::to_string(d.files.size()) + (d.files.size() == 1 ? " FILE" : " FILES"), p5::white(),
-                                   p5::black()));
-        if (key.rfind("gb:", 0) == 0)
-            stats->addView(new p5::Tag(formatCount(d.downloads) + " DOWNLOADS", p5::withAlpha(p5::white(), 0.16f), p5::white()));
-        if (auto when = d.summary.dateModified ? d.summary.dateModified : d.summary.dateAdded)
-            stats->addView(new p5::Tag("UPDATED " + mm::toUpper(formatDate(when)), p5::withAlpha(p5::white(), 0.16f), p5::white()));
-        body->addView(stats);
+        if (AppState::get().look().factSlips) {
+            // The mod's numbers, on slips.
+            auto* stats = ui::hbox();
+            stats->setMarginTop(4);
+            stats->setMarginBottom(10);
+            stats->addView(new p5::Tag(std::to_string(d.files.size()) + (d.files.size() == 1 ? " FILE" : " FILES"), p5::white(),
+                                       p5::black()));
+            if (key.rfind("gb:", 0) == 0)
+                stats->addView(new p5::Tag(formatCount(d.downloads) + " DOWNLOADS", p5::withAlpha(p5::white(), 0.16f), p5::white()));
+            if (auto when = d.summary.dateModified ? d.summary.dateModified : d.summary.dateAdded)
+                stats->addView(new p5::Tag("UPDATED " + mm::toUpper(formatDate(when)), p5::withAlpha(p5::white(), 0.16f), p5::white()));
+            body->addView(stats);
+        } else {
+            line(std::to_string(d.files.size()) + (d.files.size() == 1 ? " file" : " files") +
+                     (key.rfind("gb:", 0) == 0 ? " · " + formatCount(d.downloads) + " downloads" : std::string()),
+                 ui::muted());
+        }
 
         // Full description, one focusable chunk per paragraph so it can be scrolled through.
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));

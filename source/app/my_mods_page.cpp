@@ -148,18 +148,23 @@ void MyModsPage::rebuild() {
 
     brls::View* focusTarget = nullptr;
     int n = 1;
+    const auto& look = st.look();
     for (const auto* m : mods) {
         std::string id = m->id;
         auto* row = ui::focusRow();
         ui::tappable(row);
-        // Its place in the load order, on a black slip.
-        auto* place = new p5::Tag(std::to_string(n++), p5::black(), m->enabled ? p5::red() : p5::grey(), 18);
-        place->setMarginRight(0);
-        place->setMinWidth(40);
-        place->setJustifyContent(brls::JustifyContent::CENTER);
-        row->addView(place);
+        if (look.factSlips) {
+            // Its place in the load order, on a black slip.
+            auto* place = new p5::Tag(std::to_string(n++), p5::black(), m->enabled ? p5::red() : p5::grey(), 18);
+            place->setMarginRight(0);
+            place->setMinWidth(40);
+            place->setJustifyContent(brls::JustifyContent::CENTER);
+            row->addView(place);
+        } else {
+            row->addView(ui::label(std::to_string(n++), 15, ui::muted()));
+        }
         auto* name = new p5::Text(p5::fontUi(), 21, m->enabled ? ui::text() : ui::muted());
-        name->setAutoAnimate(false);  // the whole name is on the right; scrolling cut its first letters
+        if (look.cutLongNames) name->setAutoAnimate(false);  // the whole name is on the right; scrolling cut its first letters
         name->setText(m->name);
         name->setMarginLeft(14);
         name->setGrow(1);
@@ -305,22 +310,44 @@ void MyModsPage::showDetails(const std::string& id) {
         auto p = m->patchFiles.size();
         what = (count || !m->bundles.empty() ? what + " + " : std::string()) + std::to_string(p) + (p == 1 ? " patch" : " patches");
     }
-    if (!m->author.empty()) {
-        auto* by = new p5::Text(p5::fontLabel(), 19, ui::muted());
-        by->setText(m->author == "SD card" ? std::string("FROM THE SD CARD") : "BY " + mm::toUpper(m->author));
-        by->setMarginTop(4);
-        content->addView(by);
+    const auto& look = st.look();
+    if (look.factSlips) {
+        if (!m->author.empty()) {
+            auto* by = new p5::Text(p5::fontLabel(), 19, ui::muted());
+            by->setText(m->author == "SD card" ? std::string("FROM THE SD CARD") : "BY " + mm::toUpper(m->author));
+            by->setMarginTop(4);
+            content->addView(by);
+        }
+        // What it is, on slips: on or off, its kind, what it brings.
+        auto* tags = ui::hbox();
+        tags->setMargins(8, 0, 14, 0);
+        tags->addView(new p5::Tag(m->enabled ? "ON" : "OFF", m->enabled ? p5::red() : p5::withAlpha(p5::white(), 0.16f), p5::white()));
+        if (!m->format.empty()) tags->addView(new p5::Tag(mm::toUpper(m->format), p5::white(), p5::black()));
+        tags->addView(new p5::Tag(mm::toUpper(what), p5::withAlpha(p5::white(), 0.16f), p5::white()));
+        content->addView(tags);
+    } else {
+        std::string meta = (m->author.empty() ? "" : "by " + m->author + " · ") + (m->format.empty() ? "" : m->format + " · ") +
+                           what + " · " + (m->enabled ? "on" : "off");
+        auto* metaL = ui::label(meta, 16, ui::muted(), false);
+        metaL->setMargins(4, 0, 16, 0);
+        content->addView(metaL);
     }
-    // What it is, on slips: on or off, its kind, what it brings.
-    auto* tags = ui::hbox();
-    tags->setMargins(8, 0, 14, 0);
-    tags->addView(new p5::Tag(m->enabled ? "ON" : "OFF", m->enabled ? p5::red() : p5::withAlpha(p5::white(), 0.16f), p5::white()));
-    if (!m->format.empty()) tags->addView(new p5::Tag(mm::toUpper(m->format), p5::white(), p5::black()));
-    tags->addView(new p5::Tag(mm::toUpper(what), p5::withAlpha(p5::white(), 0.16f), p5::white()));
-    content->addView(tags);
 
-    // A note: "<icon>  <text>", on a card marked in its color (the background color is kept for the mark's shade).
-    auto addNote = [content](const std::string& text, NVGcolor color, NVGcolor) {
+    // A note: "<icon>  <text>", on a card marked in its color, or in a box tinted with `bg`.
+    auto addNote = [content, &look](const std::string& text, NVGcolor color, NVGcolor bg) {
+        if (!look.noteCards) {
+            auto* box = ui::hbox();
+            box->setBackgroundColor(bg);
+            box->setCornerRadius(4);
+            box->setPadding(10, 12, 10, 12);
+            box->setMarginBottom(8);
+            auto* l = ui::label(text, 16, color, false);
+            l->setGrow(1);
+            l->setShrink(1);
+            box->addView(l);
+            content->addView(box);
+            return;
+        }
         auto gap = text.find("  ");
         std::string icon = gap == std::string::npos ? std::string() : text.substr(0, gap);
         std::string body = gap == std::string::npos ? text : text.substr(gap + 2);

@@ -16,6 +16,7 @@ struct GameInfo {
     Game game;
     std::string_view key;          // short id used in folder names and state files
     std::string_view displayName;
+    std::string_view shortName;    // for the menu's header
     std::string_view titleId;      // upper-case hex, as Atmosphère expects
     int gamebananaId;              // the game's Switch page on GameBanana
     int gamebananaPcId;            // its PC page (those mods are adapted when installed)
@@ -30,7 +31,7 @@ struct GameInfo {
 };
 
 inline constexpr std::array<GameInfo, 1> kGames = {{
-    {Game::P5R, "p5r", "Persona 5 Royal", "01005CA01580E000", 17354, 16951, "CPK/PATCH1.CPK", 0,
+    {Game::P5R, "p5r", "Persona 5 Royal", "P5R", "01005CA01580E000", 17354, 16951, "CPK/PATCH1.CPK", 0,
      {"1.0.0", "1.0.1", "1.0.2"}},
 }};
 

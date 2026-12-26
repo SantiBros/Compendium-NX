@@ -31,7 +31,7 @@ private:
     p5::Header* header_ = nullptr;
     brls::Box* content_ = nullptr;
     ui::FocusSink* sink_ = nullptr;
-    brls::VoidEvent::Subscription gameSub_, libSub_;
+    brls::VoidEvent::Subscription gameSub_, libSub_, designSub_;
 };
 
 }  // namespace app

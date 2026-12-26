@@ -31,6 +31,7 @@ int pageIndex(Page p) {
 MainActivity::~MainActivity() {
     AppState::get().gameChanged()->unsubscribe(gameSub_);
     AppState::get().libraryChanged()->unsubscribe(libSub_);
+    AppState::get().designChanged()->unsubscribe(designSub_);
 }
 
 brls::View* MainActivity::createContentView() {
@@ -85,6 +86,12 @@ brls::View* MainActivity::createContentView() {
     });
     libSub_ = AppState::get().libraryChanged()->subscribe([this] { refreshHeader(); });
 
+    // Another menu design: the page is made again in it.
+    designSub_ = AppState::get().designChanged()->subscribe([this] {
+        showPage(page_);
+        p5::notify("Menu: " + std::string(AppState::get().design().name));
+    });
+
     showPage(Page::Browse, false);
     return root;
 }
@@ -123,7 +130,7 @@ void MainActivity::refreshHeader() {
     header_->setTabs({std::begin(kTabNames), std::end(kTabNames)}, pageIndex(page_),
                      {0, 0, inbox, int(st.mods(st.game()).size()), 0});
     auto version = st.gameVersion(st.game());
-    header_->setGameTag("P5R", version.empty() ? "NOT INSTALLED" : "VER. " + version);
+    header_->setGameTag(std::string(mm::gameInfo(st.game()).shortName), version.empty() ? "NOT INSTALLED" : "VER. " + version);
 }
 
 void MainActivity::onContentAvailable() {

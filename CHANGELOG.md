@@ -36,7 +36,10 @@ builds `PATCH1.CPK`, and each mod's details say what was done.
   changed the code itself still need Atlus' script compiler, and the higher one is used, as before.
 - **Text a mod puts in `PATCH1/`** (which every language reads) is used for English and put in your language too, like
   its other files; a file a mod already wrote in your language is used as it is, wherever it put it.
-- **A redesigned interface, in the same style**: the pages are slips on the header's black band, with the number of
+- **Two menu designs to choose from**: Settings > Menu design changes between **New Design** (below; the one the app
+  starts with) and **Classic Design** (the menu as it was up to 0.0.6) at once, whenever you want. Both have the same
+  pages and features, and the choice is kept for each game. More games and designs can be added to the list.
+- **New Design: a redesigned interface, in the same style**: the pages are slips on the header's black band, with the number of
   files in the inbox and of mods installed on their tabs; mod lists with framed pictures and names that no longer scroll
   out of view; a mod's numbers (files, downloads, last update) and My mods' details (on or off, kind, files) on slips;
   notes on dark cards in larger, lighter type; Search shows how to search and your last searches; the games coming

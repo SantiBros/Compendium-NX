@@ -130,6 +130,9 @@ void AppState::init() {
         if (j.contains("recentSearches") && j["recentSearches"].is_array())
             for (const auto& q : j["recentSearches"])
                 if (q.is_string() && settings_.recentSearches.size() < 6) settings_.recentSearches.push_back(q.get<std::string>());
+        if (j.contains("designs") && j["designs"].is_object())
+            for (const auto& [game, id] : j["designs"].items())
+                if (id.is_string()) settings_.designs[game] = id.get<std::string>();
     } catch (...) {
         // first run or unreadable: defaults
     }
@@ -331,6 +334,14 @@ void AppState::setGame(mm::Game g) {
     gameChanged_.fire();
 }
 
+void AppState::setDesign(const mm::Design& d) {
+    if (&d == &design()) return;
+    settings_.designs[std::string(mm::gameInfo(d.game).key)] = std::string(d.id);
+    saveSettings();
+    mm::log::info("Menu design: " + std::string(d.name));
+    designChanged_.fire();
+}
+
 void AppState::saveSettings() {
     try {
         json j{{"game", std::string(mm::gameInfo(game_).key)},
@@ -341,7 +352,8 @@ void AppState::saveSettings() {
                {"musicLastFirst", settings_.musicLastFirst},
                {"gameLanguage", settings_.gameLanguage},
                {"languageCopies", settings_.languageCopies},
-               {"recentSearches", settings_.recentSearches}};
+               {"recentSearches", settings_.recentSearches},
+               {"designs", settings_.designs}};
         if (settings_.seenCrashReports) j["seenCrashReports"] = *settings_.seenCrashReports;
         mm::writeFileAtomic(dataDir_ / "settings.json", j.dump(1));
     } catch (const std::exception& e) {

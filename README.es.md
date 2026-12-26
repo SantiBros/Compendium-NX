@@ -164,6 +164,14 @@ sus propias imágenes y su descripción.</sub></p>
     <td align="center"><sub>Nuevo en la 0.0.7: las páginas rediseñadas con el mismo estilo; Search muestra cómo buscar y tus últimas búsquedas</sub></td>
     <td align="center"><sub>Nuevo en la 0.0.7: los avisos de cada mod se leen mejor</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/designs.jpg" alt="Settings pregunta qué diseño debe tener el menú: New Design, Classic Design"></td>
+    <td><img src="docs/images/screenshots/classic.jpg" alt="Browse con el diseño clásico"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Nuevo en la 0.0.7: elige el diseño del menú en Settings, cuando quieras</sub></td>
+    <td align="center"><sub>El diseño clásico (Classic Design): el menú como era hasta la 0.0.6</sub></td>
+  </tr>
 </table>
 
 <sub>La interfaz de la app está en inglés por ahora.</sub>
@@ -214,6 +222,8 @@ sus propias imágenes y su descripción.</sub></p>
   como tiras en una banda negra (con tus mods y los archivos de tu bandeja contados), la fecha de hoy como el
   calendario del juego, y un móvil que trae las instalaciones, las preguntas y los mensajes. Search recuerda tus
   últimas búsquedas.
+- **Dos diseños del menú.** **Settings → Menu design** cambia al instante entre New Design (el nuevo) y Classic Design
+  (el menú como era hasta la 0.0.6), con las mismas páginas y funciones en los dos. La app lo recuerda para cada juego.
 - **Música de fondo: tus canciones.** Pon archivos MP3, OGG, FLAC o WAV en `switch/Compendium/music/p5r` y suenan
   mientras usas la app, en un orden aleatorio nuevo cada vez que la abres, una entrando sobre la otra. En Settings
   cambias el volumen, pasas de canción o la desactivas. La app no trae música.

@@ -16,6 +16,7 @@
 #include <thread>
 #include <vector>
 
+#include "designs.hpp"
 #include "gamebanana.hpp"
 #include "gamefiles.hpp"
 #include "library.hpp"
@@ -85,6 +86,7 @@ struct Settings {
     std::string gameLanguage = "auto";
     bool languageCopies = true;  // use mods made for another language too (copies of their files)
     std::vector<std::string> recentSearches;  // newest first, a few
+    mm::DesignChoices designs;  // the menu design picked for each game
 };
 
 class AppState {
@@ -98,6 +100,11 @@ public:
     mm::Game game() const { return game_; }
     void setGame(mm::Game g);
     brls::VoidEvent* gameChanged() { return &gameChanged_; }
+    // The menu design in use for the game shown, and picking another (saved; the menu is drawn again at once).
+    const mm::Design& design() const { return mm::chosenDesign(game_, settings_.designs); }
+    const mm::Look& look() const { return design().look; }
+    void setDesign(const mm::Design& d);
+    brls::VoidEvent* designChanged() { return &designChanged_; }
     const std::string& gameVersion(mm::Game g) const { return gameVersions_.at(g); }
 
     // ---- network (runs on a small thread pool; callbacks must hop back with brls::sync)
@@ -186,6 +193,7 @@ private:
     int installBusy_ = 0;
 
     brls::VoidEvent gameChanged_;
+    brls::VoidEvent designChanged_;
     brls::VoidEvent libraryChanged_;
 
     std::map<std::string, mm::gb::ModDetails> details_;

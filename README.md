@@ -157,6 +157,14 @@ pictures and description.</sub></p>
     <td align="center"><sub>New in 0.0.7: the pages redesigned in the same style; Search shows how, and your last searches</sub></td>
     <td align="center"><sub>New in 0.0.7: each mod's notes are easier to read</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/screenshots/designs.jpg" alt="Settings asking which design the menu should have: New Design, Classic Design"></td>
+    <td><img src="docs/images/screenshots/classic.jpg" alt="Browse in the Classic Design"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>New in 0.0.7: pick the menu's design in Settings, whenever you want</sub></td>
+    <td align="center"><sub>The Classic Design: the menu as it was up to 0.0.6</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -200,6 +208,8 @@ pictures and description.</sub></p>
 - **A look of its own**, inspired by Persona 5: a city at night, slanted red and black type, the pages as slips on a
   black band (with your mods and inbox files counted), today's date like the game's calendar, and a phone that
   carries installs, questions and messages. Search remembers your last searches.
+- **Two menu designs.** **Settings → Menu design** changes between New Design and Classic Design (the menu as it was
+  up to 0.0.6) at once, with the same pages and features in both. The app remembers it for each game.
 - **Background music: your songs.** Put MP3, OGG, FLAC or WAV files in `switch/Compendium/music/p5r` and they play
   while you use the app, in a new random order every time you open it, one fading into the next. Change the volume,
   skip a song or turn it off in Settings. No music comes with the app.

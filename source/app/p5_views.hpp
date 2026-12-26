@@ -40,6 +40,10 @@ public:
               brls::FrameContext* ctx) override;
 
 private:
+    // The row of pages, in each of mm::HeaderStyle's ways.
+    void drawSlipTabs(NVGcontext* vg, float x, float y, float width);
+    void drawClassicTabs(NVGcontext* vg, float x, float y, float width);
+
     std::string title_, subtitle_, gameTag_, gameVersion_;
     std::vector<std::string> tabs_;
     std::vector<int> badges_;

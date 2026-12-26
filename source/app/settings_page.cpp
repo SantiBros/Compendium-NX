@@ -125,6 +125,20 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     const auto build = snap.builds.count(game) ? snap.builds.at(game) : mm::BuildStatus{};
     const auto& gameName = mm::gameInfo(game).displayName;
 
+    // ---------------------------------------------------------------- the menu's design
+    section("Menu design · " + std::string(gameName));
+    auto* design = new p5::DetailCell();
+    design->setText("Menu design");
+    design->setDetailText(mm::toUpper(std::string(st.design().name)));
+    design->registerClickAction([this](brls::View*) {
+        pickDesign();
+        return true;
+    });
+    design->updateActionHint(brls::BUTTON_A, "Change");
+    content->addView(design);
+    note("Every design has the same pages and features. Change between them whenever you want: it's done at once, and the "
+         "app remembers it for each game.");
+
     // ---------------------------------------------------------------- the app's own updates
     if (!platform::selfNro().empty()) {
         section("Compendium updates");
@@ -270,12 +284,12 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     megaSections_.clear();
     std::vector<megamusic::Section> later;
     for (const auto& sec : megamusic::sections()) {
-        if (!sec.supported) {
+        if (!sec.supported && st.look().groupLaterGames) {
             later.push_back(sec);
             continue;
         }
         auto* cell = new p5::DetailCell();
-        cell->setText("Songs from MEGA · " + sec.name);
+        cell->setText("Songs from MEGA · " + sec.name + (sec.supported ? "" : " (later)"));
         auto key = sec.key, name = sec.name;
         cell->registerClickAction([this, key, name](brls::View*) {
             if (!megamusic::connected()) askMegaLink();
@@ -663,6 +677,17 @@ void SettingsPage::installUpdate(const mm::selfupdate::Release& r) {
                dialog->setCancelable(false);
                dialog->open();
            });
+}
+
+// The designs the game has, the one in use marked.
+void SettingsPage::pickDesign() {
+    auto& st = AppState::get();
+    auto* dialog = new p5::Dialog("Which design should the " + std::string(mm::gameInfo(st.game()).displayName) + " menu have?",
+                                  "DESIGN");
+    for (const auto* d : mm::designsFor(st.game()))
+        dialog->addButton(std::string(d->name) + (d == &st.design() ? " (in use)" : ""), [d] { AppState::get().setDesign(*d); });
+    dialog->addButton("Cancel", [] {});
+    dialog->open();
 }
 
 void SettingsPage::refreshMega() {

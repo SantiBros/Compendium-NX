@@ -454,3 +454,15 @@ tools/publish_release.sh  creates and updates the GitHub releases (run by CI)
 tools/package/          README.txt for the release zip
 resources/              romfs: CA certificates, third-party notices, icon, the city, the fonts (Barlow Condensed)
 ```
+
+## Menu designs
+
+`source/core/designs.hpp` lists every game's menu designs (`kDesigns`); the first of a game is its default, and the
+player's choice is kept per game in `settings.json` (`"designs": {"p5r": "classic"}`). A design is a `Look`: what it
+draws its own way (the header's style, framed pictures, slips, note cards…). Pages and views read `AppState::look()` and
+never ask which design is in use, so both have the same features by construction.
+
+- **Another design:** a `Look` and a line in `kDesigns`. For something no design draws yet, add a field to `Look`, off in
+  the others, and draw it where it's read. Settings lists it by itself.
+- **Another game:** its line in `kGames` and at least one design; the build fails if a game has none.
+- `setDesign` saves the choice and fires `designChanged`; the main screen makes the page shown again.
