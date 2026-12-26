@@ -106,6 +106,10 @@ void InstallFlow::setMod(const ModDetails& d) {
     avatarUrl_ = d.summary.thumbnailUrl;
 }
 
+namespace {
+constexpr const char* kWaitText = "Please wait. Don't close the app or turn off the Switch until this finishes.";
+}
+
 // The pane becomes the phone: its title, and a chat that scrolls.
 brls::Box* InstallFlow::openPhone(const std::string& title) {
     clear();
@@ -113,6 +117,7 @@ brls::Box* InstallFlow::openPhone(const std::string& title) {
     phone_->setGrow(1);
     auto* chat = ui::vbox();
     chat->setPaddingRight(18);
+    if (AppState::get().look().redStage) chat->setPaddingLeft(10);  // the pictures' frames stick out
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
@@ -165,6 +170,11 @@ void InstallFlow::setWorking(const std::string& status, float progress) {
         status_ = modSays(chat, status);
         workingLabel_ = status_->textLabel();
         hint_ = appSays(chat, "")->textLabel();
+        if (AppState::get().look().redStage) {
+            // Room for two lines from the start: laid out as one, the longer text would scroll sideways.
+            hint_->setAutoAnimate(false);
+            hint_->setDimensions(372, 48);
+        }
         // The phone holds focus, so B works and focus doesn't stay on the list behind.
         phone_->setFocusable(true);
         phone_->setHideHighlight(true);
@@ -193,7 +203,7 @@ void InstallFlow::setWorking(const std::string& status, float progress) {
         workingLabel_->setText(status);
     }
     // Downloading and unpacking can be stopped; installing and merging can't.
-    hint_->setText(busy_ && !cancel_ ? "Please wait. Don't close the app or turn off the Switch until this finishes."
+    hint_->setText(busy_ && !cancel_ ? kWaitText
                                      : "Press B to cancel.");
     status_->setProgress(progress >= 0 ? progress : -1);
 }

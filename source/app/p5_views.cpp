@@ -6,16 +6,16 @@
 #include <set>
 
 #include "app_state.hpp"
+#include "p5_stage.hpp"
 #include "platform.hpp"
 
 namespace app::p5 {
 
 namespace {
 
-float easeOut(float t) {
-    t = std::clamp(t, 0.0f, 1.0f);
-    return 1 - (1 - t) * (1 - t) * (1 - t);
-}
+const mm::Look& look() { return AppState::get().look(); }
+
+}  // namespace
 
 const char* kWeekdays[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
 
@@ -28,6 +28,8 @@ const char* partOfDay(int hour) {
     if (hour < 23) return "EVENING";
     return "LATE NIGHT";
 }
+
+namespace {
 
 // Left to right in the bar; A ends up last, at the right, as on the Switch.
 int hintOrder(int button) {
@@ -65,6 +67,12 @@ bool sameColor(NVGcolor a, NVGcolor b) {
 Root::Root() : brls::Box(brls::Axis::COLUMN) {}
 
 void Root::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    if (look().redStage) {
+        drawStage(vg, x, y, width, height);
+        brls::Box::draw(vg, x, y, width, height, style, ctx);
+        drawWipe(vg, x, y, width, height);
+        return;
+    }
     nvgBeginPath(vg);
     nvgRect(vg, x, y, width, height);
     nvgFillColor(vg, black());
@@ -93,7 +101,14 @@ Header::Header() : brls::Box(brls::Axis::ROW) {
     addGestureRecognizer(new brls::TapGestureRecognizer([this](brls::TapGestureStatus status, brls::Sound* sound) {
         if (status.state != brls::GestureState::END || !onTab) return;
         float px = status.position.x - getX(), py = status.position.y - getY();
-        if (py < 84) return;
+        if (look().header == mm::HeaderStyle::Cutouts) {
+            if (onMenu && px < 420) {  // the page's name goes back to the main menu
+                *sound = brls::SOUND_BACK;
+                onMenu();
+                return;
+            }
+            if (py > 74) return;
+        } else if (py < 84) return;
         for (size_t i = 0; i < tabSpans_.size(); ++i)
             if (px >= tabSpans_[i].first && px <= tabSpans_[i].second) {
                 *sound = brls::SOUND_CLICK;
@@ -120,6 +135,13 @@ void Header::setTabs(std::vector<std::string> names, int active, std::vector<int
 }
 
 void Header::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    switch (look().header) {
+        case mm::HeaderStyle::Cutouts: drawCutouts(vg, x, y, width); break;
+        case mm::HeaderStyle::Classic: drawClassic(vg, x, y, width); break;
+    }
+}
+
+void Header::drawClassic(NVGcontext* vg, float x, float y, float width) {
     const float t = easeOut((now() - changedAt_) / 0.32f);
 
     // ---- the page's name: a red slash, a black jagged card, and the name sliding in
@@ -158,83 +180,7 @@ void Header::draw(NVGcontext* vg, float x, float y, float width, float height, b
     slant(vg, right - pw - 28, y + 64, pw + 28, 22, 7, red());
     text(vg, fontLabel(), 18, right - 14, y + 81, part, white(), Right, -0.18f);
 
-    switch (AppState::get().look().header) {
-        case mm::HeaderStyle::Slips: drawSlipTabs(vg, x, y, width); break;
-        case mm::HeaderStyle::Classic: drawClassicTabs(vg, x, y, width); break;
-    }
-}
-
-void Header::drawSlipTabs(NVGcontext* vg, float x, float y, float width) {
-    // ---- the pages, as slips on a black band: the one shown is a white card on a red burst
-    float by = y + 86;
-    nvgBeginPath(vg);
-    nvgMoveTo(vg, x, by + 8);
-    nvgLineTo(vg, x + width, by);
-    nvgLineTo(vg, x + width, by + 36);
-    nvgLineTo(vg, x, by + 36);
-    nvgClosePath(vg);
-    nvgFillColor(vg, shade(0.88f));
-    nvgFill(vg);
-    nvgBeginPath(vg);
-    nvgMoveTo(vg, x, by + 8);
-    nvgLineTo(vg, x + width, by);
-    nvgStrokeColor(vg, red());
-    nvgStrokeWidth(vg, 2);
-    nvgStroke(vg);
-
-    // the shoulder buttons that move between them, on little keys
-    auto key = [&](float kx, brls::ControllerButton b) {
-        slant(vg, kx, by + 9, 34, 22, 5, withAlpha(white(), 0.14f));
-        text(vg, fontBody(), 20, kx + 17, by + 27, buttonGlyph(b), withAlpha(white(), 0.8f), Center);
-    };
-    float tx = x + 22;
-    key(tx, brls::BUTTON_LT);
-    tx += 50;
-    const float tt = easeOut((now() - tabChangedAt_) / 0.22f);
-    tabSpans_.clear();
-    for (size_t i = 0; i < tabs_.size(); ++i) {
-        const bool on = int(i) == active_;
-        const float size = on ? 22 : 19;
-        const float w = textWidth(vg, fontLabel(), size, tabs_[i]);
-        const int badge = i < badges_.size() ? badges_[i] : 0;
-        const std::string count = badge > 99 ? "99+" : std::to_string(badge);
-        const float bw = badge > 0 ? textWidth(vg, fontLabel(), 15, count) + 14 : 0;
-        const float slipW = w + 30 + (badge > 0 ? bw + 6 : 0);
-        if (on) {
-            // pops up a little as it's picked
-            const float lift = (1 - tt) * 6;
-            jagged(vg, tx - 8, by - 1 + lift, slipW + 16, 36, 3, 97u + unsigned(i), red());
-            slant(vg, tx + 4, by + 8 + lift, slipW, 26, 9, black());
-            slant(vg, tx, by + 4 + lift, slipW, 26, 9, white());
-            text(vg, fontLabel(), size, tx + 15, by + 25 + lift, tabs_[i], black(), Left, -0.2f);
-            if (badge > 0) {
-                float cx = tx + 15 + w + 8;
-                slant(vg, cx, by + 9 + lift, bw, 17, 4, red());
-                text(vg, fontLabel(), 15, cx + bw / 2, by + 23 + lift, count, white(), Center, -0.15f);
-            }
-        } else {
-            slant(vg, tx, by + 7, slipW, 24, 8, withAlpha(white(), 0.07f));
-            text(vg, fontLabel(), size, tx + 15, by + 26, tabs_[i], withAlpha(white(), 0.78f), Left, -0.2f);
-            if (badge > 0) {
-                float cx = tx + 15 + w + 8;
-                slant(vg, cx, by + 11, bw, 16, 4, withAlpha(red(), 0.85f));
-                text(vg, fontLabel(), 14, cx + bw / 2, by + 24, count, white(), Center, -0.15f);
-            }
-        }
-        tabSpans_.push_back({tx - 6 - x, tx + slipW + 6 - x});
-        tx += slipW + 12;
-    }
-    key(tx + 2, brls::BUTTON_RT);
-
-    // the game and its version, on a white slip at the right
-    if (!gameTag_.empty()) {
-        const float vw = gameVersion_.empty() ? 0 : textWidth(vg, fontLabel(), 17, gameVersion_) + 16;
-        const float gw = textWidth(vg, fontLabel(), 19, gameTag_) + 24;
-        float gx = x + width - 24 - vw - gw;
-        slant(vg, gx, by + 8, gw, 24, 8, white());
-        text(vg, fontLabel(), 19, gx + gw / 2, by + 26, gameTag_, black(), Center, -0.2f);
-        if (vw > 0) text(vg, fontLabel(), 17, gx + gw + 10, by + 26, gameVersion_, withAlpha(white(), 0.72f), Left, -0.18f);
-    }
+    drawClassicTabs(vg, x, y, width);
 }
 
 void Header::drawClassicTabs(NVGcontext* vg, float x, float y, float width) {
@@ -294,22 +240,32 @@ HintBar::HintBar() : brls::Box(brls::Axis::ROW) {
 }
 
 void HintBar::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
-    nvgBeginPath(vg);
-    nvgMoveTo(vg, x, y + 10);
-    nvgLineTo(vg, x + width, y);
-    nvgLineTo(vg, x + width, y + height);
-    nvgLineTo(vg, x, y + height);
-    nvgClosePath(vg);
-    nvgFillColor(vg, shade(0.9f));
-    nvgFill(vg);
-    nvgBeginPath(vg);
-    nvgMoveTo(vg, x, y + 10);
-    nvgLineTo(vg, x + width, y);
-    nvgStrokeColor(vg, red());
-    nvgStrokeWidth(vg, 2);
-    nvgStroke(vg);
+    const bool slips = look().redStage;
+    if (slips) {
+        if (status) {
+            const auto s = status();
+            const float w = textWidth(vg, fontLabel(), 18, s) + 40;
+            slant(vg, x - 14, y + 13, w + 14, 26, 9, black());
+            text(vg, fontLabel(), 18, x + 14, y + 32, s, white(), Left, -0.18f);
+        }
+    } else {
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x, y + 10);
+        nvgLineTo(vg, x + width, y);
+        nvgLineTo(vg, x + width, y + height);
+        nvgLineTo(vg, x, y + height);
+        nvgClosePath(vg);
+        nvgFillColor(vg, shade(0.9f));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, x, y + 10);
+        nvgLineTo(vg, x + width, y);
+        nvgStrokeColor(vg, red());
+        nvgStrokeWidth(vg, 2);
+        nvgStroke(vg);
 
-    if (status) text(vg, fontLabel(), 18, x + 26, y + 36, status(), grey(), Left, -0.18f);
+        if (status) text(vg, fontLabel(), 18, x + 26, y + 36, status(), grey(), Left, -0.18f);
+    }
 
     // What the selected view and the views around it answer to.
     struct Hint {
@@ -320,6 +276,8 @@ void HintBar::draw(NVGcontext* vg, float x, float y, float width, float height, 
     std::set<int> seen;
     for (auto* v = brls::Application::getCurrentFocus(); v; v = v->getParent())
         for (const auto& a : v->getActions()) {
+            // On the stage, where B is shown on every page, a view that takes a button without saying so hides it.
+            if (slips && a->getType() == brls::ACTION_GAMEPAD && a->isHidden()) seen.insert(a->getButton());
             if (a->getType() != brls::ACTION_GAMEPAD || a->isHidden() || a->getHintText().empty()) continue;
             if (!seen.insert(a->getButton()).second) continue;
             hints.push_back({a, v});
@@ -337,6 +295,19 @@ void HintBar::draw(NVGcontext* vg, float x, float y, float width, float height, 
         float lw = textWidth(vg, fontLabel(), 21, label);
         float gw = textWidth(vg, fontBody(), 24, glyph);
         float x1 = at, x0 = at - lw - gw - 8;
+        if (slips) {
+            // each button on its own slip: A's white, the others black
+            const bool main = h.action->getButton() == brls::BUTTON_A;
+            const float left = x1 - lw - gw - 34;
+            slant(vg, left + 3, y + 10, x1 - left + 6, 32, 9, on && main ? black() : red());
+            slant(vg, left, y + 7, x1 - left + 6, 32, 9, on && main ? white() : black());
+            const NVGcolor c = !on ? withAlpha(white(), 0.4f) : main ? black() : white();
+            text(vg, fontBody(), 23, left + 13, y + 31, glyph, on && main ? red() : c);
+            text(vg, fontLabel(), 21, x1 - 6, y + 30, label, c, Right, -0.18f);
+            spots_.push_back({left - x, x1 - x + 6, h.action, h.owner});
+            at = left - 12;
+            continue;
+        }
         NVGcolor c = on ? white() : withAlpha(white(), 0.35f);
         text(vg, fontLabel(), 21, x1, y + 37, label, c, Right, -0.18f);
         text(vg, fontBody(), 24, x0, y + 38, glyph, on ? (h.action->getButton() == brls::BUTTON_A ? red() : white()) : c);
@@ -377,7 +348,9 @@ void Toasts::draw(NVGcontext* vg, float x, float y, float width, float height, b
     float t = now();
     toasts_.erase(std::remove_if(toasts_.begin(), toasts_.end(), [t](const Toast& m) { return t - m.start > kToastLife; }),
                   toasts_.end());
-    float top = y + 128;
+    // From the top down; on the stage, where the pages and the list's tabs are up there, from the buttons up.
+    const bool rising = look().redStage;
+    float top = rising ? brls::Application::ORIGINAL_WINDOW_HEIGHT - 66 : y + 128;
     for (const auto& m : toasts_) {
         float age = t - m.start;
         float in = easeOut(age / 0.25f), out = easeOut((kToastLife - age) / 0.3f);
@@ -393,6 +366,7 @@ void Toasts::draw(NVGcontext* vg, float x, float y, float width, float height, b
         nvgTextBoxBounds(vg, 0, 0, textW, m.text.c_str(), nullptr, bounds);
         float h = std::max(84.0f, bounds[3] - bounds[1] + 62);
 
+        if (rising) top -= h;
         nvgSave(vg);
         nvgGlobalAlpha(vg, std::min(in, out));
         // a red phone banner with a white rim
@@ -433,7 +407,7 @@ void Toasts::draw(NVGcontext* vg, float x, float y, float width, float height, b
         nvgFillColor(vg, white());
         nvgTextBox(vg, bx + 14, by + 26, textW, m.text.c_str(), nullptr);
         nvgRestore(vg);
-        top += h + 12;
+        top += rising ? -12 : h + 12;
     }
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
@@ -561,6 +535,7 @@ Card::Card() : brls::Box(brls::Axis::ROW) {
 }
 
 void Card::recolor(bool focused) {
+    if (look().strikeRows) return;  // its colors are changed while it's drawn (drawStrike)
     if (focused) {
         std::vector<brls::Label*> labels;
         collectLabels(this, labels);
@@ -582,6 +557,7 @@ void Card::recolor(bool focused) {
 
 void Card::onFocusGained() {
     brls::Box::onFocusGained();
+    focusedAt_ = now();
     recolor(true);
 }
 
@@ -591,6 +567,10 @@ void Card::onFocusLost() {
 }
 
 void Card::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    if (look().strikeRows) {
+        drawStrike(vg, x, y, width, height, style, ctx);
+        return;
+    }
     if (isFocused()) {
         slant(vg, x + 7, y + 6, width, height, skew, black());
         slant(vg, x - 3, y - 3, width + 6, height + 6, skew, white());
@@ -605,16 +585,6 @@ void Card::draw(NVGcontext* vg, float x, float y, float width, float height, brl
         nvgFill(vg);
     } else {
         slant(vg, x, y, width, height, skew, shade(0.78f));
-        if (AppState::get().look().redEdges) {  // on the left, slanted as the card
-            nvgBeginPath(vg);
-            nvgMoveTo(vg, x + skew, y);
-            nvgLineTo(vg, x + skew + 4, y);
-            nvgLineTo(vg, x + 4, y + height);
-            nvgLineTo(vg, x, y + height);
-            nvgClosePath(vg);
-            nvgFillColor(vg, withAlpha(red(), 0.8f));
-            nvgFill(vg);
-        }
     }
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
@@ -624,6 +594,10 @@ void Card::draw(NVGcontext* vg, float x, float y, float width, float height, brl
 Panel::Panel() : brls::Box(brls::Axis::COLUMN) {}
 
 void Panel::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    if (look().paperPane) {
+        drawPaper(vg, x, y, width, height, style, ctx);
+        return;
+    }
     nvgBeginPath(vg);
     nvgMoveTo(vg, x + 14, y);
     nvgLineTo(vg, x + width, y);
@@ -660,7 +634,8 @@ Tag::Tag(const std::string& text, NVGcolor fill, NVGcolor ink, float size) : brl
 }
 
 void Tag::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
-    slant(vg, x, y, width, height, 7, fill_);
+    const bool faint = onLight() && fill_.a < 0.9f;  // made for a dark panel
+    slant(vg, x, y, width, height, 7, faint ? black() : fill_);
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
 
@@ -686,7 +661,7 @@ Note::Note(const std::string& icon, const std::string& text, NVGcolor color) : b
 }
 
 void Note::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
-    slant(vg, x, y, width, height, 6, shade(0.62f));
+    slant(vg, x, y, width, height, 6, onLight() ? black() : shade(0.62f));
     slant(vg, x, y, 6, height, 6, color_);
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
@@ -707,7 +682,10 @@ void Chip::setOn(bool on) {
 }
 
 void Chip::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
-    if (on_) {
+    if (look().strikeRows && !on_) {
+        slant(vg, x, y, width, height, 10, withAlpha(white(), onLight() ? 1.0f : 0.5f));
+        slant(vg, x + 2, y + 2, width - 4, height - 4, 9, ink());
+    } else if (on_) {
         slant(vg, x + 4, y + 4, width, height, 10, black());
         slant(vg, x, y, width, height, 10, red());
     } else {
@@ -722,6 +700,18 @@ Framed::Framed(brls::View* content) : brls::Box(brls::Axis::COLUMN) {
 }
 
 void Framed::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    if (onLight()) {
+        // on the white sheet: a black frame over a red one, picture and all tilted
+        nvgSave(vg);
+        nvgTranslate(vg, x + width / 2, y + height / 2);
+        nvgRotate(vg, -0.022f);
+        nvgTranslate(vg, -x - width / 2, -y - height / 2);
+        slant(vg, x + 12, y + 12, width, height, 0, red());
+        slant(vg, x, y, width, height, 0, black());
+        brls::Box::draw(vg, x, y, width, height, style, ctx);
+        nvgRestore(vg);
+        return;
+    }
     nvgSave(vg);
     nvgTranslate(vg, x + width / 2, y + height / 2);
     nvgRotate(vg, -0.012f);
@@ -742,13 +732,6 @@ void Heading::draw(NVGcontext* vg, float x, float y, float width, float height, 
     slant(vg, x + 6, y + 6, w, 32, 12, red());
     slant(vg, x, y + 2, w, 32, 12, black());
     text(vg, fontLabel(), 24, x + 22, y + 28, text_, white(), Left, -0.2f);
-    // a rule across the rest of the row, fading out
-    if (AppState::get().look().headingRules && width > w + 40) {
-        nvgBeginPath(vg);
-        nvgRect(vg, x + w + 18, y + 18, width - w - 18, 2);
-        nvgFillPaint(vg, nvgLinearGradient(vg, x + w + 18, 0, x + width, 0, withAlpha(red(), 0.75f), withAlpha(red(), 0)));
-        nvgFill(vg);
-    }
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 }
 
@@ -795,6 +778,11 @@ Phone::Phone(const std::string& title) : brls::Box(brls::Axis::COLUMN), title_(t
 }
 
 void Phone::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
+    Backdrop dark(false);  // it has its own colors, also on the white sheet
+    if (look().redStage) {
+        drawSlab(vg, x, y, width, height, style, ctx);
+        return;
+    }
     // the body: black edge, white rim, red shell
     nvgBeginPath(vg);
     nvgRoundedRect(vg, x + 2, y + 2, width - 4, height - 4, 38);
@@ -927,8 +915,9 @@ void Reply::draw(NVGcontext* vg, float x, float y, float width, float height, br
     if (on) {
         slant(vg, x + 6, y + 5, width, height, 10, black());
         slant(vg, x - 3, y - 3, width + 6, height + 6, 10, white());
-        slant(vg, x, y, width, height, 10, black());
-        burst(vg, x + 18, y + height / 2, 13, 6, 6, now() * 1.5f, red());
+        const bool slab = look().redStage;  // black there: the answer picked is red
+        slant(vg, x, y, width, height, 10, slab ? red() : black());
+        burst(vg, x + 18, y + height / 2, 13, 6, 6, now() * 1.5f, slab ? white() : red());
     } else {
         slant(vg, x + 4, y + 4, width, height, 10, shade(0.5f));
         slant(vg, x, y, width, height, 10, white());
@@ -945,7 +934,7 @@ void Reply::draw(NVGcontext* vg, float x, float y, float width, float height, br
             nvgMoveTo(vg, cx - 8, cy);
             nvgLineTo(vg, cx - 2, cy + 7);
             nvgLineTo(vg, cx + 11, cy - 11);
-            nvgStrokeColor(vg, red());
+            nvgStrokeColor(vg, on && look().redStage ? white() : red());  // seen on whatever it sits on
             nvgStrokeWidth(vg, 5);
             nvgStroke(vg);
         }
@@ -998,6 +987,7 @@ void Dialog::open() {
     phone->setHeight(std::clamp(guess, 340.0f, 610.0f));
     auto* chat = new brls::Box(brls::Axis::COLUMN);
     chat->setPaddingRight(14);
+    if (look().redStage) chat->setPaddingLeft(10);
     chat->addView(new Bubble(Speaker::App, "Compendium", text_));
     auto* scroll = new brls::ScrollingFrame();
     scroll->setContentView(chat);

@@ -17,20 +17,27 @@
 namespace mm {
 
 enum class HeaderStyle {
-    Slips,    // pages as slips on the black band, with counts; the one shown a white card on a red burst
+    Cutouts,  // the page's name in cut-out letters; the pages as tiles with an icon at the top right
     Classic,  // pages as plain slanted words; the one shown on a red shout
 };
 
 // What a design draws its own way. The views read these; none of them asks which design it is.
 struct Look {
     HeaderStyle header = HeaderStyle::Classic;
+    // the shape of the menu
+    bool mainMenu = false;      // the app opens on a main menu with the pages as big words; B goes back to it
+    bool redStage = false;      // red and black halves behind everything (otherwise the city), shapes that sweep across
+                                // when the page changes, and the buttons on slips of their own at the bottom
+    bool listOnRight = false;   // a page's list on the right, leaning, and its details on the left
+    bool paperPane = false;     // details in black on a white sheet (otherwise light on a dark panel)
+    bool strikeRows = false;    // the selected row is a white torn slip that jumps out (otherwise a red card)
+    bool sectionIndex = false;  // Settings: the sections in a column, to jump to
+    // details
     bool framedPictures = false;   // mod lists: larger pictures in a white frame
     bool cutLongNames = false;     // lists: names cut with "…" (otherwise they scroll while selected)
-    bool redEdges = false;         // rows: a red edge on the left
     bool factSlips = false;        // a mod's facts on slips (otherwise a line of text)
     bool noteCards = false;        // My mods: notes on dark cards (otherwise tinted boxes)
     bool redSections = false;      // Add mods: section names in red
-    bool headingRules = false;     // Settings: a rule after each heading
     bool searchGuide = false;      // Search: how to search, and the last searches
     bool groupLaterGames = false;  // Settings: the games coming later share one MEGA row
 };
@@ -43,12 +50,18 @@ struct Design {
     Look look;
 };
 
-inline constexpr Look kP5NewLook{HeaderStyle::Slips, true, true, true, true, true, true, true, true, true};
+inline constexpr Look kP5NewLook = [] {
+    Look l;
+    l.header = HeaderStyle::Cutouts;
+    l.mainMenu = l.redStage = l.listOnRight = l.paperPane = l.strikeRows = l.sectionIndex = true;
+    l.framedPictures = l.cutLongNames = l.factSlips = l.noteCards = l.redSections = l.searchGuide = l.groupLaterGames = true;
+    return l;
+}();
 inline constexpr Look kP5ClassicLook{};
 
 // A game's first design is the one it starts with.
 inline constexpr std::array<Design, 2> kDesigns = {{
-    {Game::P5R, "new", "New Design", "the redesigned menu", kP5NewLook},
+    {Game::P5R, "new", "New Design", "a main menu, red and black, with everything laid out anew", kP5NewLook},
     {Game::P5R, "classic", "Classic Design", "the menu as it was before the redesign", kP5ClassicLook},
 }};
 

@@ -165,20 +165,19 @@ BrowsePage::BrowsePage(bool searchMode) : brls::Box(brls::Axis::ROW), searchMode
 
     // A plain scrolling list: rows are appended as pages arrive, so loading more never
     // moves the user's position (Borealis' RecyclerFrame can only reload everything).
-    list_ = ui::vbox();
-    list_->setPadding(6, 28, 6, 6);  // room for the highlight; keeps rows clear of the scroll bar
+    list_ = ui::rows();
+    list_->setPadding(6, 28, 6, AppState::get().look().listOnRight ? 38 : 6);  // room for the highlight; keeps rows clear of the scroll bar
     scroll_ = new brls::ScrollingFrame();
     scroll_->setGrow(1);
     scroll_->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);  // keep the highlighted mod mid-screen
     scroll_->setContentView(list_);
     left->addView(scroll_);
-    addView(left);
 
     // Right: preview / install pane
     pane_ = new p5::Panel();
     pane_->setGrow(1);
     pane_->setPadding(24, 30, 20, 36);
-    addView(pane_);
+    ui::addHalves(this, left, pane_);
 
     sink_ = new ui::FocusSink();
     addView(sink_);
@@ -699,7 +698,7 @@ void BrowsePage::showPreview(int row) {
 
         // Full description, one focusable chunk per paragraph so it can be scrolled through.
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));
-        if (paras.size() > 1) line("Press → to read the full description", ui::muted());
+        if (paras.size() > 1) line(ui::readMoreHint(), ui::muted());
         for (size_t i = 0; i < paras.size(); ++i) {
             auto* chunk = ui::vbox();
             chunk->setFocusable(true);

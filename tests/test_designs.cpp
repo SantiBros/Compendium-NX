@@ -26,6 +26,7 @@ TEST("designs: a game's ids are all different, and the classic look has nothing 
     }
     const auto& l = chosenDesign(Game::P5R, {{"p5r", "classic"}}).look;
     CHECK(l.header == HeaderStyle::Classic);
-    CHECK(!l.framedPictures && !l.cutLongNames && !l.redEdges && !l.factSlips && !l.noteCards);
-    CHECK(!l.redSections && !l.headingRules && !l.searchGuide && !l.groupLaterGames);
+    CHECK(!l.mainMenu && !l.redStage && !l.listOnRight && !l.paperPane && !l.strikeRows && !l.sectionIndex);
+    CHECK(!l.framedPictures && !l.cutLongNames && !l.factSlips && !l.noteCards);
+    CHECK(!l.redSections && !l.searchGuide && !l.groupLaterGames);
 }

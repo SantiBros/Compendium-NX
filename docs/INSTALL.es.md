@@ -81,7 +81,7 @@ la app de esta forma una vez más y queda listo. (Para esta parte basta con mant
 
 ## Instalar mods
 
-**ZL / ZR** cambian de página (las pestañas de arriba). **Desde GameBanana.** En **Browse**, **L / R** cambian entre mods de Switch y mods de PC, **Y** cambia el orden
+Elige una página en el menú principal con **A** (con **B** vuelves a él), o cambia de página con **ZL / ZR**. **Desde GameBanana.** En **Browse**, **L / R** cambian entre mods de Switch y mods de PC, **Y** cambia el orden
 (más descargados, más gustados, más nuevos, actualizados hace poco) y **X** busca. Pulsa **A** en un mod y luego
 **A** en su archivo: el que corresponde a tu versión del juego aparece marcado con **Matches your game**.
 **Search** busca mods por nombre o autor, o por su número (el final del enlace del mod en GameBanana:

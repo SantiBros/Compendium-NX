@@ -2,7 +2,7 @@
 """make_art.py <fonts dir> <screenshots dir> <out dir>: the README's art and the app icon, in the style of the
 NFS Most Wanted 2012 and Spider-Man 2 ports' art.
 
-  banner.jpg              2560x800, the title beside the app's Browse page
+  banner.jpg              2560x800, the title beside the app's main menu
   social-preview.jpg      1280x640, for GitHub's social preview (Settings, General, Social preview)
   install-steps.png       2400x760, the four install steps (and install-steps.es.png, in Spanish)
   icon.png                512x512, the app's icon (resources/img/icon.jpg is the same at 256x256)
@@ -17,7 +17,7 @@ make_art.py compare <fonts dir> <out.jpg> <label> <title> <old.jpg> <old tag> <o
 make_art.py feature <fonts dir> <out.jpg> <label> <title> <shot.jpg> <point>...: a 1920x1080 picture of one new
 feature: a large screenshot and its points.
 
-The screenshots dir holds browse.jpg (docs/images/screenshots); the banner and the social preview also lay the
+The screenshots dir holds home.jpg (docs/images/screenshots); the banner and the social preview also lay the
 app's city at night (resources/img/city.jpg) faintly along their bottom. The font is Barlow Condensed (SIL Open Font
 License 1.1), not included: the fonts dir holds BarlowCondensed-<weight>-<normal|italic>.ttf, e.g. from the
 @fontsource/barlow-condensed package converted with fontTools."""
@@ -603,8 +603,8 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     FONTS, shots, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
-    banner(os.path.join(shots, "browse.jpg"), out)
-    social(os.path.join(shots, "browse.jpg"), out)
+    banner(os.path.join(shots, "home.jpg"), out)
+    social(os.path.join(shots, "home.jpg"), out)
     for lang in STEPS:
         steps(lang, out)
     here = os.path.dirname(os.path.abspath(__file__))

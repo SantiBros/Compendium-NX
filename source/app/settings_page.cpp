@@ -1,4 +1,5 @@
 #include "settings_page.hpp"
+#include "p5_stage.hpp"
 #include "p5_views.hpp"
 
 #include <algorithm>
@@ -45,10 +46,11 @@ public:
     void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) override {
         p5::DetailCell::draw(vg, x, y, width, height, style, ctx);
         const int on = AppState::get().settings().musicVolume / 10;
-        const float right = detail_->getX() - 12, base = y + height / 2 + 10;
+        const bool ink = AppState::get().look().strikeRows && isFocused();  // on a white slip
+        const float right = detail_->getX() - 12 + pop(), base = y + height / 2 + 10;
         for (int i = 0; i < kBars; ++i) {
             float bh = 9 + i * 1.7f, bx = right - (kBars - i) * kStep;
-            NVGcolor c = i < on ? (isFocused() ? p5::white() : p5::red()) : (isFocused() ? p5::shade(0.35f) : p5::withAlpha(p5::white(), 0.16f));
+            NVGcolor c = ink ? (i < on ? p5::red() : p5::shade(0.18f)) : i < on ? (isFocused() ? p5::white() : p5::red()) : (isFocused() ? p5::shade(0.35f) : p5::withAlpha(p5::white(), 0.16f));
             p5::slant(vg, bx, base - bh, kStep - 5, bh, 3, c);
         }
     }
@@ -93,22 +95,26 @@ std::string modeName(mm::DeployMode m) {
 
 SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
     setGrow(1);
-    setPadding(0, 24, 0, 24);
-    auto* content = ui::vbox();
-    content->setPadding(18, 60, 24, 34);
+    const bool index = AppState::get().look().sectionIndex;
+    if (index) setAxis(brls::Axis::ROW);
+    else setPadding(0, 24, 0, 24);
+    auto* content = ui::rows();
+    if (index) content->setPadding(6, 62, 24, 62);
+    else content->setPadding(18, 60, 24, 34);
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(content);
-    auto* panel = new p5::Panel();
+    brls::Box* panel = index ? ui::vbox() : new p5::Panel();
     panel->setGrow(1);
     panel->addView(scroll);
     addView(panel);
     scroll_ = scroll;
 
-    auto section = [content](const std::string& title) {
+    auto section = [this, content](const std::string& title) {
         auto* h = new p5::Heading(mm::toUpper(title));
         content->addView(h);
+        sections_.push_back({mm::toUpper(title.substr(0, title.find(" · "))), h});
         return h;
     };
     auto note = [content](const std::string& text, NVGcolor color = ui::muted()) {
@@ -631,9 +637,52 @@ SettingsPage::SettingsPage() : brls::Box(brls::Axis::COLUMN) {
         16, ui::muted(), false);
     about->setMargins(4, 4, 0, 4);
     content->addView(about);
+    if (index) addIndex(content);
+}
+
+void SettingsPage::addIndex(brls::Box* content) {
+    auto* column = new p5::IndexColumn();
+    column->setWidth(316);
+    column->setShrink(0);
+    column->setPadding(14, 0, 0, 30);
+    for (size_t i = 0; i < sections_.size(); ++i) {
+        // The section's first row that can be selected; none in one that's hidden or only has text.
+        brls::View* first = nullptr;
+        brls::View* heading = sections_[i].second;
+        brls::View* next = i + 1 < sections_.size() ? sections_[i + 1].second : nullptr;
+        if (heading->getVisibility() == brls::Visibility::VISIBLE) {
+            bool inside = false;
+            for (auto* v : content->getChildren()) {
+                if (v == next) break;
+                if (inside && (first = v->getDefaultFocus())) break;
+                inside = inside || v == heading;
+            }
+        }
+        if (!first) continue;
+        auto* item = new p5::IndexItem(sections_[i].first, [heading, next, content] {
+            auto* f = brls::Application::getCurrentFocus();
+            if (!f || f->getParent() != content) return false;
+            return f->getY() >= heading->getY() && (!next || f->getY() < next->getY());
+        });
+        item->registerClickAction([first](brls::View*) {
+            brls::Application::giveFocus(first);
+            return true;
+        });
+        item->updateActionHint(brls::BUTTON_A, "Go there");
+        ui::tappable(item, ui::Tap::Act);
+        column->addView(item);
+    }
+    addView(column, 0);
 }
 
 SettingsPage::~SettingsPage() { *alive_ = false; }
+
+// The rows first, also with the index before them.
+brls::View* SettingsPage::getDefaultFocus() {
+    if (scroll_->getParent()->getVisibility() == brls::Visibility::VISIBLE)
+        if (auto* v = scroll_->getDefaultFocus()) return v;
+    return brls::Box::getDefaultFocus();
+}
 
 void SettingsPage::offerUpdate(const mm::selfupdate::Release& r) {
     std::string text = "Compendium " + r.version + " is out (you have " APP_VERSION ").";

@@ -1,6 +1,7 @@
 #include "ui.hpp"
 
 #include "app_state.hpp"
+#include "p5_stage.hpp"
 #include "p5_views.hpp"
 
 #include <algorithm>
@@ -112,6 +113,39 @@ brls::Box* hbox() {
 brls::Box* vbox() {
     auto* b = new brls::Box(brls::Axis::COLUMN);
     return b;
+}
+
+namespace {
+constexpr float kLeanRoom = 32;
+}
+
+brls::Box* rows() {
+    if (!AppState::get().look().listOnRight) return vbox();
+    auto* b = new p5::LeanBox();
+    b->setPaddingLeft(kLeanRoom);  // the lowest rows move left by up to this much
+    return b;
+}
+
+void addHalves(brls::Box* page, brls::Box* list, brls::View* details) {
+    if (!AppState::get().look().listOnRight) {
+        page->addView(list);
+        page->addView(details);
+        return;
+    }
+    list->setWidth(536);
+    // The list keeps its own room for leaning; what's above it (its title, the source tabs) starts where its rows do.
+    list->setPaddingLeft(0);
+    for (auto* v : list->getChildren())
+        if (!dynamic_cast<brls::ScrollingFrame*>(v)) v->setMarginLeft(kLeanRoom + 32);
+    list->setPaddingRight(list->getPaddingRight() + 10);
+    if (auto* sheet = dynamic_cast<brls::Box*>(details)) sheet->setPadding(40, 92, 24, 44);  // clear of its leaning side
+    page->setPaddingLeft(22);
+    page->addView(details);
+    page->addView(list);
+}
+
+std::string readMoreHint() {
+    return std::string("Press ") + (AppState::get().look().listOnRight ? "←" : "→") + " to read the full description";
 }
 
 brls::View* grow() {

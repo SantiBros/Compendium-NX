@@ -78,7 +78,7 @@ says so in its details (**Needs some of the game's own files…**): open the app
 
 ## Installing mods
 
-**ZL / ZR** move between the pages (the tabs at the top). **From GameBanana.** On **Browse**, **L / R** switch between Switch mods and PC mods, **Y** changes the order
+Pick a page in the main menu with **A** (**B** goes back to it), or move between them with **ZL / ZR**. **From GameBanana.** On **Browse**, **L / R** switch between Switch mods and PC mods, **Y** changes the order
 (most downloaded, most liked, newest, recently updated) and **X** searches. Press **A** on a mod, then **A** on its file: the one
 that fits your game version is marked **Matches your game**. **Search** finds mods by name or author, or by their
 number (the end of the mod's GameBanana link: `gamebanana.com/mods/123456`).

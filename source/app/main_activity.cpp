@@ -6,6 +6,7 @@
 #include "add_mods_page.hpp"
 #include "background_music.hpp"
 #include "browse_page.hpp"
+#include "home_page.hpp"
 #include "my_mods_page.hpp"
 #include "platform.hpp"
 #include "settings_page.hpp"
@@ -19,6 +20,15 @@ namespace {
 
 constexpr Page kPages[] = {Page::Browse, Page::Search, Page::AddMods, Page::MyMods, Page::Settings};
 const char* kTabNames[] = {"BROWSE", "SEARCH", "ADD MODS", "MY MODS", "SETTINGS"};
+
+// The main menu's line about each.
+const char* kAbout[] = {
+    "The most popular and newest mods on GameBanana, for Switch and for PC. Pick one and it's installed here.",
+    "Look for a mod by its name, its author or its number.",
+    "Install from the SD card, a GameBanana number or a link sent from your phone.",
+    "Turn your mods on and off, and choose which one wins when two change the same thing.",
+    "This menu's design, the music, the game's language, updates and more.",
+};
 
 int pageIndex(Page p) {
     for (int i = 0; i < 5; ++i)
@@ -36,6 +46,7 @@ MainActivity::~MainActivity() {
 
 brls::View* MainActivity::createContentView() {
     auto* root = new p5::Root();
+    root_ = root;
     root->setDimensions(brls::Application::ORIGINAL_WINDOW_WIDTH, brls::Application::ORIGINAL_WINDOW_HEIGHT);
 
     header_ = new p5::Header();
@@ -43,9 +54,12 @@ brls::View* MainActivity::createContentView() {
         if (AppState::get().installBusy()) return;
         showPage(kPages[i]);
     };
+    header_->onMenu = [this] {
+        if (!AppState::get().installBusy()) goHome();
+    };
     root->addView(header_);
 
-    content_ = ui::hbox();
+    content_ = new p5::PageHolder();
     content_->setGrow(1);
     content_->setAlignItems(brls::AlignItems::STRETCH);
     content_->setPadding(10, 0, 4, 0);
@@ -76,9 +90,6 @@ brls::View* MainActivity::createContentView() {
         stepPage(+1);
         return true;
     }, true);
-    // B with nothing left to go back from stays put.
-    content_->registerAction("", brls::BUTTON_B, [](brls::View*) { return true; }, true);
-
     gameSub_ = AppState::get().gameChanged()->subscribe([this] {
         music::enter(AppState::get().game());  // the new section's songs, in a new order
         showPage(page_);
@@ -92,7 +103,7 @@ brls::View* MainActivity::createContentView() {
         p5::notify("Menu: " + std::string(AppState::get().design().name));
     });
 
-    showPage(Page::Browse, false);
+    showPage(AppState::get().look().mainMenu ? Page::Home : Page::Browse, false);
     return root;
 }
 
@@ -101,7 +112,9 @@ void MainActivity::stepPage(int delta) {
         p5::notify("Wait for the current change to finish");
         return;
     }
-    int i = (pageIndex(page_) + delta + 5) % 5;
+    // From the main menu: ZR to the first page, ZL to the last.
+    int from = page_ == Page::Home ? (delta > 0 ? -1 : 5) : pageIndex(page_);
+    int i = (from + delta + 5) % 5;
     showPage(kPages[i]);
 }
 
@@ -109,6 +122,7 @@ void MainActivity::refreshHeader() {
     auto& st = AppState::get();
     std::string sub;
     switch (page_) {
+        case Page::Home: break;
         case Page::Browse: sub = "GAMEBANANA"; break;
         case Page::Search: sub = "GAMEBANANA"; break;
         case Page::AddMods: sub = "INBOX · LINKS · GITHUB"; break;
@@ -130,6 +144,15 @@ void MainActivity::refreshHeader() {
     header_->setTabs({std::begin(kTabNames), std::end(kTabNames)}, pageIndex(page_),
                      {0, 0, inbox, int(st.mods(st.game()).size()), 0});
     auto version = st.gameVersion(st.game());
+    if (home_) {
+        int on = 0, all = 0;
+        for (const auto* m : st.mods(st.game())) {
+            ++all;
+            on += m->enabled;
+        }
+        home_->setNumbers(on, all, inbox);
+        home_->setGame(mm::toUpper(std::string(mm::gameInfo(st.game()).displayName)), version.empty() ? "NOT INSTALLED" : "VER. " + version);
+    }
     header_->setGameTag(std::string(mm::gameInfo(st.game()).shortName), version.empty() ? "NOT INSTALLED" : "VER. " + version);
 }
 
@@ -139,8 +162,8 @@ void MainActivity::onContentAvailable() {
     brls::delay(1200, [this] { checkModLoaderCrashes(); });
     brls::delay(1800, [this] { checkGameFiles(); });
     brls::delay(2600, [this] { checkForUpdate(); });
-    // Browse loads its list: it picks focus up from the sink once it's there.
-    sink_->park();
+    // Browse loads its list: it picks focus up from the sink once it's there. The main menu is ready.
+    if (!home_ || !ui::tryFocus(home_)) sink_->park();
 }
 
 // A new version of the app on GitHub: say so once (Settings has the button).
@@ -224,13 +247,46 @@ void MainActivity::switchGame() {
 }
 
 
+void MainActivity::goHome() {
+    // Next frame: this is called from a view of the page that goes away.
+    brls::sync([this] {
+        if (page_ != Page::Home && !AppState::get().installBusy()) showPage(Page::Home);
+    });
+}
+
 void MainActivity::showPage(Page page, bool focusIt) {
+    const auto& look = AppState::get().look();
+    if (page == Page::Home && !look.mainMenu) page = Page::Browse;
     page_ = page;
-    refreshHeader();
+    if (page != Page::Home) last_ = page;
     ui::parkFocusIfInside(content_, sink_);
     content_->clearViews();
+    home_ = nullptr;
+    // The room each design's header takes, and where its stage splits.
+    header_->setHeight(look.header == mm::HeaderStyle::Cutouts ? 100 : 122);
+    header_->setVisibility(page == Page::Home ? brls::Visibility::GONE : brls::Visibility::VISIBLE);
+    root_->setSplit(page == Page::Home ? 790 : page == Page::Settings ? 338 : 752);
+    root_->wipe();
+    content_->enter();
+    // B: back to the main menu; with none, and nothing left to go back from, it stays put.
+    if (look.mainMenu && page != Page::Home)
+        content_->registerAction("Menu", brls::BUTTON_B, [this](brls::View*) {
+            goHome();
+            return true;
+        });
+    else
+        content_->registerAction("", brls::BUTTON_B, [](brls::View*) { return true; }, true);
     brls::View* view = nullptr;
     switch (page) {
+        case Page::Home: {
+            std::vector<HomePage::Entry> entries;
+            for (int i = 0; i < 5; ++i) entries.push_back({kTabNames[i], kAbout[i]});
+            home_ = new HomePage(entries, pageIndex(last_), [this](int i) {
+                if (page_ == Page::Home) showPage(kPages[i]);
+            });
+            view = home_;
+            break;
+        }
         case Page::Browse: {
             auto* browse = new BrowsePage(false);
             browse->onSearch = [this] {
@@ -249,6 +305,7 @@ void MainActivity::showPage(Page page, bool focusIt) {
         case Page::Settings: view = new SettingsPage(); break;
     }
     content_->addView(view);
+    refreshHeader();
     // Pages that are still loading pick focus up from the sink themselves.
     if (focusIt && !ui::tryFocus(view)) sink_->park();
 }

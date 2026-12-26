@@ -82,17 +82,16 @@ AddModsPage::AddModsPage() : brls::Box(brls::Axis::ROW) {
     title->setWidth(400);
     title->setMargins(0, 6, 10, 6);
     left->addView(title);
-    list_ = ui::vbox();
+    list_ = ui::rows();
     list_->setPaddingRight(28);  // keeps rows clear of the scroll bar
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
     scroll->setScrollingBehavior(brls::ScrollingBehavior::CENTERED);
     scroll->setContentView(list_);
     left->addView(scroll);
-    addView(left);
 
     pane_ = ui::pane();
-    addView(pane_);
+    ui::addHalves(this, left, pane_);
 
     sink_ = new ui::FocusSink();
     addView(sink_);
@@ -512,7 +511,7 @@ void AddModsPage::showLinkScreen() {
     auto* card = ui::vbox();
     card->setMarginTop(18);
     card->setPadding(12, 14, 12, 14);
-    card->setBackgroundColor(ui::accentDim());
+    card->setBackgroundColor(AppState::get().look().paperPane ? nvgRGB(0xF6, 0xD3, 0xD5) : ui::accentDim());
     card->setLineLeft(4);
     card->setLineColor(ui::accent());
     if (receivedLink_.empty()) {

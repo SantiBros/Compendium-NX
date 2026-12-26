@@ -53,10 +53,10 @@ Sin PC, sin CriPakTools, sin copiar carpetas a mano.
 > lugar de solo el de arriba; las texturas y sprites sueltos para una hoja de sprites (los de Aemulus y los del
 > emulador de SPD de la versión de PC) entran en la del juego. Y una fuente hecha para inglés ya no se usa donde
 > mostraría letras equivocadas (á, é, ñ…). Los scripts (`.bf`) que cambian varios mods también funcionan juntos
-> cuando solo uno cambió el código. La interfaz está rediseñada con el mismo estilo, y esta versión se probó con 29
+> cuando solo uno cambió el código. Hay un menú nuevo, rojo y negro con palabras grandes inclinadas, y esta versión se probó con 29
 > mods reales de GameBanana, de Switch y de PC, lo que encontró y arregló varios problemas
-> ([registro de cambios](CHANGELOG.md)). En **Settings → Menu design** eliges entre el diseño nuevo (New Design) y el
-> clásico (Classic Design). Si tu 0.0.6 no tiene esa opción, es la primera compilación: descárgala otra vez.
+> ([registro de cambios](CHANGELOG.md)). En **Settings → Menu design** eliges entre ese (New Design) y el de
+> antes (Classic Design). Si tu 0.0.6 no abre con ese menú principal, es una compilación anterior: descárgala otra vez.
 >
 > **También en la 0.0.6: funcionan los mods hechos para otro idioma, otra versión u otra herramienta, y la música puede venir de
 > MEGA.** Los archivos en inglés de un mod también se usan con el juego en otros idiomas (por eso la intro de Persona 5
@@ -101,6 +101,12 @@ Sin PC, sin CriPakTools, sin copiar carpetas a mano.
 sus propias imágenes y su descripción.</sub></p>
 
 <table>
+  <tr>
+    <td colspan="2"><img src="docs/images/screenshots/home.jpg" alt="El menú principal: Browse, Search, Add mods, My mods y Settings como palabras grandes inclinadas sobre rojo, y sobre negro la fecha, para qué sirve la página elegida y cuántos mods están activos"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Nuevo en la 0.0.6: el menú principal del New Design</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/browse.jpg" alt="La página Explorar: los mods de Persona 5 Royal en GameBanana, con la imagen y los detalles del mod elegido"></td>
     <td width="50%"><img src="docs/images/screenshots/choose-file.jpg" alt="Instalar un mod: un chat en un móvil rojo donde el mod ofrece sus archivos"></td>
@@ -162,7 +168,7 @@ sus propias imágenes y su descripción.</sub></p>
     <td><img src="docs/images/screenshots/notes.jpg" alt="Mis mods: los avisos de un mod en tarjetas oscuras, con su lugar en el orden de carga, su tipo y sus archivos en etiquetas"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Nuevo en la 0.0.6: las páginas rediseñadas con el mismo estilo; Search muestra cómo buscar y tus últimas búsquedas</sub></td>
+    <td align="center"><sub>Nuevo en la 0.0.6: Search muestra cómo buscar y tus últimas búsquedas</sub></td>
     <td align="center"><sub>Nuevo en la 0.0.6: los avisos de cada mod se leen mejor</sub></td>
   </tr>
   <tr>
@@ -219,12 +225,12 @@ sus propias imágenes y su descripción.</sub></p>
   mod hecha para tu versión, y no mezcla los archivos propios del juego leídos antes de una actualización con los
   nuevos.
 - **Se actualiza sola.** Settings → Update Compendium descarga la versión nueva desde GitHub, la comprueba y la abre.
-- **Un diseño propio**, inspirado en Persona 5: una ciudad de noche, letras rojas y negras inclinadas, las páginas
-  como tiras en una banda negra (con tus mods y los archivos de tu bandeja contados), la fecha de hoy como el
-  calendario del juego, y un móvil que trae las instalaciones, las preguntas y los mensajes. Search recuerda tus
-  últimas búsquedas.
+- **Un diseño propio**, inspirado en Persona 5: un menú principal de palabras grandes inclinadas sobre rojo y negro,
+  letras recortadas, listas en diagonal, la fila elegida como un papel rasgado que salta, la fecha de hoy como el
+  calendario del juego, y franjas que cruzan la pantalla al cambiar de página. Las instalaciones y preguntas son un
+  chat. Search recuerda tus últimas búsquedas.
 - **Dos diseños del menú.** **Settings → Menu design** cambia al instante entre New Design (el nuevo) y Classic Design
-  (el menú como era antes del rediseño), con las mismas páginas y funciones en los dos. La app lo recuerda para cada juego.
+  (el menú de antes: una ciudad de noche, pestañas y un teléfono rojo), con las mismas páginas y funciones en los dos. La app lo recuerda para cada juego.
 - **Música de fondo: tus canciones.** Pon archivos MP3, OGG, FLAC o WAV en `switch/Compendium/music/p5r` y suenan
   mientras usas la app, en un orden aleatorio nuevo cada vez que la abres, una entrando sobre la otra. En Settings
   cambias el volumen, pasas de canción o la desactivas. La app no trae música.
@@ -325,7 +331,8 @@ las dos formas.
 
 La app está en inglés; entre paréntesis, qué significa cada página.
 
-**ZL / ZR** cambian de página; las páginas son las pestañas de arriba (también puedes tocarlas).
+En el menú principal, **arriba / abajo** y **A** abren una página, y con **B** vuelves a él (el Classic Design no tiene
+menú principal). **ZL / ZR** cambian de página; las páginas están arriba (también puedes tocarlas).
 
 | Página | Qué hace | Botones |
 |---|---|---|

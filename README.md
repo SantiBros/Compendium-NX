@@ -50,10 +50,10 @@ itself. No PC, no CriPakTools, no copying folders by hand.
 > texture by texture, as Aemulus does on a PC, so both work instead of only the top one; loose textures and sprites
 > for a sprite sheet (Aemulus' and the PC version's SPD emulator's) go into the game's. And a font made for English
 > is no longer used where it would show the wrong letters (á, é, ñ…). Scripts (`.bf`) several mods change work
-> together too when only one changed the code. The interface is redesigned in the same style, and this version was
+> together too when only one changed the code. There's a new menu, red and black with big tilted words, and this version was
 > tested with 29 real mods from GameBanana, Switch and PC, which found and fixed several problems
-> ([changelog](CHANGELOG.md)). **Settings → Menu design** picks between the New Design and the Classic Design. If
-> your 0.0.6 doesn't have that option, it's the first build: download it again.
+> ([changelog](CHANGELOG.md)). **Settings → Menu design** picks between it (New Design) and the one from before
+> (Classic Design). If your 0.0.6 doesn't open on that main menu, it's an earlier build: download it again.
 >
 > **Also in 0.0.6: mods made for another language, version or tool work, and the music can come from MEGA.** A mod's English
 > files are also used with the game in other languages (this is why Persona 5's opening didn't show with the game in
@@ -95,16 +95,22 @@ pictures and description.</sub></p>
 
 <table>
   <tr>
+    <td colspan="2"><img src="docs/images/screenshots/home.jpg" alt="The main menu: Browse, Search, Add mods, My mods and Settings as big tilted words on red, and on black the date, what the selected page is for and how many mods are on"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>New in 0.0.6: the main menu of the New Design</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/browse.jpg" alt="The Browse page: GameBanana's Persona 5 Royal mods, with the selected mod's picture and details"></td>
-    <td width="50%"><img src="docs/images/screenshots/choose-file.jpg" alt="Installing a mod: a chat on a red phone where the mod offers its files"></td>
+    <td width="50%"><img src="docs/images/screenshots/choose-file.jpg" alt="Installing a mod: a chat on a black card where the mod offers its files"></td>
   </tr>
   <tr>
     <td align="center"><sub>Browse GameBanana's Persona 5 Royal mods, with pictures and details</sub></td>
-    <td align="center"><sub>Installing is a chat on the phone: the mod offers its files, you pick one</sub></td>
+    <td align="center"><sub>Installing is a chat: the mod offers its files, you pick one</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/screenshots/pc-mods.jpg" alt="The PC mods tab of the Browse page"></td>
-    <td><img src="docs/images/screenshots/installed.jpg" alt="The phone after an install: the mod says it's installed and turned on"></td>
+    <td><img src="docs/images/screenshots/installed.jpg" alt="The chat after an install: the mod says it's installed and turned on"></td>
   </tr>
   <tr>
     <td align="center"><sub>Mods made for the PC version, adapted for the Switch when you install them</sub></td>
@@ -155,7 +161,7 @@ pictures and description.</sub></p>
     <td><img src="docs/images/screenshots/notes.jpg" alt="My mods: a mod's notes on dark cards, with its place in the load order, kind and files on slips"></td>
   </tr>
   <tr>
-    <td align="center"><sub>New in 0.0.6: the pages redesigned in the same style; Search shows how, and your last searches</sub></td>
+    <td align="center"><sub>New in 0.0.6: Search shows how to search, and your last searches</sub></td>
     <td align="center"><sub>New in 0.0.6: each mod's notes are easier to read</sub></td>
   </tr>
   <tr>
@@ -206,11 +212,11 @@ pictures and description.</sub></p>
 - **Knows the game's versions.** Mods written for "1.01", "1.02" or "v1.0.2" are recognized, the part of a mod
   made for your version is picked, and the game's own files read before an update aren't mixed with the new ones.
 - **Updates itself.** Settings → Update Compendium downloads the new version from GitHub, checks it, and starts it.
-- **A look of its own**, inspired by Persona 5: a city at night, slanted red and black type, the pages as slips on a
-  black band (with your mods and inbox files counted), today's date like the game's calendar, and a phone that
-  carries installs, questions and messages. Search remembers your last searches.
+- **A look of its own**, inspired by Persona 5: a main menu of big tilted words over red and black, cut-out letters,
+  lists that lean, the selected row as a torn slip that jumps out, today's date like the game's calendar, and shapes
+  that sweep across when you change pages. Installs and questions are a chat. Search remembers your last searches.
 - **Two menu designs.** **Settings → Menu design** changes between New Design and Classic Design (the menu as it was
-  before the redesign) at once, with the same pages and features in both. The app remembers it for each game.
+  before: a city at night, tabs and a red phone) at once, with the same pages and features in both. The app remembers it for each game.
 - **Background music: your songs.** Put MP3, OGG, FLAC or WAV files in `switch/Compendium/music/p5r` and they play
   while you use the app, in a new random order every time you open it, one fading into the next. Change the volume,
   skip a song or turn it off in Settings. No music comes with the app.
@@ -306,7 +312,8 @@ the release, replaces itself and starts again (it also tells you when a new one 
 
 ## Using it
 
-**ZL / ZR** move between the pages, shown as tabs at the top (you can also tap them).
+In the main menu, **up / down** and **A** open a page, and **B** goes back to it (the Classic Design has no main menu).
+**ZL / ZR** move between the pages, shown at the top (you can also tap them).
 
 | Page | What it does | Buttons |
 |---|---|---|

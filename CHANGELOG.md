@@ -5,9 +5,10 @@ without problems on a Switch.
 
 ## [0.0.6]
 
-This version came out in two builds under the same number. The second one adds everything about your language's text,
-mods put together, the two menu designs and the fixes from testing real mods; the first one is replaced by it.
-If Settings has no "Menu design", you have the first: download 0.0.6 again.
+This version came out in three builds under the same number, each replacing the one before. The second added everything
+about your language's text, mods put together, the two menu designs and the fixes from testing real mods; the third has
+the New Design made again from the ground up. If the app doesn't open on a red main menu with big words (and you didn't
+pick the Classic Design in Settings > Menu design), you have an earlier build: download 0.0.6 again.
 
 **Mods made for another language, version or tool now work, and the music can come from MEGA.** Most of the mods that
 didn't show in the game weren't broken: they were made for the game in English, for Aemulus' merging on a PC, or for
@@ -83,11 +84,15 @@ builds `PATCH1.CPK`, and each mod's details say what was done.
 - **Two menu designs to choose from**: Settings > Menu design changes between **New Design** (below; the one the app
   starts with) and **Classic Design** (the menu as it was before the redesign) at once, whenever you want. Both have the same
   pages and features, and the choice is kept for each game. More games and designs can be added to the list.
-- **New Design: a redesigned interface, in the same style**: the pages are slips on the header's black band, with the number of
-  files in the inbox and of mods installed on their tabs; mod lists with framed pictures and names that no longer scroll
-  out of view; a mod's numbers (files, downloads, last update) and My mods' details (on or off, kind, files) on slips;
-  notes on dark cards in larger, lighter type; Search shows how to search and your last searches; the games coming
-  later share one "Songs from MEGA" row in Settings.
+- **New Design: a new menu, laid out anew**: the app opens on a main menu with its pages as big tilted words over a red
+  and black stage, with the date, what each page is for, and how many mods are on, installed and waiting; B goes back to
+  it. Lists are on the right and lean along the stage's edge; the selected row is a torn white slip that jumps out; a
+  mod's details are in black on a white sheet on the left. Page names are cut-out letters that drop in, pages are icons
+  with counts, Settings' sections are in a column to jump to, buttons are on slips of their own, installs and questions
+  come on a black card, and red, white and black shapes sweep across when the page changes. Also: mod names no longer
+  scroll out of view, facts on slips, notes on dark cards, how to search and your last searches in Search, and one
+  "Songs from MEGA" row for the games coming later.
+- **Classic Design** is the menu from before, drawn as it was: the city at night, the tabs, the red phone.
 
 ### Fixed (tested with 29 real mods from GameBanana)
 - `.tbp` table patches saved as UTF-16 by Windows editors (EXP Multiplier [Switch]), or with comments or trailing

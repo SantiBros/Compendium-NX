@@ -37,16 +37,15 @@ MyModsPage::MyModsPage() : brls::Box(brls::Axis::ROW) {
     header->addView(ui::caption("top of the list wins"));
     left->addView(header);
 
-    list_ = ui::vbox();
+    list_ = ui::rows();
     list_->setPaddingRight(28);  // keeps rows clear of the scroll bar
     auto* scroll = new brls::ScrollingFrame();
     scroll->setGrow(1);
     scroll->setContentView(list_);
     left->addView(scroll);
-    addView(left);
 
     pane_ = ui::pane();
-    addView(pane_);
+    ui::addHalves(this, left, pane_);
 
     sink_ = new ui::FocusSink();
     addView(sink_);
@@ -488,7 +487,7 @@ void MyModsPage::showModPage(const mm::ModRecord& m, brls::Box* content) {
             AppState::get().loadImage(hero, d.screenshotUrls[0], wanted);
         }
         auto paras = paragraphs(stripHtml(d.descriptionHtml, 12000));
-        if (paras.size() > 1) body->addView(ui::label("Press → to read the full description", 16, ui::muted()));
+        if (paras.size() > 1) body->addView(ui::label(ui::readMoreHint(), 16, ui::muted()));
         for (size_t i = 0; i < paras.size(); ++i) {
             // One focusable chunk per paragraph, so it can be scrolled through.
             auto* chunk = ui::vbox();

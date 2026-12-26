@@ -19,6 +19,15 @@ public:
     Root();
     void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
               brls::FrameContext* ctx) override;
+    // Red-stage designs: where the red half ends and the black one starts (it slides there), and the shapes that
+    // sweep across the screen when the page changes.
+    void setSplit(float x);
+    void wipe();
+
+private:
+    void drawStage(NVGcontext* vg, float x, float y, float width, float height);
+    void drawWipe(NVGcontext* vg, float x, float y, float width, float height);
+    float splitFrom_ = 1500, splitTo_ = 800, splitAt_ = -10, wipeAt_ = -10;
 };
 
 // The top of the screen: the page's name in big slanted letters (sliding in when it changes),
@@ -35,13 +44,15 @@ public:
         gameVersion_ = version;
     }
     std::function<void(int)> onTab;  // a tab was tapped
+    std::function<void()> onMenu;    // the page's name was tapped, in designs with a main menu
 
     void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
               brls::FrameContext* ctx) override;
 
 private:
-    // The row of pages, in each of mm::HeaderStyle's ways.
-    void drawSlipTabs(NVGcontext* vg, float x, float y, float width);
+    // One for each mm::HeaderStyle.
+    void drawCutouts(NVGcontext* vg, float x, float y, float width);
+    void drawClassic(NVGcontext* vg, float x, float y, float width);
     void drawClassicTabs(NVGcontext* vg, float x, float y, float width);
 
     std::string title_, subtitle_, gameTag_, gameVersion_;
@@ -121,8 +132,11 @@ public:
     void onFocusGained() override;
     void onFocusLost() override;
     float skew = 12;
+    float pop();  // how far a selected row has jumped out, in designs where it does
 
 private:
+    void drawStrike(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx);
+    float focusedAt_ = 0;
     void recolor(bool focused);
     std::vector<std::pair<brls::Label*, NVGcolor>> swapped_;
 };
@@ -133,6 +147,9 @@ public:
     Panel();
     void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style,
               brls::FrameContext* ctx) override;
+
+private:
+    void drawPaper(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx);
 };
 
 // A tab that's on (red) or off (dark), for small switches inside a page.
@@ -232,6 +249,9 @@ public:
               brls::FrameContext* ctx) override;
 
 private:
+    // On the red stage it's a torn black card instead of a phone.
+    void drawSlab(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx);
+    float shownAt_ = -1;
     std::string title_;
 };
 

@@ -98,6 +98,12 @@ brls::Label* rowTitle(const std::string& text);
 brls::Box* pane();
 brls::Box* hbox();
 brls::Box* vbox();
+// The rows of a page's list (they lean, in designs where lists do).
+brls::Box* rows();
+// A page's two halves, in the order the design has them: list left and details right, or the other way round.
+void addHalves(brls::Box* page, brls::Box* list, brls::View* details);
+// "Press → to read the full description", with the arrow that leads to the details.
+std::string readMoreHint();
 // Spacer that eats the remaining room in a flex row/column.
 brls::View* grow();
 // A focusable row with the app's highlight style.
